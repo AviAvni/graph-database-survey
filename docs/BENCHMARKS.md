@@ -98,7 +98,7 @@ GitHub does not let us choose a processor, so the [`timings`](../.github/workflo
 
 **The size of the machine matters too.** GitHub gives private repositories machines with two processors, and public ones machines with four. The database gets two in both cases, but on the larger machine the client of a server has processors of its own. So times from the two sizes are never mixed. The published ones come from machines with four.
 
-**A result is even** if the highest pass is at most 10% above the lowest. The report shows uneven results too, but marks them and shows their range. The machines are shared with other customers of GitHub, so the same processor does not make every result even. In the round of 28 December 2026, with ten passes, 172 of 314 results were even. Half of all results differed by at most 9%, and the most uneven one by 90%.
+**A result is even** if the highest pass is at most 10% above the lowest. The report shows uneven results too, but marks them and shows their range. The machines are shared with other customers of GitHub, so the same processor does not make every result even. In the round of 28 December 2026, with ten passes, 171 of 314 results were even. Half of all results differed by about 9% or less, and the most uneven one by 90%.
 
 froGQL and Omnigraph are skipped for now, because they took 62 of the 148 minutes of a pass in an earlier round. [`data/skipped.json`](../data/skipped.json) says why they are slow. The `benchmark` workflow skips them too, unless their own files change. Both can still be started by hand, by name.
 

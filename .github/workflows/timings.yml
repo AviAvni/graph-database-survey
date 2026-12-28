@@ -14,7 +14,7 @@ on:
         description: How many machines run them. The report wants at least 10.
         default: "10"
       size:
-        description: The graph. Only times on the small one go into the report so far.
+        description: The graph. Each round uses one, and the report keeps them apart.
         type: choice
         options: [small, medium]
         default: small

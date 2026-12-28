@@ -32,12 +32,14 @@
   {{ line("Commits in a year") }}{% for row in columns %}<td>{{ row.commits_year | number }}</td>{% endfor %}</tr>
   {{ line("Lines of own code") }}{% for row in columns %}<td>{{ row.product_lines | number }}{% if by_id[row.id].code.note %}<span class="why">{{ by_id[row.id].code.note }}</span>{% endif %}</td>{% endfor %}</tr>
   </tbody>
-  {{ part("Times on a small graph") }}
-  {{ line("Timed as") }}{% for row in columns %}<td>{% if row.id in times %}{{ measured[row.id].kind | capitalize }}<span class="why">Version {{ times[row.id].version }}</span>{% else %}Not timed{% endif %}</td>{% endfor %}</tr>
-  {% for view in views %}
-  {{ line(view.name, view.unit) }}{% for row in columns %}{% set item = found_times.get((row.id, view.id)) %}<td{% if item and item.spread > even %} title="Uneven: the passes differ by {{ ((item.spread - 1) * 100) | round | int }}%"{% endif %}>{% if not item %}<span class="none">–</span>{% elif item.first is defined %}{{ item.first | measure }} first, {{ item.value | measure }} repeated{% else %}{{ item.value | measure }}{% endif %}{% if item and item.spread > even %} <span class="uneven">uneven</span>{% endif %}</td>{% endfor %}</tr>
+  {% for graph in graphs if graph.times %}
+  {{ part("Times on the " ~ graph.id ~ " graph") }}
+  {{ line("Timed as") }}{% for row in columns %}<td>{% if row.id in graph.times %}{{ measured[row.id].kind | capitalize }}<span class="why">Version {{ graph.times[row.id].version }}</span>{% else %}Not timed{% endif %}</td>{% endfor %}</tr>
+  {% for view in graph.views %}
+  {{ line(view.name, view.unit) }}{% for row in columns %}{% set item = graph["items"].get((row.id, view.id)) %}<td{% if item and item.spread > even %} title="Uneven: the passes differ by {{ ((item.spread - 1) * 100) | round | int }}%"{% endif %}>{% if not item %}<span class="none">–</span>{% elif item.first is defined %}{{ item.first | measure }} first, {{ item.value | measure }} repeated{% else %}{{ item.value | measure }}{% endif %}{% if item and item.spread > even %} <span class="uneven">uneven</span>{% endif %}</td>{% endfor %}</tr>
   {% endfor %}
   </tbody>
+  {% endfor %}
   {{ part("Architecture") }}
   {% for key, question in architecture.items() %}
   {{ line(question) }}{% for row in columns %}{% set item = by_id[row.id].architecture[key] %}<td>{% if item %}<a class="value list" href="systems/{{ row.id }}.html#architecture">{{ item.value | capitalize if item.value == "unknown" else item.value }}</a>{% if item.note %}<span class="why">{{ item.note }}</span>{% endif %}{% else %}<span class="none">Not checked</span>{% endif %}</td>{% endfor %}</tr>

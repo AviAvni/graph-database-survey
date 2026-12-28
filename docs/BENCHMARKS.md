@@ -68,6 +68,8 @@ An answer must be equal to the expected one. One wrong answer makes the workload
 - Every system gets two processors and 4 GB of memory. An embedded system shares them with the program that asks, while a server's client runs outside them on the same machine.
 - A request that takes more than 120 seconds, or a load of more than 20 minutes, is stopped and reported.
 
+On the `small` graph every workload that a system supports has to finish. On `medium` a workload may run into these limits. If that happens in even one pass, the report shows the reason and the number of passes instead of a time. A wrong answer is never published as either, so somebody has to look at it.
+
 ## Settings
 
 - Each system runs with its documented defaults.
@@ -87,7 +89,7 @@ GitHub gives every job another machine. On 27 December 2026, FalkorDB, Relate an
 
 GitHub does not let us choose a processor, so the [`timings`](../.github/workflows/timings.yml) workflow starts many jobs, and each one stops at once unless it got an **AMD EPYC 7763**, the most common model that day. The first ten or more machines that have it each run **every system that is not skipped, one after another**. That is called a pass. Each machine starts with another system, so that none is always first or last.
 
-`uv run python -m bench.times RESULTS` then writes the middle one of the passes, the lowest and the highest to `data/times/`. It refuses results from another processor, from machines of different sizes, from fewer than ten passes, with a wrong answer, or with a setup that changed between passes.
+`uv run python -m bench.times RESULTS` then writes the middle one of the passes, the lowest and the highest to `data/times/small/` or `data/times/medium/`. It refuses results from another processor, from machines of different sizes, from fewer than ten passes, with a wrong answer, or with a setup that changed between passes.
 
 **The size of the machine matters too.** GitHub gives private repositories machines with two processors, and public ones machines with four. The database gets two in both cases, but on the larger machine the client of a server has processors of its own. So times from the two sizes are never mixed. The published ones come from machines with four.
 
@@ -100,7 +102,7 @@ The workflow is started by hand, because one round takes about 13 hours of machi
 ## What the report shows
 
 - [`data/bench/`](../data/bench) has one file per system: what worked, what did not and why, and how the system was set up.
-- [`data/times/`](../data/times) has one file per system with its times. The Timings page keeps servers and embedded systems apart, and writes that are synced to disk apart from those that are not. It has no ranking and no combined score.
+- [`data/times/`](../data/times) has one file per system and graph size with its times. The Timings page keeps servers and embedded systems apart, and writes that are synced to disk apart from those that are not. It has no ranking and no combined score.
 - Every run on GitHub compares what it found with those files and fails if anything differs. It runs when the benchmark changes, and once a month.
 - After a change, `uv run python -m bench.record RESULTS` updates the files from the results of a run, and the change is reviewed in a pull request.
 - [`data/not_measured.yaml`](../data/not_measured.yaml) lists the systems that are not measured, and why. Most of the code of Memgraph and TuringDB has another licence than the one that forbids it ([Memgraph](https://github.com/memgraph/memgraph/blob/v3.15.0/licenses/MEL.pdf), [TuringDB](https://github.com/turing-db/turingdb/blob/main/licenses/TEL.txt)). Leaving them out says nothing about how they perform.

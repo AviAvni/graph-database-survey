@@ -125,18 +125,31 @@ def _features_csv(rows: list[dict], by_id: dict, checklist: Checklist) -> str:
     return out.getvalue()
 
 
-def _timings_csv(views: list[dict], measured: dict, times: dict) -> str:
+def _timings_csv(graphs: list[dict], measured: dict) -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(
-        ("system", "runs_as", "version", "workload", "unit", "first", "time", "lowest", "highest")
+        (
+            "graph",
+            "system",
+            "runs_as",
+            "version",
+            "workload",
+            "unit",
+            "first",
+            "time",
+            "lowest",
+            "highest",
+        )
         + ("percentile_99", "passes", "measured")
     )
-    for view in views:
+    for graph, view in [(each, view) for each in graphs for view in each["views"]]:
+        times = graph["times"]
         for item in (item for _, group in view["groups"] for item in group):
             id = item["row"]["id"]
             values = (item.get("first"), item["value"], item["from"], item["to"], item.get("high"))
-            about = (id, measured[id]["kind"], times[id]["version"], view["id"], view["unit"])
+            about = (graph["id"], id, measured[id]["kind"], times[id]["version"])
+            about += (view["id"], view["unit"])
             writer.writerow((*about, *values, times[id]["passes"], times[id]["measured"]))
     return out.getvalue()
 
@@ -235,19 +248,37 @@ VIEWS = [
     ("mixed", True, "Requests per second"),
     ("mixed", False, "Requests per second"),
 ]
+GRAPHS = [  # the first is on the main timings page
+    {"id": "small", "name": "Small graph", "people": 10_000, "page": "timings"},
+    {"id": "medium", "name": "Medium graph", "people": 100_000, "page": "timings-medium"},
+]
 NOTHING_ON_DISK = 10_000  # bytes. An empty folder takes 4,096.
 EVEN = 1.1  # the slowest pass may take this much longer than the fastest
 
 
-def load_times(root: Path, measured: dict) -> dict:
+def load_times(root: Path, measured: dict, size: str) -> dict:
     """The times of every system that is still described as it was when it was timed."""
     found = {}
     for id, about in measured.items():
-        path = root / "data" / "times" / f"{id}.json"
+        path = root / "data" / "times" / size / f"{id}.json"
         times = json.loads(path.read_text()) if path.exists() else None
         if times and times["version"] == about["version"]:
             found[id] = times
     return found
+
+
+def _view(id: str, synced: bool | None, name: str) -> tuple[str, str]:
+    if synced is None:
+        return id, name
+    if synced:
+        return f"{id}_synced", f"{name}, synced to disk"
+    return f"{id}_not_synced", f"{name}, not synced"
+
+
+def view_names(workloads: list[dict]) -> list[tuple[str, str, str]]:
+    """The id, name and unit of every table, in order."""
+    names = {workload["id"]: workload["name"] for workload in workloads}
+    return [(*_view(id, synced, names[id]), unit) for id, synced, unit in VIEWS]
 
 
 def timing_views(rows: list[dict], measured: dict, times: dict, workloads: list[dict]) -> list:
@@ -281,14 +312,12 @@ def timing_views(rows: list[dict], measured: dict, times: dict, workloads: list[
                 at, (item["value"], item["from"], item["to"])
             )
             item["at_first"] = at(item["first"]) if "first" in item else None
-        name = by_workload[id]["name"]
+        view_id, name = _view(id, synced, by_workload[id]["name"])
         views.append(
             {
-                "id": id if synced is None else f"{id}_{'synced' if synced else 'not_synced'}",
+                "id": view_id,
                 "workload": id,
-                "name": name
-                if synced is None
-                else f"{name}, {'synced to disk' if synced else 'not synced'}",
+                "name": name,
                 "question": by_workload[id]["question"],
                 "unit": unit,
                 "axis": [
@@ -302,6 +331,45 @@ def timing_views(rows: list[dict], measured: dict, times: dict, workloads: list[
             }
         )
     return views
+
+
+def timed_graphs(root: Path, rows: list[dict], measured: dict, workloads: list[dict]) -> list[dict]:
+    """One entry per graph size that has times, with everything its page shows."""
+    names = {workload["id"]: workload["name"] for workload in workloads}
+    found = []
+    for graph in GRAPHS:
+        times = load_times(root, measured, graph["id"])
+        if not times and graph is not GRAPHS[0]:
+            continue
+        views = timing_views(rows, measured, times, workloads)
+        results = [item for view in views for _, group in view["groups"] for item in group]
+        failures = {}
+        for id, kept in times.items():
+            reasons = [
+                why | {"name": names[workload], "synced": mode == "synced"}
+                for mode, outcomes in kept.get("failed", {}).items()
+                for workload, why in outcomes.items()
+            ]
+            if reasons:
+                failures[id] = reasons
+        items = {
+            (item["row"]["id"], view["id"]): item
+            for view in views
+            for _, group in view["groups"]
+            for item in group
+        }
+        found.append(
+            graph
+            | {
+                "times": times,
+                "views": views,
+                "items": items,
+                "failures": failures,
+                "results": len(results),
+                "uneven": sum(item["spread"] > EVEN for item in results),
+            }
+        )
+    return found
 
 
 def _measure(value: float) -> str:
@@ -336,14 +404,9 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
     notes = {system.id: system.license.note for system in complete}
     recent = str(as_of - timedelta(days=730))
     measured = {id: found for id in by_id if (found := benchmark(root, id))}
-    times = load_times(root, measured)
     workloads = json.loads((root / "data" / "workloads.json").read_text())
-    views = timing_views(rows, measured, times, workloads)
-    results = [item for view in views for _, group in view["groups"] for item in group]
-    own_times: dict[str, list] = {}
-    for view in views:
-        for item in (item for _, group in view["groups"] for item in group):
-            own_times.setdefault(item["row"]["id"], []).append((view, item))
+    graphs = timed_graphs(root, rows, measured, workloads)
+    times = graphs[0]["times"]
     skipped = json.loads((root / "data" / "skipped.json").read_text())
     logos = {path.stem for path in (root / "logos").glob("*.png")}
     not_measured = load_yaml(root / "data" / "not_measured.yaml")
@@ -393,13 +456,9 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             and (stored := by_id[row["id"]].features.get("on_disk"))
             and stored.value != "yes"
         ],
-        views=views,
-        found_times={
-            (id, view["id"]): item for id, found in own_times.items() for view, item in found
-        },
+        graphs=graphs,
+        view_names=view_names(workloads),
         even=EVEN,
-        timed_results=len(results),
-        uneven=sum(item["spread"] > EVEN for item in results),
         licences=sorted(
             ((row, notes[row["id"]]) for row in rows),
             key=lambda pair: (pair[0]["license"].lower(), pair[0]["name"].lower()),
@@ -420,11 +479,13 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         "licences",
         "features",
         "architecture",
-        "timings",
         "method",
     ):
         html = env.get_template(f"{page}.html").render(page=page, base="")
         (out / f"{page}.html").write_text(html)
+    for graph in graphs:
+        html = env.get_template("timings.html").render(page="timings", base="", graph=graph)
+        (out / f"{graph['page']}.html").write_text(html)
     for row in rows:
         html = env.get_template("system.html").render(
             page="system",
@@ -433,7 +494,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             system=by_id[row["id"]],
             facts=facts[row["id"]],
             trend=trends[row["id"]],
-            own_times=own_times.get(row["id"], []),
+            sizes=[graph for graph in graphs if row["id"] in graph["times"]],
         )
         (out / "systems" / f"{row['id']}.html").write_text(html)
     for asset in ("style.css", "table.js", "choose.js", "icon.svg", "card.png"):
@@ -443,7 +504,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         shutil.copyfile(root / "logos" / f"{id}.png", out / "logos" / f"{id}.png")
     (out / "survey.csv").write_text(_csv(rows))
     (out / "features.csv").write_text(_features_csv(rows, by_id, checklist))
-    (out / "timings.csv").write_text(_timings_csv(views, measured, times))
+    (out / "timings.csv").write_text(_timings_csv(graphs, measured))
     survey = {
         "as_of": str(as_of),
         "systems": [
@@ -455,7 +516,9 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
                 }
                 if s.id in measured
                 else None,
-                "times": times.get(s.id),
+                "times": {
+                    graph["id"]: graph["times"][s.id] for graph in graphs if s.id in graph["times"]
+                },
             }
             for s in complete
         ],

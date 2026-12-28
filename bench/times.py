@@ -1,9 +1,12 @@
 """Keeps the times for the report: uv run python -m bench.times RESULTS
 
 RESULTS is a folder with what the machines of one timings run wrote. Every machine ran every
-system once, which is called a pass. Writes data/times/<system>.json with the middle one of the
-passes, and the lowest and highest. It refuses results from another processor model, from machines
-of different sizes, from fewer than ten passes, or with a wrong answer in them."""
+system once, which is called a pass. Writes data/times/<size>/<system>.json with the middle one of
+the passes, and the lowest and highest. It refuses results from another processor model, from
+machines of different sizes, from fewer than ten passes, or with a wrong answer in them.
+
+On the small graph every workload has to finish. On a bigger one, a workload that did not finish in
+every pass is kept with the reason instead of a time."""
 
 import argparse
 import json
@@ -41,6 +44,15 @@ def over_passes(found: list[dict]) -> dict:
     return kept | {"from": round(min(values), 4), "to": round(max(values), 4)}
 
 
+def failure(outcomes: list[dict | None]) -> dict | None:
+    """Why a workload has no time, and in how many passes. None if it was never reached."""
+    bad = [each for each in outcomes if each and each["status"] not in ("ok", "unsupported")]
+    if not bad:
+        return None
+    detail = bad[0].get("detail", "")
+    return {"status": bad[0]["status"], "detail": detail, "passes": len(bad)}
+
+
 def summary(results: list[dict]) -> dict:
     """All passes of one system."""
     name = results[0]["system"]
@@ -71,15 +83,19 @@ def summary(results: list[dict]) -> dict:
             if statuses == {"ok"}:
                 found = over_passes([numbers(outcome) for outcome in outcomes])
                 kept["times"].setdefault(mode, {})[workload.id] = found
-            elif not statuses <= {None, "unsupported"} or len(statuses) > 1:
+            elif statuses <= {None} or statuses == {"unsupported"}:
+                continue
+            elif results[0]["size"] == "small" or "wrong" in statuses:
                 raise ValueError(f"{name}, {mode} {workload.id}: {statuses}")
+            elif why := failure(outcomes):
+                kept.setdefault("failed", {}).setdefault(mode, {})[workload.id] = why
     return kept
 
 
-def other_sizes(kept: dict[str, dict]) -> list[str]:
+def other_sizes(kept: dict[str, dict], folder: Path) -> list[str]:
     """Why these times cannot be shown together with the ones that would stay."""
     sizes = {name: times["cpus"] for name, times in kept.items()}
-    staying = {p.stem: json.loads(p.read_text())["cpus"] for p in TIMES.glob("*.json")}
+    staying = {p.stem: json.loads(p.read_text())["cpus"] for p in folder.glob("*.json")}
     new = set(sizes.values())
     return [
         f"{name} has times from machines with {cpus} processors, so time every system again"
@@ -103,11 +119,15 @@ def main() -> None:
             found[system] = summary(results)
         except ValueError as problem:
             refused.append(str(problem))
-    if mixed := other_sizes(found):
+    sizes = {result["size"] for results in systems.values() for result in results}
+    if len(sizes) != 1:
+        sys.exit(f"One round uses one graph, and these results have {len(sizes)}")
+    folder = TIMES / sizes.pop()
+    if mixed := other_sizes(found, folder):
         sys.exit("\n".join(refused + mixed))
-    TIMES.mkdir(exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     for system, kept in found.items():
-        (TIMES / f"{system}.json").write_text(json.dumps(kept, indent=1) + "\n")
+        (folder / f"{system}.json").write_text(json.dumps(kept, indent=1) + "\n")
     missing = sorted({path.stem for path in KEPT.glob("*.json")} - systems.keys())
     print(f"Kept the times of {len(found)} systems")
     if missing:

@@ -1,24 +1,28 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
-{% block title %}Timings{% endblock %}
+{% set times = graph.times %}
+{% set views = graph.views %}
+{% set main = graph is sameas graphs[0] %}
+{% block title %}Timings{{ "" if main else ", " ~ graph.name | lower }}{% endblock %}
 {% block main %}
 <h1>Timings</h1>
+{% if graphs | length > 1 %}<p class="sizes">{% for other in graphs %}<a href="{{ other.page }}.html"{% if other is sameas graph %} aria-current="page"{% endif %}>{{ other.name }}</a>{% endfor %}</p>{% endif %}
 {% if not views %}
 <p class="lead">No system has been timed yet.</p>
 {% else %}
 {% set one = times.values() | first %}
 {% set passes = times.values() | map(attribute="passes") | min %}
-<p class="lead">{{ times | length }} systems on a small graph of 10,000 people and 100,000 relationships, timed on {{ times.values() | map(attribute="measured") | max | date }} on machines from GitHub that all have {{ one.cpus }} processors of the same model, AMD EPYC 7763. Every system ran on at least {{ passes }} of them. The dot is the middle one of these passes, and the line behind it goes from the lowest to the highest.</p>
+<p class="lead">{{ times | length }} systems on a {{ graph.id }} graph of {{ graph.people | number }} people and {{ (graph.people * 10) | number }} relationships, timed on {{ times.values() | map(attribute="measured") | max | date }} on machines from GitHub that all have {{ one.cpus }} processors of the same model, AMD EPYC 7763. Every system ran on at least {{ passes }} of them. The dot is the middle one of these passes, and the line behind it goes from the lowest to the highest.</p>
 <p class="prose">Each mark on the scale is ten times the one before it, so a small step to the right is a big difference.</p>
 <p class="notice">For reads there are two times. The ring and “First time” are the first time each question was asked. The dot and “Repeated” are the same questions after ten seconds of repeating them. A gap between the two can mean different things. {{ m.link(by_name["NornicDB"]) }} keeps the answer to a question and returns it when it is asked again, so its first time says more. Systems written in Java get faster as they warm up, so their repeated time says more.</p>
-<p class="notice">Do not read a small gap between two systems as a difference. {{ uneven }} of the {{ timed_results }} results are uneven, which means that the highest pass was more than 10% above the lowest. They are marked.</p>
+<p class="notice">Do not read a small gap between two systems as a difference. {{ graph.uneven }} of the {{ graph.results }} results are uneven, which means that the highest pass was more than 10% above the lowest. They are marked.</p>
 <p class="note">Servers and embedded systems are apart because every request to a server also crosses a network connection. Every system ran with its defaults, two processors and 4 GB of memory, and tuning could change the order. The projects have not reviewed how we set up their systems. The maintainer of this survey works on FalkorDB, and nobody outside FalkorDB has reviewed its setup. Select a system to see how it was set up.</p>
 <p class="jump">{% for view in views %}<a href="#{{ view.id }}">{{ view.name }}</a>{% endfor %}</p>
 {% for view in views %}
 <section>
 <h2 id="{{ view.id }}">{{ view.name }}</h2>
 <p class="prose">{{ view.question }}{% if view.workload == "mixed" %} More requests per second are better.{% endif %}</p>
-{% if view.workload == "load" %}<p class="note">{% if in_memory %}Data is saved to disk but has to fit in memory for {% for row in in_memory %}{{ row.name }}{{ ", " if loop.revindex > 2 else " and " if not loop.last }}{% endfor %}. {% endif %}“None” means that the system keeps nothing on disk with its defaults.</p>{% endif %}
+{% if view.workload == "load" %}<p class="note">{% set held = in_memory | selectattr("id", "in", times) | list %}{% if held %}Data is saved to disk but has to fit in memory for {% for row in held %}{{ row.name }}{{ ", " if loop.revindex > 2 else " and " if not loop.last }}{% endfor %}. {% endif %}“None” means that the system keeps nothing on disk with its defaults.</p>{% endif %}
 {% if view.id.endswith("_not_synced") %}<p class="note">These writes are confirmed before they are sure to be on the disk, so a power loss can undo them.</p>{% endif %}
 <div class="times">
 {% for label, group in view.groups if group %}
@@ -65,6 +69,17 @@
 <h2>How to read this</h2>
 <p class="prose">The time runs from sending a request to having its answer in Python. Every request is repeated for ten seconds before it is timed, except writes and the bulk load, which happen once. Every number is the median of one pass. The 99th percentile is what the slowest requests of a pass took, after repeating. A system is missing from a table if it does not support the workload, or if its writes belong in the other table. A time counts only if every answer was right. The right answers are worked out separately, without a database. Memory is measured after loading, for the server’s container, or for an embedded system together with the program that uses it.</p>
 {% endif %}
+{% if graph.failures %}
+<h2>Workloads that did not finish</h2>
+<p class="prose">These did not finish in every pass on this graph, so they have no time. The limits are 20 minutes for loading and 2 minutes for one request.</p>
+<dl class="prose">
+{% for row in rows | sort(attribute="name", case_sensitive=false) if row.id in graph.failures %}<dt>{{ m.link(row) }}</dt>
+{% for why in graph.failures[row.id] %}<dd>{{ why.name }}{{ ", synced" if why.synced }}: {{ {"timeout": "too slow", "crash": "crashed", "error": "failed"}[why.status] }} in {{ why.passes }} of {{ times[row.id].passes }} passes{% if why.detail %}. {{ why.detail | truncate(200) }}{% endif %}</dd>
+{% endfor %}
+{% endfor %}
+</dl>
+{% endif %}
+{% if main %}
 {% set incomplete = rows | selectattr("id", "in", measured) | rejectattr("id", "in", completed) | sort(attribute="name", case_sensitive=false) %}
 {% if incomplete %}
 <h2>Workloads that did not work</h2>
@@ -77,6 +92,7 @@
 {% endfor %}
 {% endfor %}
 </dl>
+{% endif %}
 {% endif %}
 <h2>Not measured</h2>
 <dl class="prose">{% for name, why in not_measured.items() %}<dt>{{ m.link(by_name[name]) }}</dt><dd>{{ why }}</dd>{% endfor %}</dl>

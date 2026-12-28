@@ -266,17 +266,19 @@ def test_systems_that_are_not_measured_say_why(copy):
     assert "Not measured yet." in site(copy, "without")[0]["systems/neo4j.html"]
 
 
-def timed(copy, system, workloads, mode="default", first=None):
+def timed(copy, system, workloads, mode="default", first=None, size="small", failed=None):
     """Keeps made-up times for one system: the middle, the lowest and the highest pass."""
     about = json.loads((copy / "data/bench" / f"{system}.json").read_text())
-    path = copy / "data/times" / f"{system}.json"
-    path.parent.mkdir(exist_ok=True)
+    path = copy / "data/times" / size / f"{system}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
     kept = json.loads(path.read_text()) if path.exists() else {"times": {}}
-    kept |= {"version": about["version"], "size": "small", "measured": "2026-12-27", "passes": 10}
+    kept |= {"version": about["version"], "size": size, "measured": "2026-12-27", "passes": 10}
     kept["cpus"] = 4
     kept["times"][mode] = {
         id: {"median": a, "high": 2 * a, "from": b, "to": c} for id, (a, b, c) in workloads.items()
     }
+    if failed:
+        kept["failed"] = {mode: failed}
     if first:
         for time in kept["times"][mode].values():
             time["first"] = first
@@ -331,10 +333,29 @@ def test_synced_and_unsynced_writes_are_never_in_one_table(untimed):
     assert "0.35" in not_synced and "OrientDB" in not_synced and "Neo4j" not in not_synced
 
 
+def test_each_graph_size_has_its_own_page(untimed):
+    late = {"status": "timeout", "detail": "no answer within 120 seconds", "passes": 10}
+    timed(untimed, "falkordb", {"lookup": (0.24, 0.23, 0.25)})
+    pages = site(untimed, "one")[0]
+    assert "timings-medium.html" not in pages and "Medium graph" not in pages["timings.html"]
+    timed(untimed, "falkordb", {"lookup": (0.77, 0.76, 0.78)}, size="medium")
+    timed(untimed, "kuzu", {"lookup": (0.9, 0.8, 1.2)}, size="medium", failed={"load": late})
+    pages = site(untimed)[0]
+    small, medium = pages["timings.html"], pages["timings-medium.html"]
+    assert "0.77" not in small and 'href="timings-medium.html"' in small
+    assert "0.24" not in medium and "0.77" in medium and "100,000 people" in medium
+    assert "no answer within 120 seconds" in medium and "no answer within" not in small
+    assert ">0.24<" in pages["systems/falkordb.html"] and ">0.77<" in pages["systems/falkordb.html"]
+    assert "no answer within 120 seconds" in pages["systems/kuzu.html"]
+    assert "0.24" in pages["compare.html"] and "0.77" in pages["compare.html"]
+    sizes = [line["graph"] for line in csv.DictReader(io.StringIO(pages["timings.csv"]))]
+    assert sizes == ["small", "medium", "medium"]
+
+
 def test_times_of_another_version_are_not_shown(untimed):
     timed(untimed, "falkordb", {"lookup": (0.24, 0.23, 0.25)})
     timed(untimed, "kuzu", {"lookup": (0.9, 0.8, 1.2)})
-    edit(untimed / "data/times/kuzu.json", lambda d: d.update(version="0.1"))
+    edit(untimed / "data/times/small/kuzu.json", lambda d: d.update(version="0.1"))
     page = site(untimed)[0]["timings.html"]
     assert "Kuzu" not in section(page, "lookup")
     assert "Kuzu" in page.split("<h2>Not timed yet</h2>")[1].split("</dl>")[0]

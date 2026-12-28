@@ -70,19 +70,28 @@
   <dt>Synced commits</dt><dd>{{ found.synced }}</dd>
   {% if found.note %}<dt>Good to know</dt><dd>{{ found.note }}</dd>{% endif %}
 </dl>
-{% if own_times %}
+{% if sizes %}
 <h3>Times</h3>
-<p class="note">On a small graph, with the same limits for every system. Measured on {{ times[row.id].measured | date }}. For reads, “First time” is when each question was first asked, and “Time” is after ten seconds of repeating the same questions. <a href="{{ base }}timings.html">How to read the times</a></p>
+<p class="note">With the same limits for every system. {% for graph in sizes %}The {{ graph.id }} graph has {{ graph.people | number }} people and {{ (graph.people * 10) | number }} relationships, and was timed on {{ graph.times[row.id].measured | date }}. {% endfor %}For reads, “first” is when each question was first asked, and “time” is after ten seconds of repeating the same questions. <a href="{{ base }}timings.html">How to read the times</a></p>
 <div class="scroll">
 <table class="own">
-  <thead><tr><th scope="col">Workload</th><th scope="col" class="num">First time</th><th scope="col" class="num">Time</th><th scope="col">Unit</th><th scope="col" class="num">Passes differ by</th></tr></thead>
+  <thead><tr><th scope="col">Workload</th>{% for graph in sizes %}<th scope="col" class="num">{{ graph.id | capitalize }}, first</th><th scope="col" class="num">{{ graph.id | capitalize }}, time</th>{% endfor %}<th scope="col">Unit</th></tr></thead>
   <tbody>
-  {% for view, item in own_times %}
-  <tr><th scope="row"><a href="{{ base }}timings.html#{{ view.id }}">{{ view.name }}</a></th><td class="num">{{ item.first | measure if item.first is defined else "–" }}</td><td class="num">{{ item.value | measure }}</td><td>{{ view.unit | lower }}</td><td class="num{{ " uneven" if item.spread > even }}">{{ "Uneven, " if item.spread > even }}{{ ((item.spread - 1) * 100) | round | int }}%</td></tr>
+  {% for id, name, unit in view_names %}
+  {% set found = namespace(any=false) %}
+  {% for graph in sizes if (row.id, id) in graph["items"] %}{% set found.any = true %}{% endfor %}
+  {% if found.any %}
+  <tr><th scope="row"><a href="{{ base }}{{ sizes[0].page }}.html#{{ id }}">{{ name }}</a></th>{% for graph in sizes %}{% set item = graph["items"].get((row.id, id)) %}<td class="num">{{ item.first | measure if item and item.first is defined else "–" }}</td><td class="num{{ " uneven" if item and item.spread > even }}"{% if item %} title="The passes differ by {{ ((item.spread - 1) * 100) | round | int }}%"{% endif %}>{{ item.value | measure if item else "–" }}</td>{% endfor %}<td>{{ unit | lower }}</td></tr>
+  {% endif %}
   {% endfor %}
   </tbody>
 </table>
 </div>
+<p class="note">A marked time is uneven: its highest pass was more than 10% above the lowest.</p>
+{% for graph in sizes if row.id in graph.failures %}
+<p>On the {{ graph.id }} graph these did not finish:</p>
+<dl class="facts setup">{% for why in graph.failures[row.id] %}<dt>{{ why.name }}{{ ", synced" if why.synced }}</dt><dd>{{ {"timeout": "Too slow", "crash": "Crashed", "error": "Failed"}[why.status] }} in {{ why.passes }} of {{ graph.times[row.id].passes }} passes{% if why.detail %}<span class="why">{{ why.detail | truncate(200) }}</span>{% endif %}</dd>{% endfor %}</dl>
+{% endfor %}
 {% endif %}
 {% elif row.name in not_measured %}
 <p>Not measured. {{ not_measured[row.name] }}</p>

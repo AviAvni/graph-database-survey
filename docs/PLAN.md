@@ -143,7 +143,7 @@ The exact questions, sizes and checks are in [BENCHMARKS.md](BENCHMARKS.md). Vec
 - Start from each project's documented defaults. Publish any tuning, and let every project propose changes on the same terms.
 - Check each licence for limits on publishing benchmark results before running it.
 
-**Where they run.** Shared GitHub machines vary in speed. Ten identical runs of three systems differed by 32% to 278%, far above the limit of 10%, mostly because their processors differed. So the published times come only from machines with one processor model, which run every system one after another, at least ten times. Results that still differ by more than 10% are marked. A dedicated machine would be steadier, and the larger graphs need one.
+**Where they run.** Shared GitHub machines vary in speed. Ten identical runs of three systems differed by 32% to 278%, far above the limit of 10%, mostly because their processors differed. So the published times come only from machines with one processor model, which run every system one after another, at least ten times. Results that still differ by more than 10% are marked. A dedicated machine would be steadier, and the large graph needs one.
 
 ## 6. How CI keeps it current
 
@@ -223,5 +223,5 @@ The feature entries come from documentation, and in some cases from source code 
 | # | Question | Proposed default |
 |---|---|---|
 | 1 | Who reviews the FalkorDB entries and benchmark setup? | Nobody yet. The website was published without this review, and says so. |
-| 2 | Is a dedicated benchmark machine available? | Not yet. Until there is one, times come from GitHub's machines with one processor model, on the small graph only. |
+| 2 | Is a dedicated benchmark machine available? | Not yet. Until there is one, times come from GitHub's machines with one processor model, on the small and medium graphs. |
 | 3 | When does the repository become public? | It has been since 28 December 2026. |

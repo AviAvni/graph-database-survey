@@ -67,25 +67,55 @@ def test_systems_timed_on_machines_of_another_size_are_not_mixed(tmp_path, monke
     results, kept = tmp_path / "results", tmp_path / "times"
     results.mkdir()
     kept.mkdir()
-    (kept / "other.json").write_text('{"cpus": 2}')
+    (kept / "small").mkdir()
+    (kept / "small/other.json").write_text('{"cpus": 2}')
     for found in passes():
         (results / f"{found['run']}.json").write_text(json.dumps(found))
     monkeypatch.setattr(times, "TIMES", kept)
     monkeypatch.setattr("sys.argv", ["times", str(results)])
     with pytest.raises(SystemExit, match="other has times from machines with 2 processors"):
         times.main()
-    assert not (kept / "some.json").exists()
-    (kept / "other.json").write_text('{"cpus": 4}')
+    assert not (kept / "small/some.json").exists()
+    (kept / "small/other.json").write_text('{"cpus": 4}')
     times.main()
-    assert json.loads((kept / "some.json").read_text())["cpus"] == 4
+    assert json.loads((kept / "small/some.json").read_text())["cpus"] == 4
 
 
 def test_what_is_kept_follows_the_rules():
     workflow = (times.DATA.parent / ".github/workflows/timings.yml").read_text()
     assert f"PROCESSOR: {times.PROCESSOR} #" in workflow
-    for path in times.TIMES.glob("*.json"):
+    for path in times.TIMES.glob("*/*.json"):
         kept = json.loads(path.read_text())
         assert kept["processor"] == times.PROCESSOR and kept["passes"] >= times.PASSES, path.stem
         assert (times.KEPT / path.name).exists(), path.stem
-    sizes = {json.loads(path.read_text())["cpus"] for path in times.TIMES.glob("*.json")}
-    assert len(sizes) <= 1
+        assert kept["size"] == path.parent.name, path
+    for folder in times.TIMES.iterdir():
+        sizes = {json.loads(path.read_text())["cpus"] for path in folder.glob("*.json")}
+        assert len(sizes) <= 1
+
+
+def on_medium(count, **outcomes):
+    """Ten passes on the medium graph, of which the first few had these outcomes."""
+    found = passes(size="medium")
+    for each in found[:count]:
+        each["default"] |= outcomes
+    return found
+
+
+def test_a_workload_that_did_not_finish_on_a_bigger_graph_is_kept_with_its_reason():
+    late = {"status": "timeout", "detail": "no answer within 120 seconds"}
+    kept = times.summary(on_medium(3, lookup=late))
+    assert "lookup" not in kept["times"]["default"] and "load" in kept["times"]["default"]
+    assert kept["failed"]["default"]["lookup"] == late | {"passes": 3}
+    with pytest.raises(ValueError, match="timeout"):
+        times.summary([each | {"size": "small"} for each in on_medium(3, lookup=late)])
+    with pytest.raises(ValueError, match="wrong"):
+        times.summary(on_medium(1, lookup={"status": "wrong", "detail": "expected 5"}))
+
+
+def test_nothing_else_is_kept_when_the_graph_did_not_load():
+    results = on_medium(0)
+    for each in results:
+        each["default"] = {"load": {"status": "timeout", "detail": "too slow"}}
+    kept = times.summary(results)
+    assert kept["times"] == {} and list(kept["failed"]["default"]) == ["load"]

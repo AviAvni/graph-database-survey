@@ -18,6 +18,7 @@ license:
   file: LICENSE
   reviewed_blob: 957c35f013045012f52484713862f93d17edaed5
   checked: 2026-12-27
+  note: You may use it in production inside your organization, but not in a commercial offering that gives others access to databases. Each version becomes Apache-2.0 after four years.
 
 version_source:
   type: tag

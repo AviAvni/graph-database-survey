@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
   --page: #ffffff; --band: #eef3f8; --ink: #15212e; --soft: #55636f; --rule: #dbe2e8;
-  --mark: #257de0; --rest: #9aa7b3; --link: #1757ac; --warn-bg: #fff4d6; --warn-ink: #5a4100;
+  --mark: #257de0; --rest: #9aa7b3; --shade: #15212e40; --link: #1757ac; --warn-bg: #fff4d6; --warn-ink: #5a4100;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --page: #191919; --band: #22282e; --ink: #ecf0f3; --soft: #a3adb6; --rule: #353c43;
-    --mark: #338ced; --rest: #66717b; --link: #84b9f3; --warn-bg: #3b3014; --warn-ink: #f7dc93;
+    --mark: #338ced; --rest: #66717b; --shade: #000000b0; --link: #84b9f3; --warn-bg: #3b3014; --warn-ink: #f7dc93;
   }
 }
 * { box-sizing: border-box; }
@@ -37,7 +37,16 @@ footer { padding: 1.25rem clamp(1rem, 4vw, 3rem) 2.5rem; color: var(--soft); fon
 .filters input { width: 15em; max-width: 60vw; }
 .filters output { color: var(--soft); }
 
-.scroll { overflow-x: auto; }
+/* The shadow at an edge shows that there is more to scroll to. */
+.scroll {
+  overflow-x: auto;
+  background: linear-gradient(to right, var(--page) 40%, transparent) left / 3rem 100% no-repeat local,
+    linear-gradient(to left, var(--page) 40%, transparent) right / 3rem 100% no-repeat local,
+    linear-gradient(to right, var(--shade), transparent) left / .9rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--shade), transparent) right / .9rem 100% no-repeat scroll;
+}
+.scroll.fits { overflow: visible; background: none; }
+.fits thead th { position: sticky; top: 0; z-index: 2; background: var(--page); }
 table { border-collapse: collapse; width: 100%; font-size: .95rem; }
 th, td { text-align: left; padding: .42rem 1.1rem .42rem 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
 thead th { vertical-align: bottom; border-bottom-color: var(--rest); }
@@ -55,7 +64,7 @@ tbody tr:hover { background: var(--band); }
 .none { color: var(--soft); }
 
 .logo { width: 20px; height: 20px; border-radius: 4px; vertical-align: -.28em; margin-right: .5em; }
-.letter { display: inline-block; background: var(--band); color: var(--soft); font-size: .8rem; line-height: 20px; font-weight: 600; text-align: center; }
+.letter { display: inline-block; overflow: hidden; background: var(--band); color: var(--soft); font-size: .8rem; line-height: 20px; font-weight: 600; text-align: center; }
 .letter::before { content: attr(data-letter); }
 .named { display: flex; align-items: center; gap: .75rem; }
 .named .logo { width: 44px; height: 44px; border-radius: 8px; margin: 0; flex: none; }
@@ -68,6 +77,10 @@ dt a:hover, .lead a:has(.logo):hover { text-decoration: underline; }
 .barcell { min-width: 15rem; white-space: nowrap; }
 .barhead { min-width: 15rem; }
 .bar { display: inline-block; height: 12px; min-width: 1px; background: var(--mark); border-radius: 0 4px 4px 0; vertical-align: -1px; }
+.bar.other { background: var(--rest); }
+.barcell .why { white-space: normal; }
+.own { max-width: 52rem; }
+.own td { white-space: nowrap; }
 .tip { margin-left: .45rem; font-variant-numeric: tabular-nums; }
 
 .overview th.life, .overview td.life { width: 30%; min-width: 17rem; }
@@ -160,4 +173,9 @@ details.passage { display: inline; margin: 0; font-size: .88rem; }
 .times .axis i { white-space: nowrap; }
 .reach { position: absolute; top: calc(50% - 4px); height: 8px; min-width: 2px; border-radius: 4px; background: var(--mark); opacity: .35; }
 .dot { position: absolute; top: 50%; width: 9px; height: 9px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--mark); box-shadow: 0 0 0 2px var(--page); }
+.ring { position: absolute; top: 50%; width: 9px; height: 9px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid var(--mark); background: var(--page); }
 .uneven { background: var(--warn-bg); color: var(--warn-ink); }
+
+@media (max-width: 45rem) {
+  .overview .life, .about-lines { display: none; }
+}

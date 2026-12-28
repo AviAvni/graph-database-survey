@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% endblock %} | Graph database survey</title>
+<meta name="description" content="{% block about %}{{ rows | length }} graph databases compared: popularity, activity, code size, licences, features and measured times. Every answer links to its source.{% endblock %}">
+<meta property="og:title" content="{{ self.title() }} | Graph database survey">
+<meta property="og:description" content="{{ self.about() }}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://aviavni.github.io/graph-database-survey/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{ base }}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{ base }}style.css">
 <script src="{{ base }}table.js" defer></script>
 </head>

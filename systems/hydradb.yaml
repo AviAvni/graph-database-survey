@@ -18,6 +18,7 @@ license:
   file: LICENSE
   reviewed_blob: 809108b857ffd2c2a93cafc5b69e496f3b6ace04
   checked: 2026-12-27
+  note: You may not offer it to others as a hosted or managed service, or remove its licence key checks.
 
 version_source:
   type: tag

@@ -19,7 +19,7 @@
   {% for row in rows | sort(attribute="product_lines", reverse=true) %}
   <tr>
     {{ m.name(row) }}
-    {{ m.bar(row.product_lines, most) }}
+    {{ m.bar(row.product_lines, most, by_id[row.id].code.note) }}
     <td>{% if row.code_languages %}{{ row.code_languages[0][0] }} {{ (row.code_languages[0][1] / row.product_lines * 100) | round | int }}%{% else %}–{% endif %}</td>
     {{ m.num(row.support_lines) }}
     {{ m.num(row.vendored_lines) }}
@@ -29,5 +29,5 @@
   </tbody>
 </table>
 </div>
-<p class="note">Lines of code without blanks and comments. AgensGraph is a fork of PostgreSQL, and LadybugDB a fork of Kuzu, so much of their code comes from there. Rust projects often keep unit tests beside the code, which makes them look larger. Code kept in other repositories is not counted.</p>
+<p class="note">Lines of code without blanks and comments. A gray bar means that some or most of the code comes from another project, as its note says. Rust projects often keep unit tests beside the code, which makes them look larger. Code kept in other repositories is not counted.</p>
 {% endblock %}

@@ -60,3 +60,13 @@ for (const chart of document.querySelectorAll(".months")) {
     reading.textContent = reading.dataset.rest;
   });
 }
+
+// A table that fits needs no box to scroll in, and then its headings can stay in view.
+const fit = () => {
+  for (const box of document.querySelectorAll(".scroll")) {
+    box.classList.remove("fits");
+    box.classList.toggle("fits", box.scrollWidth <= box.clientWidth);
+  }
+};
+fit();
+addEventListener("resize", fit);

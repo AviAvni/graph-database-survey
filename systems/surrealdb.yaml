@@ -18,6 +18,7 @@ license:
   file: LICENSE
   reviewed_blob: 1ff6a3a2d27c37fa1bac8f248a272c160febb845
   checked: 2026-12-27
+  note: You may not offer it to others as a database service. Each version becomes Apache-2.0 after four years at most.
 
 version_source:
   type: tag

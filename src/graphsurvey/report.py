@@ -188,6 +188,7 @@ VIEWS = [
     ("mixed", True, "Requests per second"),
     ("mixed", False, "Requests per second"),
 ]
+NOTHING_ON_DISK = 10_000  # bytes. An empty folder takes 4,096.
 EVEN = 1.1  # the slowest pass may take this much longer than the fastest
 
 
@@ -221,8 +222,9 @@ def timing_views(rows: list[dict], measured: dict, times: dict, workloads: list[
                 found.append({"row": row, "value": value, "spread": spread} | time)
         if not found:
             continue
-        low = math.floor(math.log10(min(item["from"] for item in found)))
-        high = max(low + 1, math.ceil(math.log10(max(item["to"] for item in found))))
+        ends = [item[key] for item in found for key in ("from", "to", "first") if key in item]
+        low = math.floor(math.log10(min(ends)))
+        high = max(low + 1, math.ceil(math.log10(max(ends))))
 
         def at(value: float, low: int = low, high: int = high) -> float:
             return round(3 + 92 * (math.log10(value) - low) / (high - low), 2)
@@ -231,6 +233,7 @@ def timing_views(rows: list[dict], measured: dict, times: dict, workloads: list[
             item["at"], item["start"], item["end"] = map(
                 at, (item["value"], item["from"], item["to"])
             )
+            item["at_first"] = at(item["first"]) if "first" in item else None
         name = by_workload[id]["name"]
         views.append(
             {
@@ -290,6 +293,10 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
     workloads = json.loads((root / "data" / "workloads.json").read_text())
     views = timing_views(rows, measured, times, workloads)
     results = [item for view in views for _, group in view["groups"] for item in group]
+    own_times: dict[str, list] = {}
+    for view in views:
+        for item in (item for _, group in view["groups"] for item in group):
+            own_times.setdefault(item["row"]["id"], []).append((view, item))
     skipped = json.loads((root / "data" / "skipped.json").read_text())
     logos = {path.stem for path in (root / "logos").glob("*.png")}
     not_measured = load_yaml(root / "data" / "not_measured.yaml")
@@ -330,6 +337,14 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         wrong=sum(found["wrong"] for found in measured.values()),
         workloads=workloads,
         times=times,
+        nothing_on_disk=NOTHING_ON_DISK,
+        in_memory=[
+            row
+            for row in rows
+            if row["id"] in times
+            and (stored := by_id[row["id"]].features.get("on_disk"))
+            and stored.value != "yes"
+        ],
         views=views,
         even=EVEN,
         timed_results=len(results),
@@ -364,9 +379,10 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             system=by_id[row["id"]],
             facts=facts[row["id"]],
             trend=trends[row["id"]],
+            own_times=own_times.get(row["id"], []),
         )
         (out / "systems" / f"{row['id']}.html").write_text(html)
-    for asset in ("style.css", "table.js"):
+    for asset in ("style.css", "table.js", "icon.svg", "card.png"):
         shutil.copyfile(root / "templates" / asset, out / asset)
     (out / "logos").mkdir()
     for id in sorted(logos & by_id.keys()):

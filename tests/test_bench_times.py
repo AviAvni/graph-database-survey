@@ -33,7 +33,9 @@ def test_the_middle_pass_and_the_range_are_kept():
     kept = times.summary(passes())
     found = kept["times"]["default"]
     assert (kept["passes"], kept["measured"]) == (10, "2026-12-10")
-    assert found["lookup"] == {"median": 2.11, "high": 3.165, "from": 2.02, "to": 2.2}
+    assert found["lookup"] == {
+        "median": 2.11, "high": 3.165, "first": 9.0, "from": 2.02, "to": 2.2,
+    }  # fmt: skip
     assert found["load"]["seconds"] == 4.22 and found["load"]["disk"] == 10
     assert found["mixed"]["rate"] == 2000
     assert "write_batch" not in found

@@ -17,36 +17,42 @@
    "lookup": {
     "median": 0.0524,
     "high": 0.0751,
+    "first": 0.053,
     "from": 0.0513,
     "to": 0.0555
    },
    "steps_1": {
     "median": 0.1124,
     "high": 0.2701,
+    "first": 0.116,
     "from": 0.1103,
     "to": 0.1178
    },
    "steps_2": {
     "median": 7.3011,
     "high": 27.3323,
+    "first": 7.1136,
     "from": 7.0465,
     "to": 7.3479
    },
    "steps_3": {
     "median": 64.3731,
     "high": 408.484,
+    "first": 63.5864,
     "from": 62.3147,
     "to": 65.7642
    },
    "aggregate": {
     "median": 34.0356,
     "high": 38.9468,
+    "first": 34.1513,
     "from": 32.995,
     "to": 35.2817
    },
    "shortest_path": {
     "median": 1.0504,
     "high": 1.3222,
+    "first": 1.0506,
     "from": 1.0334,
     "to": 1.0819
    },

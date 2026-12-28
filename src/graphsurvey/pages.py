@@ -39,6 +39,18 @@ def _get(url: str) -> str:
         return response.read().decode("utf-8", "replace")
 
 
+def _raw(repo: str, path: str) -> str:
+    """A file's content. A tag or branch with a slash in its name has to be spelled out."""
+    host = f"https://raw.githubusercontent.com/{repo}"
+    for ref in ("", "refs/tags/"):
+        try:
+            return _get(f"{host}/{ref}{path}")
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+    return _get(f"{host}/refs/heads/{path}")
+
+
 class Pages:
     """Without a GitHub token, README files and releases are only checked for existence."""
 
@@ -66,7 +78,7 @@ class Pages:
     def _look(self, url: str) -> str | object | None:
         try:
             if file := re.fullmatch(REPO + r"/blob/(.+)", url):
-                return plain(_get(f"https://raw.githubusercontent.com/{file[1]}/{file[2]}"))
+                return plain(_raw(file[1], file[2]))
             readme = re.fullmatch(REPO + "/?", url)
             release = re.fullmatch(REPO + r"/releases/tag/(.+)", url)
             if not (readme or release):

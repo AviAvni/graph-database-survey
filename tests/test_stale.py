@@ -173,3 +173,20 @@ def test_duplicate_issues_are_closed(system):  # noqa: F811
     changes = sync_issues(github, "me/survey", [system], {"demo": ["A"]})
     assert changes == ["closed duplicate #2 for demo"]
     assert [i["state"] for i in github.issues] == ["open", "closed"]
+
+
+def test_a_file_under_a_tag_with_a_slash_is_found(monkeypatch):
+    raw = "https://raw.githubusercontent.com/apache/age/refs/tags/PG18/v1.8.0-rc0/README.md"
+
+    def get(url):
+        if url != raw:
+            raise http_error(404)
+        return "The passage"
+
+    monkeypatch.setattr("graphsurvey.pages._get", get)
+    monkeypatch.setattr("graphsurvey.pages.SECOND_LOOK", 0)
+    url = "https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md"
+    pages = Pages(None)
+    assert not pages.is_gone(url)
+    assert not pages.lacks(url, "The passage") and pages.lacks(url, "Something else")
+    assert pages.is_gone(url.replace("README", "GONE"))

@@ -27,7 +27,10 @@ def numbers(outcome: dict) -> dict:
         return {"rate": outcome["requests"] / outcome["seconds"]}
     passes = outcome.get("later") or [outcome["first"]]
     times = sorted(time for each in passes for time in each)
-    return {"median": times[len(times) // 2], "high": times[len(times) * 99 // 100]}
+    found = {"median": times[len(times) // 2], "high": times[len(times) * 99 // 100]}
+    if outcome.get("later"):  # the same requests, asked for the first time
+        found["first"] = median(outcome["first"])
+    return found
 
 
 def over_passes(found: list[dict]) -> dict:

@@ -261,7 +261,7 @@ def test_systems_that_are_not_measured_say_why(copy):
     assert "Not measured yet." in site(copy, "without")[0]["systems/neo4j.html"]
 
 
-def timed(copy, system, workloads, mode="default"):
+def timed(copy, system, workloads, mode="default", first=None):
     """Keeps made-up times for one system: the middle, the lowest and the highest pass."""
     about = json.loads((copy / "data/bench" / f"{system}.json").read_text())
     path = copy / "data/times" / f"{system}.json"
@@ -272,6 +272,9 @@ def timed(copy, system, workloads, mode="default"):
     kept["times"][mode] = {
         id: {"median": a, "high": 2 * a, "from": b, "to": c} for id, (a, b, c) in workloads.items()
     }
+    if first:
+        for time in kept["times"][mode].values():
+            time["first"] = first
     path.write_text(json.dumps(kept))
 
 
@@ -293,6 +296,20 @@ def test_times_are_shown_apart_and_uneven_ones_are_marked(untimed):
     assert "FalkorDB" in servers and "Kuzu" in embedded and "Kuzu" not in servers
     assert "Uneven, 50%" in embedded and "Uneven" not in servers
     assert "1 of the 2 results" in site(untimed)[0]["timings.html"]
+
+
+def test_first_and_repeated_answers_are_shown_together(untimed):
+    timed(untimed, "nornicdb", {"steps_3": (0.57, 0.55, 0.6)}, first=9.6)
+    pages = site(untimed)[0]
+    table = section(pages["timings.html"], "steps_3")
+    assert "First time" in table and ">9.60<" in table and ">0.57<" in table
+    assert ">9.60<" in pages["systems/nornicdb.html"] and ">0.57<" in pages["systems/nornicdb.html"]
+    assert "<h3>Times</h3>" not in pages["systems/kuzu.html"]
+
+
+def test_every_restricted_licence_is_explained():
+    for system in load_survey(ROOT)[1]:
+        assert system.license.osi_approved or system.license.note, system.id
 
 
 def test_synced_and_unsynced_writes_are_never_in_one_table(untimed):

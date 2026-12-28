@@ -104,7 +104,8 @@ class Graph(CypherClient):
                 **{name: row[name] for name in ("id", "name", "age", "city", "since", "friend")},
             )
         except Exception as error:
-            if "conflict" in str(error).lower():
+            # It has room for eight waiting writes, and refuses another one before it starts.
+            if "conflict" in str(error).lower() or "retryable: true" in str(error):
                 raise Retry from error
             raise
 

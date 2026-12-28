@@ -2,7 +2,7 @@
 
 A comparison of 34 graph databases: popularity, activity, lines of code, licences, features, architecture and benchmarks. It is generated from data in this repository and kept current by CI.
 
-**Status:** popularity, activity, trends, code size and licences are collected every week. The features of all 34 systems have been assessed from their documentation, checked a second time, and where possible confirmed by running the system. The [benchmark](docs/BENCHMARKS.md) runs 30 of them in CI and shows which workloads each one gets right and how long they took on a small graph. See the [plan](docs/PLAN.md).
+**Status:** popularity, activity, trends, code size and licences are collected every week. The features of all 34 systems have been assessed from their documentation, checked a second time, and where possible confirmed by running the system. The [benchmark](docs/BENCHMARKS.md) runs 30 of them in CI and shows which workloads each one gets right, and for most of them how long they took on a small graph. See the [plan](docs/PLAN.md).
 
 To see the report, run `uv run survey build` and open `_site/index.html`, or download the `report` file from the latest [validate run](../../actions/workflows/validate.yml).
 

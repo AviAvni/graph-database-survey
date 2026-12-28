@@ -21,6 +21,13 @@ LOADER = (
     "hugegraph/loader:1.7.0@sha256:c38b37562ac71d3b9a8237b0d293c81c2de36942a0256443de93134d662a773f"
 )
 GRAPH = "/graphspaces/DEFAULT/graphs/hugegraph"
+# The start script gives Java half of the free memory of the whole machine, which can be more than
+# the container may use, and then the server is killed. The image asks for half of the container's
+# memory, so it gets that. The rest is what the image sets.
+JAVA = (
+    "-XX:+UnlockExperimentalVMOptions -XX:+UseContainerSupport -XX:MaxRAMPercentage=50 "
+    "-XshowSettings:vm --add-exports=java.base/jdk.internal.reflect=ALL-UNNAMED -Xmx2g"
+)
 # The person's id is the vertex id, which every lookup by id can use.
 SCHEMA = """
 schema.propertyKey("name").asText().ifNotExist().create();
@@ -143,7 +150,8 @@ class HugeGraph(System):
     note = (
         "Shortest paths use its REST traverser, which wants a limit on the steps. The limit is 15, "
         "because it ran out of memory with 100. A read that the server is too busy for is sent "
-        "again."
+        "again. Its start script sizes the Java heap by the whole machine and not by the memory "
+        "limit, so the heap is set to 2 GB."
     )
 
     def convert(self, people, knows, folder):
@@ -170,7 +178,7 @@ class HugeGraph(System):
 
     @contextmanager
     def running(self, folder, synced):
-        with container(IMAGE, ports=(8080,)) as self.box:
+        with container(IMAGE, "-e", f"JAVA_OPTS={JAVA}", ports=(8080,)) as self.box:
             self.url = f"http://127.0.0.1:{port_of(self.box, 8080)}"
             client = Graph(self.url)
             wait_until(lambda: client.send("GET", "/graphs")["graphs"] == ["hugegraph"], 300)

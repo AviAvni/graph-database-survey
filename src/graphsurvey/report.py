@@ -290,6 +290,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
     workloads = json.loads((root / "data" / "workloads.json").read_text())
     views = timing_views(rows, measured, times, workloads)
     results = [item for view in views for _, group in view["groups"] for item in group]
+    skipped = json.loads((root / "data" / "skipped.json").read_text())
     not_measured = load_yaml(root / "data" / "not_measured.yaml")
     env = Environment(
         loader=FileSystemLoader(root / "templates"),
@@ -320,6 +321,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         timeline=Timeline(rows, as_of),
         checklist=checklist,
         measured=measured,
+        skipped={by_id[id].name: why for id, why in skipped.items() if id not in times},
         not_measured={by_id[id].name: why for id, why in not_measured.items() if id in by_id},
         workloads=workloads,
         times=times,

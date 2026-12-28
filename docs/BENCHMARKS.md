@@ -85,17 +85,17 @@ This check needs Docker and is run by hand, when a system is added or its versio
 
 GitHub gives every job another machine. On 27 December 2026, FalkorDB, Relate and Neo4j each ran ten times on the `small` graph, and the slowest run was between 32% and 278% above the fastest. Most of that came from the processor. In all runs of that day, two runs of the same system typically differed by 31% on different processor models, and by 3% on the same model.
 
-GitHub does not let us choose a processor, so the [`timings`](../.github/workflows/timings.yml) workflow starts many jobs, and each one stops at once unless it got an **AMD EPYC 7763**, the most common model that day. The first ten or more machines that have it each run **every system, one after another**. That is called a pass. Each machine starts with another system, so that none is always first or last.
+GitHub does not let us choose a processor, so the [`timings`](../.github/workflows/timings.yml) workflow starts many jobs, and each one stops at once unless it got an **AMD EPYC 7763**, the most common model that day. The first ten or more machines that have it each run **every system that is not skipped, one after another**. That is called a pass. Each machine starts with another system, so that none is always first or last.
 
 `uv run python -m bench.times RESULTS` then writes the middle one of the passes, the lowest and the highest to `data/times/`. It refuses results from another processor, from machines of different sizes, from fewer than ten passes, with a wrong answer, or with a setup that changed between passes.
 
-**The size of the machine matters too.** GitHub gives private repositories machines with two processors, and public ones machines with four. The database gets two in both cases, but on the larger machine the client of a server has processors of its own. So times from the two sizes are never mixed. The first round ran on machines with two processors, before this repository was public. The next one times every system again.
+**The size of the machine matters too.** GitHub gives private repositories machines with two processors, and public ones machines with four. The database gets two in both cases, but on the larger machine the client of a server has processors of its own. So times from the two sizes are never mixed. The published ones come from machines with four.
 
-**A result is even** if the highest pass is at most 10% above the lowest. The report shows uneven results too, but marks them and shows their range. The machines are shared with other customers of GitHub, so the same processor does not make every result even. In the first round, on 27 December 2026 with ten passes, 158 of 333 results were even. Half of all results differed by at most 11%, and the most uneven one by 83%.
+**A result is even** if the highest pass is at most 10% above the lowest. The report shows uneven results too, but marks them and shows their range. The machines are shared with other customers of GitHub, so the same processor does not make every result even. In the round of 28 December 2026, with ten passes, 172 of 314 results were even. Half of all results differed by at most 9%, and the most uneven one by 90%.
 
-SparrowDB has no times yet. The first round showed that it took far longer for one step than for two, because our query for one step did not use its index. The query has been corrected, and the next round will time the system.
+froGQL and Omnigraph are skipped for now, because they took 62 of the 148 minutes of a pass in an earlier round. [`data/skipped.json`](../data/skipped.json) says why they are slow. The `benchmark` workflow skips them too, unless their own files change. Both can still be started by hand, by name.
 
-The workflow is started by hand, because one round takes about a day of machine time. When a system is measured in a new version, its old times disappear from the report until the next round.
+The workflow is started by hand, because one round takes about 13 hours of machine time. When a system is measured in a new version, its old times disappear from the report until the next round.
 
 ## What the report shows
 

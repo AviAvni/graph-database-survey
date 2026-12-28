@@ -3,9 +3,11 @@
 # dependencies = ["overgraph==0.18.2"]
 # ///
 """OverGraph, as a library inside the program. A person's id is also the node's key, which is how
-OverGraph identifies a node, and it is looked up without a further index."""
+OverGraph identifies a node. The library finds a node by its key at once, but a query in GQL reads
+all people for that, so there is an index on the id too."""
 
 import csv
+import time
 from contextlib import contextmanager
 from itertools import islice
 
@@ -30,7 +32,7 @@ LIMITS = dict.fromkeys(
 def steps(most: int) -> str:
     # With the start in a MATCH of its own, the path is followed from that end.
     return (
-        "MATCH (a:Person {elementKey: $key}) WITH a "
+        "MATCH (a:Person {id: $id}) WITH a "
         f"MATCH (a)-[:KNOWS*1..{most}]->(b:Person) WHERE b.id <> $id "
         "WITH DISTINCT b RETURN count(b), sum(b.id)"
     )
@@ -51,15 +53,15 @@ def batches(rows):
 
 class Graph(CypherClient):
     TEXT = {
-        "lookup": "MATCH (p:Person {elementKey: $key}) RETURN p.name, p.age, p.city",
+        "lookup": "MATCH (p:Person {id: $id}) RETURN p.name, p.age, p.city",
         "steps_1": steps(1),
         "steps_2": steps(2),
         "steps_3": steps(3),
-        "shortest_path": "MATCH (a:Person {elementKey: $source}) WITH a "
-        "MATCH (b:Person {elementKey: $target}) WITH a, b "
+        "shortest_path": "MATCH (a:Person {id: $source}) WITH a "
+        "MATCH (b:Person {id: $target}) WITH a, b "
         "MATCH p = shortestPath((a)-[:KNOWS*1..16]->(b)) RETURN length(p)",
         "aggregate": CYPHER["aggregate"],
-        "write_single": "MATCH (friend:Person {elementKey: $key}) "
+        "write_single": "MATCH (friend:Person {id: $friend}) "
         "CREATE (:Person {elementKey: $new, id: $id, name: $name, age: $age, city: $city})"
         "-[:KNOWS {since: $since}]->(friend)",
     }
@@ -83,24 +85,23 @@ class Graph(CypherClient):
         return [*people, *knows]
 
     def lookup(self, id):
-        [row] = self.rows(self.TEXT["lookup"], key=str(id))
+        [row] = self.rows(self.TEXT["lookup"], id=id)
         return row
 
     def within(self, id, steps):
-        [[count, total]] = self.rows(self.TEXT[f"steps_{steps}"], LIMITS, key=str(id), id=id)
+        [[count, total]] = self.rows(self.TEXT[f"steps_{steps}"], LIMITS, id=id)
         return [count, total or 0]
 
     def distance(self, source, target):
-        found = self.rows(self.TEXT["shortest_path"], source=str(source), target=str(target))
+        found = self.rows(self.TEXT["shortest_path"], source=source, target=target)
         return found[0][0] if found else None
 
     def write_one(self, row):
         try:
             self.rows(
                 self.TEXT["write_single"],
-                key=str(row["friend"]),
                 new=str(row["id"]),
-                **{name: row[name] for name in ("id", "name", "age", "city", "since")},
+                **{name: row[name] for name in ("id", "name", "age", "city", "since", "friend")},
             )
         except Exception as error:
             if "conflict" in str(error).lower():
@@ -141,7 +142,10 @@ class OverGraph(System):
     kind = "embedded"
     platform = "linux/amd64"
     client = "Python library, overgraph 0.18.2, queries in GQL"
-    loader = "batch_upsert_nodes and batch_upsert_edges in ingest mode, 10,000 at a time"
+    loader = (
+        "batch_upsert_nodes and batch_upsert_edges in ingest mode, 10,000 at a time, and "
+        "then an equality index on the id"
+    )
     defaults = (
         "Commits are synced to disk in groups, every 50 ms, so a crash can lose the latest ones."
     )
@@ -192,6 +196,12 @@ class OverGraph(System):
                     ]
                 )
         self.database.end_ingest()
+        fields = [{"source": "property", "key": "id"}]
+        self.database.ensure_node_property_index("Person", {"fields": fields, "kind": "equality"})
+        deadline = time.monotonic() + 600
+        while (state := self.database.list_node_property_indexes()[0].state) != "ready":
+            assert state == "building" and time.monotonic() < deadline, state
+            time.sleep(0.01)
 
     def connect(self):
         return Graph(self.database)

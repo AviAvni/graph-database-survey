@@ -25,18 +25,24 @@ class Connection(CypherClient):
         "RETURN length(r)"
     )
 
+    TEXT["write_single"] = CYPHER["write_single"].replace("{id: row.friend}", "{id: $friend}")
+
     def __init__(self, database: kuzu.Database, writing: threading.Lock):
         self.connection = kuzu.Connection(database)
         self.writing = writing
 
     def rows(self, query: str, **parameters) -> list[list]:
+        # The library sends a small number as a narrower type than the id has, and then Kuzu reads
+        # all people instead of using the index. It uses the index for a number in the text.
+        for name in {"id", "source", "target", "friend"} & parameters.keys():
+            query = query.replace(f"${name}", str(int(parameters.pop(name))))
         return self.connection.execute(query, parameters).get_all()
 
     # Kuzu allows one write transaction at a time and refuses a second one, so the program
     # that embeds it queues its writers.
     def write_one(self, row: dict) -> None:
         with self.writing:
-            super().write_one(row)
+            self.rows(self.TEXT["write_single"], friend=row["friend"], row=row)
 
     def write_many(self, rows: list[dict]) -> None:
         with self.writing:
@@ -57,7 +63,9 @@ class Kuzu(System):
     synced = "This is the default: the write-ahead log is synced at every commit."
     note = (
         "Kuzu allows one write transaction at a time, so the eight clients queue their writes. "
-        "Shortest paths look at most 30 steps far, the default limit."
+        "Shortest paths look at most 30 steps far, the default limit. The ids that a request "
+        "starts from are part of the query text, because Kuzu does not use its index for numbers "
+        "that its Python library sends as parameters."
     )
 
     @contextmanager

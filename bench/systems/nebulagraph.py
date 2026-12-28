@@ -109,19 +109,15 @@ class Graph(Client):
         )
 
     def distance(self, source: int, target: int) -> int | None:
-        # UPTO is 5 steps if not given. With 30, it ran out of memory on people who have no path.
-        # All shortest paths come back, and one is enough.
-        for most in (4, 8, 16):
-            found = self.rows(
-                "YIELD $source AS source, $target AS target | "
-                f"FIND SHORTEST PATH FROM $-.source TO $-.target OVER KNOWS UPTO {most} STEPS "
-                "YIELD path AS p | YIELD length($-.p) | LIMIT 1",
-                source=source,
-                target=target,
-            )
-            if found:
-                return found[0][0]
-        return None
+        # UPTO is 5 steps if not given. All shortest paths come back, and one is enough.
+        found = self.rows(
+            "YIELD $source AS source, $target AS target | "
+            "FIND SHORTEST PATH FROM $-.source TO $-.target OVER KNOWS UPTO 30 STEPS "
+            "YIELD path AS p | YIELD length($-.p) | LIMIT 1",
+            source=source,
+            target=target,
+        )
+        return found[0][0] if found else None
 
     def write_one(self, row: dict) -> None:
         raise Unsupported(
@@ -150,8 +146,7 @@ class NebulaGraph(System):
     synced = "--rocksdb_wal_sync=true on the storage service"
     note = (
         "Its services learn of a new schema at their next heartbeat, so part of the load time is "
-        "waiting. Shortest paths look at most 16 steps far: the client asks with a limit of 4, "
-        "then 8, then 16."
+        "waiting. Shortest paths look at most 30 steps far."
     )
 
     def convert(self, people, knows, folder):

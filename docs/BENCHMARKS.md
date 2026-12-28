@@ -54,6 +54,10 @@ The same rules apply to every system:
 - **The mixed workload includes writes,** so it is not supported if single writes are not.
 - Each system's page gives the reason, and which part of the work is done outside the database.
 
+## The index on the id
+
+Every system gets an index on the id, or stores people by it, and every query that starts from one person has to use it. Some systems only do so with a certain wording, so the wording differs where that is needed, and the system's page says how. To find queries that read all people instead, compare the lookups on the `small` and the `medium` graph: with an index, ten times as many people make little difference. That check found OverGraph and Kuzu on 28 December 2026, and both were timed again.
+
 ## The right answers
 
 The answers are worked out from the generated graph, without any database ([`reference.py`](../bench/reference.py)). The tests compare that code with a second method that lists every path in small random graphs. On the `small` graph, Neo4j 2026.11.0 also gave the same answers to all read cases and the same totals after loading, single writes and batched writes. Neo4j is not one of the pilot systems.

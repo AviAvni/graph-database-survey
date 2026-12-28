@@ -11,7 +11,7 @@ from itertools import islice
 
 from overgraph import OverGraph as Database
 
-from bench.system import CYPHER, CypherClient, Retry, System, folder_size
+from bench.system import CYPHER, WHOLE, CypherClient, Retry, System, folder_size, in_parts
 
 BATCH = 10_000
 # A query stops with an error when it passes one of these limits, 65,536 or 4,096 by default.
@@ -34,6 +34,13 @@ def steps(most: int) -> str:
         f"MATCH (a)-[:KNOWS*1..{most}]->(b:Person) WHERE b.id <> $id "
         "WITH DISTINCT b RETURN count(b), sum(b.id)"
     )
+
+
+COUNT_KNOWS = "MATCH (:Person)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)"
+COUNT_KNOWS_OF = (
+    "MATCH (a:Person)-[k:KNOWS]->(:Person) WHERE a.id >= $low AND a.id < $high "
+    "RETURN count(k), sum(k.since)"
+)
 
 
 def batches(rows):
@@ -66,8 +73,13 @@ class Graph(CypherClient):
 
     def totals(self):
         [people] = self.rows("MATCH (p:Person) RETURN count(p), sum(p.age)", LIMITS)
-        query = "MATCH (:Person)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)"
-        [knows] = self.rows(query, LIMITS)
+        if people[0] < WHOLE:
+            [knows] = self.rows(COUNT_KNOWS, LIMITS)
+        else:  # all at once needs more than 4 GB
+            knows = in_parts(
+                people[0],
+                lambda low, high: self.rows(COUNT_KNOWS_OF, LIMITS, low=low, high=high)[0],
+            )
         return [*people, *knows]
 
     def lookup(self, id):

@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .graph import SIZES
-from .system import CPUS, LABEL, MEMORY
+from .system import CPUS, KILLED, LABEL, MEMORY, OUT_OF_MEMORY
 from .workloads import READS, WRITES
 
 ROOT = Path(__file__).parent.parent
@@ -26,7 +26,7 @@ PYTHON = (
     "ghcr.io/astral-sh/uv:python3.12-trixie"
     "@sha256:9ae436dd0e186dd3cbe3243a80008e692411bf2aac115898d3835f2e8307f5df"
 )
-LIMITS = {"start": 600, "load": 1200, "request": 120}  # seconds
+LIMITS = {"start": 600, "load": 1200, "check": 1200, "request": 120}  # seconds
 
 
 def facts(system: str) -> dict:
@@ -89,12 +89,22 @@ def watch(process: subprocess.Popen, out: Path) -> str:
         time.sleep(0.5)
         text = events.read_text() if events.exists() else ""
         stage = "start" if not text else "load" if '"done": "load"' not in text else "request"
+        if '"check"' in text.rpartition('"start"')[2]:  # counting everything after a write
+            stage = "check"
         moved = max(began, pulse.stat().st_mtime if pulse.exists() else 0)
         if time.time() - moved > LIMITS[stage]:
             process.kill()
             process.wait()
             return f"no answer within {LIMITS[stage]} seconds"
     return ""
+
+
+def ended(code: int, said: str) -> str:
+    """Why the process ended, from its exit code or the last line that it printed."""
+    if code == KILLED:
+        return OUT_OF_MEMORY
+    lines = [line.strip() for line in said.splitlines() if line.strip()]
+    return lines[-1][:1000] if lines else f"It stopped with exit code {code}."
 
 
 def measure(system: str, about: dict, data: Path, synced: bool, show: bool) -> dict:
@@ -128,12 +138,13 @@ def measure(system: str, about: dict, data: Path, synced: bool, show: bool) -> d
                     done[name] = event
         if not started or (started == ["load"] and done.get("load", {}).get("status") != "ok"):
             stage = "load" if started else "start"
-            default = {"status": "timeout" if late else "error", "detail": late or said[-1000:]}
+            detail = late or ended(process.returncode, said)
+            default = {"status": "timeout" if late else "error", "detail": detail}
             done.setdefault("load", default | {"stage": stage})
             return done
         if started[-1] not in done:
-            status = {"status": "timeout", "detail": late} if late else {"status": "crash"}
-            done[started[-1]] = status if late else status | {"detail": said[-1000:]}
+            detail = late or ended(process.returncode, said)
+            done[started[-1]] = {"status": "timeout" if late else "crash", "detail": detail}
         left = [workload for workload in waiting if workload not in done]
         if left == waiting:
             raise RuntimeError(f"{system} made no progress")

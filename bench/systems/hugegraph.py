@@ -10,7 +10,18 @@ from contextlib import contextmanager
 
 import requests
 
-from bench.system import LABEL, Client, Retry, System, container, docker, port_of, size_inside
+from bench.system import (
+    LABEL,
+    WHOLE,
+    Client,
+    Retry,
+    System,
+    container,
+    docker,
+    in_parts,
+    port_of,
+    size_inside,
+)
 from probes.common import wait_until
 
 IMAGE = (
@@ -92,8 +103,18 @@ class Graph(Client):
 
     def totals(self) -> list[int]:
         [people] = self.patiently(self.gremlin, f"g.V().hasLabel('Person').values('age').{SUMS}")
-        [knows] = self.patiently(self.gremlin, f"g.E().hasLabel('KNOWS').values('since').{SUMS}")
-        return [people["count"], people["sum"], knows["count"], knows["sum"]]
+        if people["count"] < WHOLE:
+            knows = self.knows("g.E().hasLabel('KNOWS')")
+        else:  # a query may read 800,000 records
+            some = "g.V((low..<high).collect()).outE('KNOWS')"
+            knows = in_parts(
+                people["count"], lambda low, high: self.knows(some, low=low, high=high)
+            )
+        return [people["count"], people["sum"], *knows]
+
+    def knows(self, which: str, **ids) -> list[int]:
+        [found] = self.patiently(self.gremlin, f"{which}.values('since').{SUMS}", **ids)
+        return [found["count"], found["sum"]]
 
     def lookup(self, id: int) -> list:
         query = "g.V(pid).project('name', 'age', 'city').by('name').by('age').by('city')"

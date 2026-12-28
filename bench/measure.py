@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -115,6 +116,9 @@ class Run:
         self.expected[1] += sum(row["age"] for row in rows)
         self.expected[2] += len(rows)
         self.expected[3] += sum(row["since"] for row in rows)
+        if rows:
+            self.log.write(check="the totals")  # this may take longer than a request
+            self.log.alive()
         client = self.system.connect()
         check("the totals", self.expected, client.totals())
         client.close()
@@ -176,8 +180,7 @@ class Run:
             self.log.write(done=workload, status="wrong", detail=str(difference))
             return workload in READS
         except Exception as error:
-            detail = f"{type(error).__name__}: {error}"[:1000]
-            self.log.write(done=workload, status="error", detail=detail)
+            self.log.write(done=workload, status="error", detail=self.system.reason(error))
             return False
         else:
             self.log.write(done=workload, status="ok", **result)
@@ -204,13 +207,23 @@ def main() -> None:
         with system.running(folder / "database", options.synced):
             log.write(start="load")
             log.alive()
-            _, took = timed(system.load, *files)
+            try:
+                _, took = timed(system.load, *files)
+            except Exception as error:
+                traceback.print_exc()
+                log.write(done="load", status="error", detail=system.reason(error))
+                sys.exit(4)
             run = Run(system, cases, log)
             try:
                 run.added([])
             except Wrong as difference:
                 log.write(done="load", status="wrong", detail=str(difference))
                 sys.exit(3)
+            except Exception as error:
+                traceback.print_exc()
+                detail = f"Its data could not be counted after loading. {system.reason(error)}"
+                log.write(done="load", status="error", detail=detail)
+                sys.exit(4)
             sizes = {"disk": system.disk(), "memory": memory_used()}
             log.write(done="load", status="ok", seconds=round(took / 1000, 4), **sizes)
             for workload in options.workloads:

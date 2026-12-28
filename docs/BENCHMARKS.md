@@ -43,6 +43,7 @@ The exact wording in Cypher is in [`workloads.py`](../bench/workloads.py). A sys
 - **Some systems only look for a shortest path up to a number of steps,** and then cannot tell a longer path from no path. We use the system's own limit or its documented maximum. Where a high limit is costly, the client asks with 4 steps, then 8, then 16. Each system's page says so. The longest shortest path in the `small` cases has six steps.
 - **Writes never change the answers of reads.** New people know existing ones, but nobody knows them, so reads can be checked while writes are running.
 - **The three write workloads run one after another on the same graph:** single writes, mixed, batched writes. The totals are checked after each one.
+- **Checking the totals is not part of a workload.** Some systems stop a query over all relationships of the `medium` graph, for its time, its size or its memory. They are asked for the totals of some people at a time, and the parts are added up.
 
 ## When a workload counts as not supported
 

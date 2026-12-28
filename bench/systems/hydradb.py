@@ -12,12 +12,16 @@ from neo4j import GraphDatabase
 from neo4j.exceptions import TransientError
 
 from bench.system import (
+    COUNT_KNOWS,
+    COUNT_PEOPLE,
     CYPHER,
+    WHOLE,
     CypherClient,
     Retry,
     System,
     Unsupported,
     container,
+    in_parts,
     port_of,
     size_inside,
 )
@@ -53,6 +57,12 @@ def batches(rows):
         yield batch
 
 
+COUNT_KNOWS_OF = (
+    "MATCH (a:Person) WHERE a.id >= $low AND a.id < $high "
+    "MATCH (a)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)"
+)
+
+
 def steps(most: int) -> str:
     """The same question, adding up a copy of the id: sum() refuses the id itself."""
     return CYPHER[f"steps_{most}"].replace("sum(b.id)", "sum(b.number)")
@@ -74,6 +84,18 @@ class Session(CypherClient):
 
     def rows(self, query: str, **parameters) -> list[list]:
         return [record.values() for record in self.session.run(query, parameters)]
+
+    def totals(self) -> list[int]:
+        [people] = self.rows(COUNT_PEOPLE)
+        if people[0] < WHOLE:
+            [knows] = self.rows(COUNT_KNOWS)
+        else:  # a query may take 30 seconds, and this one takes longer
+            knows = in_parts(
+                people[0],
+                lambda low, high: self.rows(COUNT_KNOWS_OF, low=low, high=high)[0],
+                size=10_000,
+            )
+        return [*people, *knows]
 
     def distance(self, source: int, target: int) -> int | None:
         # The procedure wants a limit on the steps, and a high one makes it look at many more

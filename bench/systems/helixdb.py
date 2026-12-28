@@ -11,7 +11,19 @@ from pathlib import Path
 
 import httpx
 
-from bench.system import CYPHER, CypherClient, Retry, System, container, port_of, size_beside
+from bench.system import (
+    COUNT_KNOWS,
+    COUNT_PEOPLE,
+    CYPHER,
+    WHOLE,
+    CypherClient,
+    Retry,
+    System,
+    container,
+    in_parts,
+    port_of,
+    size_beside,
+)
 from probes.common import wait_until
 
 IMAGE = (
@@ -41,6 +53,13 @@ ADD_MANY = (
     "MATCH (friend:Person {id: other}) "
     "CREATE (:Person {id: id, name: name, age: age, city: city})"
     "-[:KNOWS {since: since}]->(friend)"
+)
+
+
+# With both patterns in one MATCH, all relationships are read for every part.
+COUNT_KNOWS_OF = (
+    "MATCH (a:Person) WHERE a.id >= $low AND a.id < $high "
+    "MATCH (a)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)"
 )
 
 
@@ -110,6 +129,16 @@ class Graph(CypherClient):
 
     def rows(self, query: str, **parameters) -> list[list]:
         return self.post("/v2/cypher", {"query": query, "parameters": parameters})["rows"]
+
+    def totals(self) -> list[int]:
+        [people] = self.rows(COUNT_PEOPLE)
+        if people[0] < WHOLE:
+            [knows] = self.rows(COUNT_KNOWS)
+        else:  # a query may take 30 seconds, and this one takes longer
+            knows = in_parts(
+                people[0], lambda low, high: self.rows(COUNT_KNOWS_OF, low=low, high=high)[0]
+            )
+        return [*people, *knows]
 
     def within(self, id: int, steps: int) -> list[int]:
         found = self.post("/v2/query", reachable(id, steps))

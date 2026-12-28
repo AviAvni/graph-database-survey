@@ -1,7 +1,9 @@
 """What a system has to offer to be measured, and helpers for the adapters in bench/systems/."""
 
+import json
 import os
 import subprocess
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +16,9 @@ CYPHER = {workload.id: workload.cypher for workload in WORKLOADS}
 COUNT_PEOPLE, COUNT_KNOWS = CYPHER["load"].split("; ")
 DU = "debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c"
 CPUS, MEMORY = "2", "4g"  # the same limits for every system
+WHOLE = 50_000  # with more people than this, in_parts() may be used to check the totals
+KILLED = 137  # how a process ends that needs more memory than its container may use
+OUT_OF_MEMORY = "It was stopped because it needed more than 4 GB of memory."
 # Marks the containers of one run, so that runs side by side do not remove each other's.
 LABEL = os.environ.setdefault("BENCH_LABEL", f"graph-survey-bench-{os.getpid()}")
 
@@ -24,6 +29,13 @@ class Unsupported(Exception):
 
 class Retry(Exception):
     """A write was refused because of another one, and the client is expected to try again."""
+
+
+def in_parts(people: int, ask: Callable[[int, int], list], size: int = 5_000) -> list[int]:
+    """Counts and sums that are asked for some ids at a time, for systems that stop a query over
+    all relationships of a large graph. The people that a run adds get ids up to 15% higher."""
+    parts = [ask(low, low + size) for low in range(1, people * 5 // 4, size)]
+    return [sum(part[0] for part in parts), sum(part[1] or 0 for part in parts)]
 
 
 class Client(ABC):
@@ -90,6 +102,15 @@ class System(ABC):
     @abstractmethod
     def connect(self) -> Client:
         """A new connection."""
+
+    def reason(self, error: Exception) -> str:
+        """What went wrong, for readers of the report. A server that is gone matters more than the
+        lost connection that the client noticed."""
+        text = f"{type(error).__name__}: {error}"[:1000]
+        if self.kind == "server":
+            time.sleep(1)  # until Docker has noticed too
+            return stopped() or text
+        return text
 
     @contextmanager
     def many_clients(self):
@@ -196,6 +217,17 @@ def container(
         yield name
     finally:
         subprocess.run(["docker", "rm", "-f", "-v", name], capture_output=True)
+
+
+def stopped() -> str:
+    """Why a server of this run is no longer there, or nothing if it is."""
+    ended = ("--filter", f"label={LABEL}", "--filter", "status=exited")
+    for name in docker("ps", "-aq", *ended).split():
+        state = json.loads(docker("inspect", "--format", "{{json .State}}", name))
+        if state["OOMKilled"] or state["ExitCode"] == KILLED:
+            return OUT_OF_MEMORY
+        return f"The server stopped with exit code {state['ExitCode']}."
+    return ""
 
 
 def with_header(source: Path, target: Path, header: str) -> Path:

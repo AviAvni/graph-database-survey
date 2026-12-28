@@ -8,7 +8,7 @@ import pytest
 from bench import record, run
 from bench.measure import Log, Run, plain
 from bench.select_systems import SKIPPED, select
-from bench.system import Client, Retry, System, Unsupported
+from bench.system import Client, Retry, System, Unsupported, in_parts
 from bench.workloads import READS, WRITES
 from graphsurvey.loader import load_yaml
 
@@ -56,6 +56,7 @@ class Fake(Client):
 
 
 class FakeSystem(System):
+    kind = "embedded"
     refusals = 2
 
     def __init__(self):
@@ -130,6 +131,7 @@ for workload in sys.argv[sys.argv.index("--workloads") + 1:]:
     say(start=workload)
     if workload == "steps_2": os.abort()
     if workload == "aggregate": time.sleep(60)
+    if workload == "write_single": say(check="the totals"); time.sleep(2)
     say(done=workload, status="ok")
 """
 
@@ -146,6 +148,22 @@ def test_a_crash_or_a_hang_does_not_stop_the_rest(monkeypatch):
     status = {workload: result["status"] for workload, result in found.items()}
     assert status.pop("steps_2") == "crash" and status.pop("aggregate") == "timeout"
     assert set(status.values()) == {"ok"}
+    assert found["steps_2"]["detail"] == "It stopped with exit code -6."
+
+
+def test_a_killed_process_ran_out_of_memory():
+    assert "4 GB" in run.ended(137, "Pulling fs layer")
+    assert run.ended(1, "Traceback\n  File x\nValueError: no\n") == "ValueError: no"
+
+
+def test_totals_can_be_added_up_from_parts():
+    years = {1: 2000, 5_000: 2001, 5_001: 2002, 110_000: 2003}
+
+    def ask(low, high):
+        found = [year for id, year in years.items() if low <= id < high]
+        return [len(found), sum(found) or None]
+
+    assert in_parts(100_000, ask) == in_parts(100_000, ask, size=10_000) == [4, 8006]
 
 
 def test_a_system_that_does_not_start_is_reported_once(monkeypatch):

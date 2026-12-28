@@ -6,6 +6,7 @@
 
 import json
 from contextlib import contextmanager
+from itertools import islice
 
 from redis import Redis
 
@@ -16,6 +17,12 @@ IMAGE = (
     "ghcr.io/samyama-ai/samyama-graph:1.21.0"
     "@sha256:1b10b4ed88c6eaef5161157f236d3ce41cea7598bff81f2a389be1bad170eb25"
 )
+
+
+def batches(rows, size: int = 100_000):
+    rows = iter(rows)
+    while batch := list(islice(rows, size)):
+        yield batch
 
 
 def graph_query(connection: Redis, query: str, **parameters) -> list[list]:
@@ -51,7 +58,7 @@ class Samyama(System):
     version = "1.21.0"
     kind = "server"
     client = "Redis protocol, redis 8.2.1 for Python"
-    loader = "LOAD CSV, after CREATE INDEX"
+    loader = "LOAD CSV, after CREATE INDEX, with at most 100,000 relationships in one file"
     defaults = "A commit is written but not synced to disk, so a power loss can undo it."
     sync = "option"
     synced = "SAMYAMA_FSYNC=1"
@@ -59,10 +66,16 @@ class Samyama(System):
     def convert(self, people, knows, folder):
         folder.chmod(0o755)
         self.files = folder
-        for source in (people, knows):
-            (folder / source.name).write_bytes(source.read_bytes())
-            (folder / source.name).chmod(0o644)
-        return folder / people.name, folder / knows.name
+        (folder / people.name).write_bytes(people.read_bytes())
+        (folder / people.name).chmod(0o644)
+        # One transaction with a million relationships needs more than 4 GB of memory.
+        with knows.open() as source:
+            header = source.readline()
+            for number, rows in enumerate(batches(source)):
+                part = folder / f"knows-{number}.csv"
+                part.write_text(header + "".join(rows))
+                part.chmod(0o644)
+        return folder / people.name, folder
 
     @contextmanager
     def running(self, folder, synced):
@@ -86,14 +99,15 @@ class Samyama(System):
         )
         # The values are converted in a WITH, so that both MATCH clauses use the index. With
         # toInteger() inside the patterns, every pair of people is compared.
-        graph_query(
-            connection,
-            f"LOAD CSV WITH HEADERS FROM '{knows.name}' AS row "
-            "WITH toInteger(row.source) AS s, toInteger(row.target) AS t, "
-            "toInteger(row.since) AS since "
-            "MATCH (a:Person {id: s}) MATCH (b:Person {id: t}) "
-            "CREATE (a)-[:KNOWS {since: since}]->(b)",
-        )
+        for part in sorted(knows.glob("knows-*.csv")):
+            graph_query(
+                connection,
+                f"LOAD CSV WITH HEADERS FROM '{part.name}' AS row "
+                "WITH toInteger(row.source) AS s, toInteger(row.target) AS t, "
+                "toInteger(row.since) AS since "
+                "MATCH (a:Person {id: s}) MATCH (b:Person {id: t}) "
+                "CREATE (a)-[:KNOWS {since: since}]->(b)",
+            )
         connection.close()
 
     def connect(self):

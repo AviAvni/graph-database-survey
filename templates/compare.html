@@ -36,7 +36,7 @@
   {{ part("Times on the " ~ graph.id ~ " graph") }}
   {{ line("Timed as") }}{% for row in columns %}<td>{% if row.id in graph.times %}{{ measured[row.id].kind | capitalize }}<span class="why">Version {{ graph.times[row.id].version }}</span>{% else %}Not timed{% endif %}</td>{% endfor %}</tr>
   {% for view in graph.views %}
-  {{ line(view.name, view.unit) }}{% for row in columns %}{% set item = graph["items"].get((row.id, view.id)) %}<td{% if item and item.spread > even %} title="Uneven: the passes differ by {{ ((item.spread - 1) * 100) | round | int }}%"{% endif %}>{% if not item %}<span class="none">–</span>{% elif item.first is defined %}{{ item.first | measure }} first, {{ item.value | measure }} repeated{% else %}{{ item.value | measure }}{% endif %}{% if item and item.spread > even %} <span class="uneven">uneven</span>{% endif %}</td>{% endfor %}</tr>
+  {{ line(view.name, view.unit) }}{% for row in columns %}{% set item = graph["items"].get((row.id, view.id)) %}<td{% if item and item.spread > even %} title="Uneven: the passes differ by {{ ((item.spread - 1) * 100) | round | int }}%"{% endif %}>{% if (row.id, view.id) in graph.unfinished %}{% set why = graph.unfinished[row.id, view.id] %}Did not finish<span class="why">In {{ why.passes }} of {{ graph.times[row.id].passes }} passes. {{ why.detail | reason | truncate(200) }}</span>{% elif not item %}<span class="none">–</span>{% elif item.first is defined %}{{ item.first | measure }} first, {{ item.value | measure }} repeated{% else %}{{ item.value | measure }}{% endif %}{% if item and item.spread > even %} <span class="uneven">uneven</span>{% endif %}</td>{% endfor %}</tr>
   {% endfor %}
   </tbody>
   {% endfor %}

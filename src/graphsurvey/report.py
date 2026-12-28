@@ -343,7 +343,8 @@ def timed_graphs(root: Path, rows: list[dict], measured: dict, workloads: list[d
             continue
         views = timing_views(rows, measured, times, workloads)
         results = [item for view in views for _, group in view["groups"] for item in group]
-        failures = {}
+        failures, unfinished = {}, {}
+        writes = {id for id, synced, _ in VIEWS if synced is not None}
         for id, kept in times.items():
             reasons = [
                 why | {"name": names[workload], "synced": mode == "synced"}
@@ -352,6 +353,16 @@ def timed_graphs(root: Path, rows: list[dict], measured: dict, workloads: list[d
             ]
             if reasons:
                 failures[id] = reasons
+            for mode, outcomes in kept.get("failed", {}).items():
+                synced = mode == "synced"
+                for workload, why in outcomes.items():
+                    if workload in writes:
+                        view = _view(workload, synced or measured[id]["sync"] == "default", "")[0]
+                    elif synced:
+                        continue  # the tables of loads and reads show the defaults
+                    else:
+                        view = workload
+                    unfinished[id, view] = why
         items = {
             (item["row"]["id"], view["id"]): item
             for view in views
@@ -365,6 +376,7 @@ def timed_graphs(root: Path, rows: list[dict], measured: dict, workloads: list[d
                 "views": views,
                 "items": items,
                 "failures": failures,
+                "unfinished": unfinished,
                 "results": len(results),
                 "uneven": sum(item["spread"] > EVEN for item in results),
             }

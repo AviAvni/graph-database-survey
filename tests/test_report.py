@@ -339,7 +339,7 @@ def test_each_graph_size_has_its_own_page(untimed):
     pages = site(untimed, "one")[0]
     assert "timings-medium.html" not in pages and "Medium graph" not in pages["timings.html"]
     timed(untimed, "falkordb", {"lookup": (0.77, 0.76, 0.78)}, size="medium")
-    timed(untimed, "kuzu", {"lookup": (0.9, 0.8, 1.2)}, size="medium", failed={"load": late})
+    timed(untimed, "kuzu", {"steps_1": (0.9, 0.8, 1.2)}, size="medium", failed={"lookup": late})
     pages = site(untimed)[0]
     small, medium = pages["timings.html"], pages["timings-medium.html"]
     assert "0.77" not in small and 'href="timings-medium.html"' in small
@@ -348,6 +348,8 @@ def test_each_graph_size_has_its_own_page(untimed):
     assert ">0.24<" in pages["systems/falkordb.html"] and ">0.77<" in pages["systems/falkordb.html"]
     assert "No answer within 120 seconds." in pages["systems/kuzu.html"]
     assert "0.24" in pages["compare.html"] and "0.77" in pages["compare.html"]
+    assert pages["compare.html"].count("Did not finish") == 1
+    assert "In 10 of 10 passes. No answer within 120 seconds." in pages["compare.html"]
     sizes = [line["graph"] for line in csv.DictReader(io.StringIO(pages["timings.csv"]))]
     assert sizes == ["small", "medium", "medium"]
 

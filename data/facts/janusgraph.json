@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "a59ae8d8024207598eada34998d867617df51adf",
     "languages": {
       "Groovy": 133,
@@ -17,7 +17,7 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "master",
     "commits_90_days": 97,
     "commits_year": 153,
@@ -32,7 +32,7 @@
     "stars": 5877
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 10,
       "2024-01": 13,
@@ -78,7 +78,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-10-25",
     "tag": "v1.2.0",
     "version": "1.2.0"

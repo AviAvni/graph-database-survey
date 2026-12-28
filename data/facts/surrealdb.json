@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "1b73f91bc12f462ba6eb9cd792d3e8f3336fb619",
     "languages": {
       "JavaScript": 44,
@@ -18,22 +18,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
-    "commits_90_days": 732,
+    "commits_90_days": 729,
     "commits_year": 1748,
     "contributors": 182,
     "created": "2021-12-09",
-    "forks": 1432,
+    "forks": 1431,
     "head": "1b73f91bc12f462ba6eb9cd792d3e8f3336fb619",
-    "issues_closed": 2423,
+    "issues_closed": 2424,
     "issues_open": 387,
     "last_commit": "2026-11-17",
     "license_blob": "1ff6a3a2d27c37fa1bac8f248a272c160febb845",
-    "stars": 33487
+    "stars": 33488
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 60,
       "2024-01": 52,
@@ -171,7 +171,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-11-30",
     "tag": "v4.0.2",
     "version": "4.0.2"

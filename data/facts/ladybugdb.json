@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "6dacef83c43dff8629d173f2462b7735c863b729",
     "languages": {
       "C": 659,
@@ -18,22 +18,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
-    "commits_90_days": 856,
+    "commits_90_days": 843,
     "commits_year": 1925,
     "contributors": 111,
     "created": "2025-10-07",
     "forks": 189,
     "head": "6dacef83c43dff8629d173f2462b7735c863b729",
     "issues_closed": 610,
-    "issues_open": 199,
+    "issues_open": 203,
     "last_commit": "2026-12-25",
     "license_blob": "9bb12b2468f7629dd9a6ce15d4d972ad014ff40d",
-    "stars": 2048
+    "stars": 2051
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 93,
       "2024-01": 139,
@@ -125,7 +125,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-12-23",
     "tag": "v0.24.1",
     "version": "0.24.1"

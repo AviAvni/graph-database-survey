@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "e0ee35420c11b5ae34ed486df90f7c6052ca7c4d",
     "languages": {
       "JavaScript": 453,
@@ -18,7 +18,7 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
     "commits_90_days": 33,
     "commits_year": 443,
@@ -33,7 +33,7 @@
     "stars": 16
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 0,
       "2024-01": 0,
@@ -105,7 +105,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-10-25",
     "tag": "v0.6.0",
     "version": "0.6.0"

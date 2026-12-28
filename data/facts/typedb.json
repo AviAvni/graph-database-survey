@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "98cf0944e6e82709ce5782879046a2033230129e",
     "languages": {
       "Python": 27,
@@ -18,9 +18,9 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "master",
-    "commits_90_days": 85,
+    "commits_90_days": 82,
     "commits_year": 296,
     "contributors": 60,
     "created": "2016-07-11",
@@ -30,10 +30,10 @@
     "issues_open": 297,
     "last_commit": "2026-12-27",
     "license_blob": "d0a1fa1482eea82e19510e7920cbe3a03e41f691",
-    "stars": 4560
+    "stars": 4563
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 9,
       "2024-01": 14,
@@ -123,7 +123,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-11-16",
     "tag": "3.15.0",
     "version": "3.15.0"

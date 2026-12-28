@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "60ecacb5367523cd13217e86342047e25c557632",
     "languages": {
       "Java": 568208,
@@ -17,22 +17,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "release/2026.11",
-    "commits_90_days": 432,
-    "commits_year": 2484,
+    "commits_90_days": 425,
+    "commits_year": 2483,
     "contributors": 257,
     "created": "2012-11-12",
-    "forks": 2768,
+    "forks": 2767,
     "head": "60ecacb5367523cd13217e86342047e25c557632",
     "issues_closed": 3881,
-    "issues_open": 277,
+    "issues_open": 282,
     "last_commit": "2026-12-08",
     "license_blob": "14ca8eb9e579fbeccf5fa8b32f7277685966ea06",
-    "stars": 17638
+    "stars": 17640
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 149,
       "2024-01": 256,
@@ -178,7 +178,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-12-08",
     "tag": "2026.11.0",
     "version": "2026.11.0"

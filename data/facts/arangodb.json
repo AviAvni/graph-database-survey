@@ -1,40 +1,40 @@
 {
   "code": {
-    "as_of": "2026-12-27",
-    "commit": "8f70b7c65f91b310569b3089eb3485b2ae1140e4",
+    "as_of": "2026-12-28",
+    "commit": "4cf3fd19e9beb60cdcf7bc7b0918fb1bc39e286a",
     "languages": {
       "C": 2784,
-      "C++": 523329,
+      "C++": 523328,
       "JavaScript": 52019,
-      "Python": 4340
+      "Python": 4525
     },
     "lines": {
       "generated": 0,
-      "product": 582472,
-      "support": 718396,
-      "vendored": 1406612
+      "product": 582656,
+      "support": 718398,
+      "vendored": 1406840
     },
     "rules": "b2735240e939",
     "tool": "scc 4.1.0"
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "devel",
-    "commits_90_days": 1459,
-    "commits_year": 4324,
+    "commits_90_days": 1444,
+    "commits_year": 4329,
     "contributors": 128,
     "created": "2011-10-26",
     "forks": 909,
-    "head": "8f70b7c65f91b310569b3089eb3485b2ae1140e4",
+    "head": "4cf3fd19e9beb60cdcf7bc7b0918fb1bc39e286a",
     "issues_closed": 4025,
     "issues_open": 759,
-    "last_commit": "2026-12-24",
+    "last_commit": "2026-12-28",
     "license_blob": "957c35f013045012f52484713862f93d17edaed5",
     "stars": 14317
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 110,
       "2024-01": 150,
@@ -152,7 +152,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-12-14",
     "tag": "v4.0.0",
     "version": "4.0.0"

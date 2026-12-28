@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "481af058abac9444ea8c9c52c78f096ed4b5bfc4",
     "languages": {
       "C": 290,
@@ -23,7 +23,7 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
     "commits_90_days": 0,
     "commits_year": 0,
@@ -38,7 +38,7 @@
     "stars": 4162
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 9,
       "2024-01": 4,
@@ -82,7 +82,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2023-12-11",
     "tag": "v0.7.6",
     "version": "0.7.6"

@@ -1,18 +1,18 @@
 {
   "code": {
-    "as_of": "2026-12-27",
-    "commit": "cc1e11d6d8294f8737a4dc2525770ce847747c99",
+    "as_of": "2026-12-28",
+    "commit": "79313511ed1beab3827dabcccf3613b047881ec3",
     "languages": {
       "Go": 5763,
       "JavaScript": 393,
       "Python": 6854,
-      "Rust": 417738,
+      "Rust": 409106,
       "TypeScript": 4374
     },
     "lines": {
       "generated": 0,
-      "product": 435122,
-      "support": 376155,
+      "product": 426490,
+      "support": 387119,
       "vendored": 0
     },
     "rules": "b2735240e939",
@@ -20,22 +20,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
-    "commits_90_days": 1684,
-    "commits_year": 3038,
+    "commits_90_days": 1856,
+    "commits_year": 3300,
     "contributors": 41,
     "created": "2024-11-23",
     "forks": 413,
-    "head": "cc1e11d6d8294f8737a4dc2525770ce847747c99",
+    "head": "79313511ed1beab3827dabcccf3613b047881ec3",
     "issues_closed": 460,
     "issues_open": 5,
-    "last_commit": "2026-12-24",
+    "last_commit": "2026-12-27",
     "license_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
     "stars": 6411
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 0,
       "2024-01": 0,
@@ -278,7 +278,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-12-20",
     "tag": "v3.10.1",
     "version": "3.10.1"

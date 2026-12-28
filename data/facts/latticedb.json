@@ -1,20 +1,20 @@
 {
   "code": {
-    "as_of": "2026-12-27",
-    "commit": "bcfc42ef639b3463ed6ac2d3fbbc959a98edd687",
+    "as_of": "2026-12-28",
+    "commit": "535bef4b789dc5a5bba408874c8924c4ad5cc51b",
     "languages": {
-      "C": 4181,
-      "Go": 5681,
-      "Java": 2521,
-      "JavaScript": 18,
-      "Python": 6554,
-      "TypeScript": 8024,
-      "Zig": 100090
+      "C": 5213,
+      "Go": 5902,
+      "Java": 3457,
+      "JavaScript": 629,
+      "Python": 7323,
+      "TypeScript": 8698,
+      "Zig": 105108
     },
     "lines": {
       "generated": 0,
-      "product": 127069,
-      "support": 68462,
+      "product": 136330,
+      "support": 69706,
       "vendored": 0
     },
     "rules": "b2735240e939",
@@ -22,22 +22,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
-    "commits_90_days": 526,
-    "commits_year": 1019,
+    "commits_90_days": 534,
+    "commits_year": 1027,
     "contributors": 6,
     "created": "2025-12-20",
     "forks": 42,
-    "head": "bcfc42ef639b3463ed6ac2d3fbbc959a98edd687",
+    "head": "535bef4b789dc5a5bba408874c8924c4ad5cc51b",
     "issues_closed": 8,
     "issues_open": 2,
-    "last_commit": "2026-12-27",
+    "last_commit": "2026-12-28",
     "license_blob": "5e347bfbdb893422e87bebb58d332bea51b16533",
-    "stars": 772
+    "stars": 773
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 0,
       "2024-01": 0,
@@ -122,7 +122,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-12-27",
     "tag": "v0.22.1",
     "version": "0.22.1"

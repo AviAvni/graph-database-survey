@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "4d2619e6a1ea0e8bc3e174c7fd8ccaf846c4b466",
     "languages": {
       "C": 87,
@@ -20,9 +20,9 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
-    "commits_90_days": 1220,
+    "commits_90_days": 1206,
     "commits_year": 4520,
     "contributors": 10,
     "created": "2025-08-01",
@@ -35,7 +35,7 @@
     "stars": 194
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 37,
       "2024-01": 26,
@@ -100,7 +100,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-11-09",
     "tag": "v3.1",
     "version": "3.1"

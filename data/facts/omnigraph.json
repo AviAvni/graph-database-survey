@@ -1,14 +1,14 @@
 {
   "code": {
-    "as_of": "2026-12-27",
-    "commit": "388dfbe93c00d52298bdf86c22e3ab99ae30c39a",
+    "as_of": "2026-12-28",
+    "commit": "6d2d2de0a63b529cd45db09ab06d83458e552bf3",
     "languages": {
-      "Rust": 332219
+      "Rust": 332687
     },
     "lines": {
       "generated": 0,
-      "product": 332219,
-      "support": 316338,
+      "product": 332687,
+      "support": 317125,
       "vendored": 0
     },
     "rules": "b2735240e939",
@@ -16,22 +16,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
-    "commits_90_days": 596,
-    "commits_year": 1769,
+    "commits_90_days": 590,
+    "commits_year": 1770,
     "contributors": 23,
     "created": "2026-04-10",
-    "forks": 323,
-    "head": "388dfbe93c00d52298bdf86c22e3ab99ae30c39a",
+    "forks": 324,
+    "head": "6d2d2de0a63b529cd45db09ab06d83458e552bf3",
     "issues_closed": 251,
     "issues_open": 136,
     "last_commit": "2026-12-27",
     "license_blob": "c8d3fe26b4038d8cf6d05f6502cd65ad3f084ef0",
-    "stars": 3607
+    "stars": 3609
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 0,
       "2024-01": 0,
@@ -103,7 +103,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-12-10",
     "tag": "v0.18.1",
     "version": "0.18.1"

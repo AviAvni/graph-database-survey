@@ -1,20 +1,21 @@
 {
   "code": {
-    "as_of": "2026-12-27",
-    "commit": "f0e3e008d9e7f538c28a1e0e3cb9e9d6381277bf",
+    "as_of": "2026-12-28",
+    "commit": "9acdaecaee0b6729310fa25a97a462b70bcbbd00",
     "languages": {
+      "C": 77,
       "C#": 350,
       "Groovy": 11,
-      "Java": 563230,
-      "JavaScript": 19709,
+      "Java": 565863,
+      "JavaScript": 19711,
       "Python": 516,
       "Ruby": 74,
       "TypeScript": 602
     },
     "lines": {
-      "generated": 29019,
-      "product": 584492,
-      "support": 1295451,
+      "generated": 29070,
+      "product": 587204,
+      "support": 1300890,
       "vendored": 0
     },
     "rules": "b2735240e939",
@@ -22,22 +23,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
-    "commits_90_days": 5837,
-    "commits_year": 12845,
-    "contributors": 76,
+    "commits_90_days": 5803,
+    "commits_year": 12921,
+    "contributors": 77,
     "created": "2021-08-16",
-    "forks": 184,
-    "head": "f0e3e008d9e7f538c28a1e0e3cb9e9d6381277bf",
-    "issues_closed": 7424,
-    "issues_open": 226,
-    "last_commit": "2026-12-27",
+    "forks": 185,
+    "head": "9acdaecaee0b6729310fa25a97a462b70bcbbd00",
+    "issues_closed": 7447,
+    "issues_open": 213,
+    "last_commit": "2026-12-28",
     "license_blob": "9fc149e56196a584f13605b2cf2f655a45d8d43b",
-    "stars": 1320
+    "stars": 1322
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 62,
       "2024-01": 42,
@@ -119,7 +120,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-12-08",
     "tag": "26.12.1",
     "version": "26.12.1"

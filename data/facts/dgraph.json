@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "6c1f2b642395c6a7d61ac98668fa8d8585c33b55",
     "languages": {
       "Go": 98269
@@ -16,7 +16,7 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
     "commits_90_days": 33,
     "commits_year": 139,
@@ -28,10 +28,10 @@
     "issues_open": 70,
     "last_commit": "2026-12-19",
     "license_blob": "8f71f43fee3f78649d238238cbde51e6d7055c82",
-    "stars": 21871
+    "stars": 21869
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 4,
       "2024-01": 3,
@@ -107,7 +107,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-12-19",
     "tag": "v25.5.2",
     "version": "25.5.2"

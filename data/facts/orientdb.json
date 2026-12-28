@@ -1,17 +1,17 @@
 {
   "code": {
-    "as_of": "2026-12-27",
-    "commit": "62bc4b881b3c76588a68f6b81dae5756ae41f5ac",
+    "as_of": "2026-12-28",
+    "commit": "0da7da4dca2523b309f880df9696bc389a91c875",
     "languages": {
       "Groovy": 11,
-      "Java": 288079,
+      "Java": 288435,
       "JavaScript": 15454,
       "TypeScript": 9345
     },
     "lines": {
       "generated": 78955,
-      "product": 312889,
-      "support": 192667,
+      "product": 313245,
+      "support": 192858,
       "vendored": 134
     },
     "rules": "b2735240e939",
@@ -19,22 +19,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "develop",
-    "commits_90_days": 238,
-    "commits_year": 833,
+    "commits_90_days": 245,
+    "commits_year": 848,
     "contributors": 165,
     "created": "2012-12-09",
     "forks": 873,
-    "head": "62bc4b881b3c76588a68f6b81dae5756ae41f5ac",
-    "issues_closed": 8847,
-    "issues_open": 403,
-    "last_commit": "2026-12-26",
+    "head": "0da7da4dca2523b309f880df9696bc389a91c875",
+    "issues_closed": 8848,
+    "issues_open": 402,
+    "last_commit": "2026-12-27",
     "license_blob": "8dada3edaf50dbc082c9a125058f25def75e625a",
     "stars": 5006
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 29,
       "2024-01": 104,
@@ -111,7 +111,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-12-14",
     "tag": "3.2.59",
     "version": "3.2.59"

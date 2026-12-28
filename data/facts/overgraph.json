@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "57a31ff50cc7bea836f651ed3a3847127761d59a",
     "languages": {
       "JavaScript": 262,
@@ -19,7 +19,7 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "main",
     "commits_90_days": 5,
     "commits_year": 28,
@@ -31,10 +31,10 @@
     "issues_open": 1,
     "last_commit": "2026-11-27",
     "license_blob": "93fbdc6820962decf26decced7c2dfc2f105c299",
-    "stars": 68
+    "stars": 67
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 0,
       "2024-01": 0,
@@ -99,7 +99,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-11-27",
     "tag": "v0.18.2",
     "version": "0.18.2"

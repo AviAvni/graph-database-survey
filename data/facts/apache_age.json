@@ -1,6 +1,6 @@
 {
   "code": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commit": "2c8be68f4559a9acb78733bbb3a2fa22c98ac80e",
     "languages": {
       "C": 39911,
@@ -25,22 +25,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "master",
     "commits_90_days": 20,
     "commits_year": 125,
     "contributors": 108,
     "created": "2020-07-01",
-    "forks": 560,
+    "forks": 561,
     "head": "2c8be68f4559a9acb78733bbb3a2fa22c98ac80e",
     "issues_closed": 711,
     "issues_open": 266,
     "last_commit": "2026-11-23",
     "license_blob": "a9c9ef5c4ba4a4a4b19ebdb5f984af5c09cbb478",
-    "stars": 4987
+    "stars": 4988
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 6,
       "2024-01": 15,
@@ -87,7 +87,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2026-07-06",
     "tag": "PG19/v1.8.0-rc0",
     "version": "1.8.0"

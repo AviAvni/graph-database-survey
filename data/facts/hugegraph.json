@@ -1,7 +1,7 @@
 {
   "code": {
-    "as_of": "2026-12-27",
-    "commit": "6464d8a36f6b8e8572669da3da98337394f161c6",
+    "as_of": "2026-12-28",
+    "commit": "e27116c580d4b1d2c6d6edc5f4927cf895e598bd",
     "languages": {
       "Groovy": 32,
       "Java": 188913,
@@ -18,22 +18,22 @@
   },
   "github": {
     "archived": false,
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "branch": "master",
-    "commits_90_days": 262,
-    "commits_year": 378,
+    "commits_90_days": 263,
+    "commits_year": 379,
     "contributors": 118,
     "created": "2018-07-18",
-    "forks": 670,
-    "head": "6464d8a36f6b8e8572669da3da98337394f161c6",
-    "issues_closed": 1482,
-    "issues_open": 355,
-    "last_commit": "2026-12-27",
+    "forks": 671,
+    "head": "e27116c580d4b1d2c6d6edc5f4927cf895e598bd",
+    "issues_closed": 1483,
+    "issues_open": 358,
+    "last_commit": "2026-12-28",
     "license_blob": "105c58618a44ed940c44b1f2b8d5e35e80782e2e",
-    "stars": 3242
+    "stars": 3243
   },
   "trend": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "commits": {
       "2023-12": 17,
       "2024-01": 6,
@@ -80,7 +80,7 @@
     }
   },
   "version": {
-    "as_of": "2026-12-27",
+    "as_of": "2026-12-28",
     "released": "2025-11-16",
     "tag": "1.7.0",
     "version": "1.7.0"

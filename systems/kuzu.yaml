@@ -23,6 +23,33 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Columns, with lists of neighbours in both directions
+    version: "0.11.3"
+    checked: 2026-12-28
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/developer-guide/database-internal/index.md
+    quote: 'Contains a forward and a backward `DirectedRelData`, each of which is a collection of multiple columns/lists.'
+    note: The lists are close to compressed sparse rows (CSR).
+  engine:
+    value: Its own
+    version: "0.11.3"
+    checked: 2026-12-28
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/developer-guide/database-internal/index.md
+    quote: 'The storage module contains data that needs to be persistent to disk.'
+  writers:
+    value: One at a time, beside any number of readers
+    version: "0.11.3"
+    checked: 2026-12-28
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/transaction.md
+    quote: 'At any point in time, there can be multiple read transactions but only **one** write transaction'
+  execution:
+    value: In batches, on several processors
+    version: "0.11.3"
+    checked: 2026-12-28
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/developer-guide/database-internal/execution.md
+    quote: 'A pipeline can be executed with multiple threads.'
+
 features:
   # Data model
   property_graph:

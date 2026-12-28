@@ -404,6 +404,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         "code",
         "licences",
         "features",
+        "architecture",
         "timings",
         "method",
     ):

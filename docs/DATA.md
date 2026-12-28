@@ -70,6 +70,17 @@ features:
 - **A general claim is not evidence for a detail.** "Enterprise-grade security" does not show encryption at rest.
 - **Do not reason from the architecture.** There are two exceptions, where the project's own description is the source for `no`: the scaling features of a library described as embedded or single-process, and **embedded** for a system documented only as a server.
 
+### Architecture
+
+`architecture` answers four questions. Entries follow the same rules as features, but the value is a phrase of at most 80 characters. Describe the default of the free edition, and put other modes in the note.
+
+| Key | Question |
+|---|---|
+| `storage` | How are nodes and relationships laid out? |
+| `engine` | Whose storage engine is it: its own, or a borrowed one such as RocksDB? |
+| `writers` | What happens when two transactions write at once? |
+| `execution` | How does one query run: row by row or in batches, on one processor or several? |
+
 ### Probes
 
 A probe is a small function in `probes/probe_<system>.py` that runs the database. Its name is the feature's `id`, and it confirms the recorded value, whatever that is: for a `no` or `partial` it shows what is missing. The tests check that every entry marked `confirmed_by_run` has a probe, that every probe has such an entry, and that the versions agree. Run one with:

@@ -24,6 +24,34 @@ version_source:
   type: tag
   pattern: '^(?P<version>(20\d\d\.\d\d|[45]\.\d+)\.\d+)$'
 
+architecture:
+  storage:
+    value: Blocks that hold nodes and relationships with their properties
+    version: "2026.11.0"
+    checked: 2026-12-28
+    evidence: https://neo4j.com/docs/operations-manual/current/database-internals/store-formats/
+    quote: 'Properties are stored in blocks with their nodes and relationships'
+    note: The default for new databases since 2026.11. Older ones may use another format.
+  engine:
+    value: Its own
+    version: "2026.11.0"
+    checked: 2026-12-28
+    evidence: https://neo4j.com/docs/operations-manual/current/database-internals/store-formats/
+    quote: 'storage engine supports several store formats that describe how data is written to disk.'
+  writers:
+    value: Several at once, with locks on what they change
+    version: "2026.11.0"
+    checked: 2026-12-28
+    evidence: https://neo4j.com/docs/operations-manual/current/database-internals/concurrent-data-access/
+    quote: 'the write lock ensures that no other concurrent queries can modify the node until the transaction is committed or rolled back'
+  execution:
+    value: Row by row, on one processor
+    version: "2026.11.0"
+    checked: 2026-12-28
+    evidence: https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/runtimes/concepts/
+    quote: 'where the operators are processed row-by-row'
+    note: The enterprise edition runs queries in batches, and can use several processors.
+
 features:
   # Data model
   property_graph:

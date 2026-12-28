@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% from "entry.html" import entry %}
+{% set described = [] %}
+{% for row in rows | sort(attribute="name", case_sensitive=false) if by_id[row.id].architecture.storage %}{% set _ = described.append(row) %}{% endfor %}
+{% block title %}Architecture{% endblock %}
+{% block main %}
+<h1>Architecture</h1>
+<p class="lead">How the systems are built, from each project’s own documentation. This explains many of the differences on the other pages, but none of these designs is best for everything.</p>
+{% if described | length < rows | length %}<p class="notice">{{ described | length }} of {{ rows | length }} systems have been described so far.</p>{% endif %}
+<div class="scroll">
+<table class="built">
+  <thead><tr>
+    {{ m.head("System", first="ascending", sorted=true) }}
+    {{ m.head("How the graph is stored", first="ascending") }}
+    {{ m.head("Storage engine", first="ascending") }}
+    {{ m.head("Two writers at once", first="ascending") }}
+    {{ m.head("How a query runs", first="ascending") }}
+  </tr></thead>
+  <tbody>
+  {% for row in described %}
+  <tr>{{ m.name(row) }}{% for item in (by_id[row.id].architecture.storage, by_id[row.id].architecture.engine, by_id[row.id].architecture.writers, by_id[row.id].architecture.execution) %}<td data-sort="{{ item.value if item else "~" }}">{{ entry(item) }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Answers describe the default of the free edition. Select “passage” to read the words an answer rests on.</p>
+{% endblock %}

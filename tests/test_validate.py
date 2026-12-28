@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from graphsurvey.loader import load_yaml
+from graphsurvey.models import Architecture
 from graphsurvey.validate import load_survey
 
 ROOT = Path(__file__).parent.parent
@@ -168,3 +169,10 @@ def test_yes_and_no_stay_text(tmp_path):
     path = tmp_path / "values.yaml"
     path.write_text("a: yes\nb: no\nc: true\nd: 2026-12-01\n")
     assert load_yaml(path) == {"a": "yes", "b": "no", "c": True, "d": date(2026, 12, 1)}
+
+
+def test_an_architecture_answer_is_one_short_phrase():
+    entry = {"value": "x" * 81, "checked": "2026-12-28", "version": "1"}
+    entry |= {"evidence": "https://example.org", "quote": "long enough"}
+    with pytest.raises(ValueError, match="one phrase"):
+        Architecture.model_validate({"storage": entry})

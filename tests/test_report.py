@@ -373,3 +373,9 @@ def test_features_and_times_can_be_downloaded(untimed):
     assert (time["first"], time["time"], time["lowest"]) == ("9.6", "0.57", "0.55")
     assert 'href="features.csv"' in pages["method.html"]
     assert 'href="timings.csv"' in pages["method.html"]
+
+
+def test_only_described_systems_are_on_the_architecture_page(copy):
+    page = site(copy)[0]["architecture.html"]
+    described = {s.id for s in load_survey(copy)[1] if s.architecture.storage}
+    assert set(re.findall(r'<th scope="row"><a href="systems/(\w+)\.html">', page)) == described

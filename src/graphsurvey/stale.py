@@ -35,7 +35,7 @@ def find_reasons(system: System, facts: dict, as_of: date, pages: Pages) -> list
 
     current = facts.get("version", {}).get("version")
     behind: dict[str, list[str]] = {}
-    for name, entry in system.features.items():
+    for name, entry in system.judged.items():
         if current and entry.version and _release(entry.version) < _release(current):
             behind.setdefault(entry.version, []).append(name)
     for version, names in sorted(behind.items()):
@@ -47,18 +47,18 @@ def find_reasons(system: System, facts: dict, as_of: date, pages: Pages) -> list
         "how it runs": system.run_modes.checked,
         "query languages": system.query_languages.checked,
         "licence": system.license.checked,
-        **{name: entry.checked for name, entry in system.features.items()},
+        **{name: entry.checked for name, entry in system.judged.items()},
     }
     old = sorted(name for name, when in checks.items() if (as_of - when).days > MAX_AGE_DAYS)
     if old:
         reasons.append(f"Last checked more than {MAX_AGE_DAYS} days ago: {', '.join(old)}.")
 
     links = {system.run_modes.evidence, system.query_languages.evidence}
-    links |= {entry.evidence for entry in system.features.values() if entry.evidence}
+    links |= {entry.evidence for entry in system.judged.values() if entry.evidence}
     gone = {url for url in sorted(links) if pages.is_gone(url)}
     reasons += [f"This source is gone: {url}" for url in sorted(gone)]
     changed: dict[str, list[str]] = {}
-    for name, entry in system.features.items():
+    for name, entry in system.judged.items():
         if entry.quote and entry.evidence not in gone and pages.lacks(entry.evidence, entry.quote):
             changed.setdefault(entry.evidence, []).append(name)
     for url, names in sorted(changed.items()):

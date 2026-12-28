@@ -208,3 +208,6 @@ details.passage { display: inline; margin: 0; font-size: .88rem; }
   .matches td:nth-child(2), .matches th:nth-child(2) { display: none; }
   .overview .life, .about-lines { display: none; }
 }
+.built th, .built td { vertical-align: top; }
+.built td { min-width: 12rem; max-width: 20rem; }
+.built .value { font-weight: 400; display: block; }

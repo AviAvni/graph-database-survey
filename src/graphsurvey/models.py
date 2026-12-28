@@ -180,6 +180,22 @@ class FeatureEntry(Model):
         return self
 
 
+class Architecture(Model):
+    """Four questions about how a system is built. Each answer is a short phrase."""
+
+    storage: FeatureEntry | None = None
+    engine: FeatureEntry | None = None
+    writers: FeatureEntry | None = None
+    execution: FeatureEntry | None = None
+
+    @model_validator(mode="after")
+    def _answers_are_short(self) -> "Architecture":
+        for name, entry in self:
+            if entry and not (isinstance(entry.value, str) and len(entry.value) <= 80):
+                raise ValueError(f"{name}: the answer must be one phrase of at most 80 characters")
+        return self
+
+
 class System(Model):
     id: Id
     name: Text
@@ -192,7 +208,14 @@ class System(Model):
     version_source: VersionSource
     code: CodeRules = CodeRules()
     history: History = History()
+    architecture: Architecture = Architecture()
     features: dict[Id, FeatureEntry] = {}
+
+    @property
+    def judged(self) -> dict[str, FeatureEntry]:
+        """Everything with a source that can go out of date."""
+        built = {f"architecture {name}": entry for name, entry in self.architecture if entry}
+        return self.features | built
 
     @model_validator(mode="after")
     def _is_consistent(self) -> "System":

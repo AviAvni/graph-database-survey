@@ -1,0 +1,117 @@
+"""Keeps the times for the report: uv run python -m bench.times RESULTS
+
+RESULTS is a folder with what the machines of one timings run wrote. Every machine ran every
+system once, which is called a pass. Writes data/times/<system>.json with the middle one of the
+passes, and the lowest and highest. It refuses results from another processor model, from machines
+of different sizes, from fewer than ten passes, or with a wrong answer in them."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from statistics import median
+
+from .record import DATA, KEPT
+from .workloads import WORKLOADS
+
+PROCESSOR = "AMD EPYC 7763 64-Core Processor"  # the same as in .github/workflows/timings.yml
+PASSES = 10
+TIMES = DATA / "times"
+
+
+def numbers(outcome: dict) -> dict:
+    """What one pass says about one workload. Times of requests are in milliseconds."""
+    if "disk" in outcome:
+        return {"seconds": outcome["seconds"], "disk": outcome["disk"], "memory": outcome["memory"]}
+    if "requests" in outcome:
+        return {"rate": outcome["requests"] / outcome["seconds"]}
+    passes = outcome.get("later") or [outcome["first"]]
+    times = sorted(time for each in passes for time in each)
+    return {"median": times[len(times) // 2], "high": times[len(times) * 99 // 100]}
+
+
+def over_passes(found: list[dict]) -> dict:
+    """The middle of every number, and the range of the one that the report compares."""
+    kept = {key: round(median(each[key] for each in found), 4) for key in found[0]}
+    main = next(iter(found[0]))
+    values = [each[main] for each in found]
+    return kept | {"from": round(min(values), 4), "to": round(max(values), 4)}
+
+
+def summary(results: list[dict]) -> dict:
+    """All passes of one system."""
+    name = results[0]["system"]
+    if strange := {r["machine"]["processor"] for r in results} - {PROCESSOR}:
+        raise ValueError(f"{name} ran on {', '.join(sorted(strange))}")
+    sizes = sorted({r["machine"]["cpus"] for r in results})
+    if len(sizes) > 1:
+        raise ValueError(f"{name} ran on machines with {' and '.join(map(str, sizes))} processors")
+    if len({r["run"] for r in results}) < PASSES or len(results) != len(
+        {r["run"] for r in results}
+    ):
+        raise ValueError(f"{name} has {len(results)} results, and {PASSES} passes are needed")
+    if len({json.dumps([r["about"], r["size"]], sort_keys=True) for r in results}) > 1:
+        raise ValueError(f"The setup of {name} is not the same in every pass")
+    kept = {
+        "version": results[0]["about"]["version"],
+        "size": results[0]["size"],
+        "measured": max(r["started"] for r in results)[:10],
+        "processor": PROCESSOR,
+        "cpus": sizes[0],
+        "passes": len(results),
+        "times": {},
+    }
+    for mode in ("default", "synced"):
+        for workload in WORKLOADS:
+            outcomes = [r.get(mode, {}).get(workload.id) for r in results]
+            statuses = {outcome and outcome["status"] for outcome in outcomes}
+            if statuses == {"ok"}:
+                found = over_passes([numbers(outcome) for outcome in outcomes])
+                kept["times"].setdefault(mode, {})[workload.id] = found
+            elif not statuses <= {None, "unsupported"} or len(statuses) > 1:
+                raise ValueError(f"{name}, {mode} {workload.id}: {statuses}")
+    return kept
+
+
+def other_sizes(kept: dict[str, dict]) -> list[str]:
+    """Why these times cannot be shown together with the ones that would stay."""
+    sizes = {name: times["cpus"] for name, times in kept.items()}
+    staying = {p.stem: json.loads(p.read_text())["cpus"] for p in TIMES.glob("*.json")}
+    new = set(sizes.values())
+    return [
+        f"{name} has times from machines with {cpus} processors, so time every system again"
+        for name, cpus in sorted((staying | sizes).items())
+        if new and {cpus} != new
+    ]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="python -m bench.times", description=__doc__)
+    parser.add_argument("results", type=Path)
+    options = parser.parse_args()
+    systems: dict[str, list[dict]] = {}
+    for path in sorted(options.results.rglob("*.json")):
+        result = json.loads(path.read_text())
+        systems.setdefault(result["system"], []).append(result)
+    refused = []
+    found = {}
+    for system, results in systems.items():
+        try:
+            found[system] = summary(results)
+        except ValueError as problem:
+            refused.append(str(problem))
+    if mixed := other_sizes(found):
+        sys.exit("\n".join(refused + mixed))
+    TIMES.mkdir(exist_ok=True)
+    for system, kept in found.items():
+        (TIMES / f"{system}.json").write_text(json.dumps(kept, indent=1) + "\n")
+    missing = sorted({path.stem for path in KEPT.glob("*.json")} - systems.keys())
+    print(f"Kept the times of {len(found)} systems")
+    if missing:
+        print(f"No results for {', '.join(missing)}, so their times stay as they are")
+    if refused:
+        sys.exit("\n".join(refused))
+
+
+if __name__ == "__main__":
+    main()

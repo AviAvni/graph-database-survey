@@ -1,0 +1,388 @@
+id: turingdb
+name: TuringDB
+repo: turing-db/turingdb
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/turing-db/turingdb#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/turing-db/turingdb#readme
+
+license:
+  spdx: BUSL-1.1 AND LicenseRef-TuringDB-Enterprise
+  osi_approved: false
+  file: LICENSE
+  reviewed_blob: 5c5c88f9ba3a519cc3039c529b1c7cd2eae239eb
+  checked: 2026-12-27
+  note: Most files are under BUSL-1.1. Some are under the TuringDB Enterprise License.
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+(\.\d+)?)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/cypher_subset.mdx
+    quote: 'Every node has at least one label and every edge exactly one edge type'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: no
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://docs.turingdb.ai/query/cypher_subset
+    quote: 'A property name has a single value type across the whole graph'
+    confirmed_by_run: true
+    note: A property name takes one type across the whole graph. Types cannot be declared per node or edge type.
+  constraints:
+    value: no
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb/blob/v3.1/query/parser/CypherGrammarQueries.cpp
+    quote: 'reportNotImplemented(locationFrom(start), "CREATE CONSTRAINT");'
+    confirmed_by_run: true
+    note: CREATE CONSTRAINT is rejected as not implemented.
+  nested_values:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/writing.mdx
+    quote: 'tags: [''a'', ''b''], info: {zone: 1}'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/cypher_subset.mdx
+    quote: 'String, Integer, Double, Boolean, List, Map, `DateTime`, `Duration`, Point, Embedding'
+    confirmed_by_run: true
+  # Querying
+  opencypher:
+    value: partial
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/cypher_subset.mdx
+    quote: 'supports **most of openCypher**'
+    confirmed_by_run: true
+    note: The project says it supports most of openCypher.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  other_languages:
+    value: []
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/cypher_subset.mdx
+    quote: 'TuringDB v3 runs Cypher on a new engine'
+    note: Cypher with TuringDB extensions is the only query language.
+  variable_length_paths:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/cypher_subset.mdx
+    quote: 'variable-length paths (`*1..3`, `->+`, `{2,4}`)'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/shortest-path.mdx
+    quote: 'TuringDB''s `shortestPath` statement runs a Dijkstra search'
+    confirmed_by_run: true
+    note: Its own statement, with a numeric edge weight.
+  user_functions:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/procedures.mdx
+    quote: 'Extensions are native libraries that register extra procedure namespaces.'
+    note: Procedures in native libraries. The documentation does not explain how to write one.
+  graph_algorithms:
+    value: no
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/procedures.mdx
+    quote: 'TuringDB has **procedures**, which return information about the graph'
+    confirmed_by_run: true
+    note: The procedure list covers metadata and neighbour sampling, with no whole-graph algorithms. Shortest path is a statement.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/vector-search.mdx
+    quote: '`HNSW` (approximate, for large collections)'
+    confirmed_by_run: true
+    note: Exact by default, HNSW on request. Indexes sit outside graph versioning.
+  full_text_index:
+    value: partial
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://docs.turingdb.ai/query/procedures
+    quote: 'does a case-insensitive substring search on property values'
+    confirmed_by_run: true
+    note: Substring search on property values, without ranking.
+  graph_vector_queries:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/vector-search.mdx
+    quote: '`VECTOR SEARCH` finds the k nearest neighbors of a query vector and yields their IDs and scores. It is a read statement, so you can chain it with `MATCH`'
+    confirmed_by_run: true
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes a Claude Code skill, but no MCP server.
+  # Storage
+  on_disk:
+    value: partial
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/graph_dev/time_travelling.mdx
+    quote: 'only the **HEAD commit** (the latest commit on the current branch) is fully loaded into memory'
+    confirmed_by_run: true
+    note: An in-memory engine with on-disk persistence. The current graph is loaded fully; older commits stay on disk.
+  in_memory:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/concepts/snapshots.mdx
+    quote: 'Running the server with `-in-memory` turns disk persistence off entirely'
+    confirmed_by_run: true
+  object_storage:
+    value: partial
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/pythonsdk/reference.mdx
+    quote: 'These helpers move graph data between local paths, S3, and the TuringDB server.'
+    note: For moving files only.
+  property_indexes:
+    value: no
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb/blob/v3.1/docs/join_cartesian_improvements.md
+    quote: 'The only property index today is a prefix trie for'
+    confirmed_by_run: true
+    note: Only an automatic index for approximate text search. CREATE INDEX is accepted, but queries do not use the result.
+  time_travel:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/graph_dev/time_travelling.mdx
+    quote: '// Read a previous commit checkout c0a6ce3c0315be7a'
+    confirmed_by_run: true
+  branching:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/concepts/versioning_system.mdx
+    quote: 'Change: An isolated "branch" of the graph where you can make commits without affecting main.'
+    confirmed_by_run: true
+  # Transactions
+  acid:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb#readme
+    quote: '**Fully [ACID](https://docs.turingdb.ai/concepts/snapshots) with snapshot isolation**: transactions are atomic and consistent'
+    confirmed_by_run: true
+    note: Writes are grouped in a change and become durable when it is submitted.
+  isolation_level:
+    value: snapshot
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/concepts/snapshots.mdx
+    quote: 'TuringDB provides **Snapshot Isolation by default**'
+    confirmed_by_run: true
+  concurrent_writers:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/writing.mdx
+    quote: 'When two changes edit the same entity, the second `CHANGE SUBMIT` reports a conflict'
+    confirmed_by_run: true
+    note: Several changes can be open at once. A conflicting one is rejected when submitted.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes only an in-memory mode that turns persistence off.
+  # Running it
+  embedded:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb#readme
+    quote: 'TuringDB runs **in-process**, right inside your Python program'
+    confirmed_by_run: true
+  server:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb#readme
+    quote: 'Prefer a long-running server (binary protocol on port 6666)?'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb#readme
+    quote: 'docker run -it turingdbai/turingdb:nightly turingdb'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://pypi.org/pypi/turingdb/3.1/json
+    quote: 'turingdb-3.1-cp312-cp312-manylinux_2_35_x86_64.whl'
+  macos:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://pypi.org/pypi/turingdb/3.1/json
+    quote: 'turingdb-3.1-cp312-cp312-macosx_15_0_arm64.whl'
+    note: Apple silicon.
+  windows:
+    value: no
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb/blob/v3.1/README.md
+    quote: 'img.shields.io/badge/platform-Linux%20%7C%20macOS'
+    note: The README names Linux and macOS as the platforms.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The npm client contains a WebAssembly result decoder, not the database.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The pricing page lists cloud deployment for Enterprise, but does not say the company hosts it.
+  # Scaling
+  read_replicas:
+    value: unknown
+    checked: 2026-12-27
+    note: The pricing page lists horizontal scale and high availability under Enterprise, with no detail.
+  automatic_failover:
+    value: unknown
+    checked: 2026-12-27
+    note: The pricing page lists horizontal scale and high availability under Enterprise, with no detail.
+  sharding:
+    value: unknown
+    checked: 2026-12-27
+    note: The pricing page lists horizontal scale and high availability under Enterprise, with no detail.
+  distributed_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The pricing page lists horizontal scale and high availability under Enterprise, with no detail.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  bulk_import:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/import_data/parquet.mdx
+    quote: 'Build a TuringDB graph from node and edge Parquet files with LOAD PARQUET'
+    confirmed_by_run: true
+    note: Also JSONL, GML and CSV.
+  export:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe exporting a whole graph.
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  query_plans:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/cypher_subset.mdx
+    quote: '`EXPLAIN <query>` returns the compiled query plan without running the query'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/commands.mdx
+    quote: 'Require a bearer token on every request.'
+    confirmed_by_run: true
+    note: One shared token, off by default.
+  role_based_access:
+    value: unknown
+    checked: 2026-12-27
+    note: The pricing page lists "Advanced security & permissions" under Enterprise, with no detail.
+  encryption_in_transit:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention TLS. It says standard reverse proxies can forward the protocol.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: paid
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://www.turingdb.ai/pricing
+    quote: 'Data access &amp; change logging'
+    note: Listed under the Enterprise tier. The free edition keeps a commit history.
+  # Integration
+  bolt:
+    value: no
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/releases/v3-1.mdx
+    quote: 'The default and only protocol: results stream as typed binary columns, through standard HTTP proxies.'
+    confirmed_by_run: true
+    note: The server speaks only TuringDB's own protocol.
+  http_api:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/commands.mdx
+    quote: 'each query is a request to `/query`'
+    confirmed_by_run: true
+    note: Results come back in a binary format.
+  client_languages:
+    value: [JavaScript, Python]
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/commands.mdx
+    quote: '| [JavaScript SDK](/jssdk/reference) | `npm install turingdb`'
+  command_line:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/commands.mdx
+    quote: 'Without `-demon`, `turingdb start` serves clients **and** opens an interactive Cypher shell.'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "3.1"
+    checked: 2026-12-27
+    evidence: https://github.com/turing-db/turingdb#readme
+    quote: '[graph visualizer](https://github.com/turing-db/turingdb-visualizer) for exploring large graphs in the browser'
+    confirmed_by_run: true
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

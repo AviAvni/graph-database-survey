@@ -1,0 +1,397 @@
+id: overgraph
+name: OverGraph
+repo: bhensley5/overgraph
+
+run_modes:
+  value: [embedded]
+  checked: 2026-12-27
+  evidence: https://github.com/bhensley5/overgraph#readme
+
+query_languages:
+  value: [GQL]
+  checked: 2026-12-27
+  evidence: https://github.com/bhensley5/overgraph#readme
+
+license:
+  spdx: Apache-2.0 OR MIT
+  osi_approved: true
+  file: LICENSE-APACHE
+  reviewed_blob: 93fbdc6820962decf26decced7c2dfc2f105c299
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: '| props | `BTreeMap<String, PropValue>` | `Record<string, any>` | `dict[str, Any]` | User-defined properties. |'
+    confirmed_by_run: true
+    note: Nodes have labels and edges have a label. Both carry properties.
+  rdf:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/ROADMAP.md
+    quote: 'RDF import/export is a promising first step toward connecting existing knowledge graphs'
+    note: RDF appears only on the roadmap.
+  typed_schema:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'label-scoped node and edge schemas can validate required properties, value types, metadata, and endpoint labels'
+    confirmed_by_run: true
+    note: Optional. Databases are open by default.
+  constraints:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: '**Optional schemas and constraints.** Databases stay open by default; label-scoped node and edge schemas can validate required properties'
+    confirmed_by_run: true
+    note: Uniqueness applies to the built-in node key. Schemas add required properties, types and value bounds.
+  nested_values:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: '| Map | `PropValue::Map(BTreeMap<String, PropValue>)` | `object` | `dict` | Nested properties. |'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/src/types.rs
+    quote: 'pub enum PropValue { Null, Bool(bool), Int(i64), UInt(u64), Float(f64), String(String), Bytes(Vec<u8>), Array(Vec<PropValue>), Map(BTreeMap<String, PropValue>), }'
+    confirmed_by_run: true
+    note: The property value types include no date, time or point type. Timestamps are integers.
+  # Querying
+  opencypher:
+    value: partial
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: 'It is not a full ISO GQL or Cypher implementation'
+    confirmed_by_run: true
+    note: A limited Cypher-style language. The project does not claim openCypher.
+  gql:
+    value: partial
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: 'It is not a full ISO GQL or Cypher implementation'
+    confirmed_by_run: true
+    note: A limited GQL-style language.
+  other_languages:
+    value: []
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: '**GQL** is OverGraph''s GQL/Cypher-style query language for graph reads and writes'
+    note: The only query language is its own GQL. Other access is through native APIs.
+  variable_length_paths:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/gql-subset.md
+    quote: '- Bounded path: `MATCH p = (a)-[:KNOWS*1..3]->(b)`'
+    confirmed_by_run: true
+    note: Paths need an upper bound.
+  shortest_paths:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: 'Otherwise: Dijkstra''s algorithm (weighted shortest path).'
+    confirmed_by_run: true
+    note: Weighted paths use the native API. GQL shortest paths are unweighted.
+  user_functions:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: '- Mutating subqueries and procedure calls such as `CALL db.labels()`'
+    confirmed_by_run: true
+    note: GQL rejects procedure calls.
+  graph_algorithms:
+    value: partial
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: '`connected_components()` returns a global WCC labelling'
+    confirmed_by_run: true
+    note: Connected components and personalized PageRank, besides path and degree functions. Community detection and others are on the roadmap.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'HNSW indexes are built per segment at flush time for fast approximate nearest neighbor search.'
+    confirmed_by_run: true
+    note: Data not yet flushed is scanned. One dense vector space per database.
+  full_text_index:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/ROADMAP.md
+    quote: 'Built-in text indexing and **BM25** are another big piece.'
+    confirmed_by_run: true
+    note: Listed on the roadmap. Sparse vectors must be computed outside the database.
+  graph_vector_queries:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'Scope vector search to a graph neighborhood: "find the 10 most similar nodes within 3 hops of node X."'
+    confirmed_by_run: true
+    note: Through the native vector search API. GQL has no vector search syntax.
+  mcp_server:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/ROADMAP.md
+    quote: 'An agent-facing CLI or MCP server could then expose useful operations'
+    note: Listed on the roadmap.
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/architecture-overview.md
+    quote: 'Reads use memory-mapped I/O (`mmap`), so the OS page cache handles caching'
+    confirmed_by_run: true
+  in_memory:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation only describes databases stored in a directory.
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  property_indexes:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'Declare node or edge equality/range indexes only where they pay off.'
+    confirmed_by_run: true
+  time_travel:
+    value: partial
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/README.md
+    quote: 'Query at any point in time with the `at_epoch` parameter'
+    note: Edges carry a validity period that queries can filter on. Earlier versions of nodes and properties are not kept.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: '`GroupCommit` mode (default) batches fsyncs on a 50ms timer'
+    confirmed_by_run: true
+    note: Atomic transactions in the native APIs. By default a crash can lose the last interval of commits. Immediate mode syncs every write.
+  isolation_level:
+    value: snapshot
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: 'A transaction can read committed state from its begin snapshot plus its own staged writes'
+    note: Write conflicts are detected at commit. The docs do not use the name snapshot isolation for this.
+  concurrent_writers:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: 'Conflict detection is optimistic and write-target based: if a staged target changed after the transaction began'
+    confirmed_by_run: true
+    note: Within one process. Transactions are staged side by side and commit one at a time.
+  durability_settings:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: 'Controls the trade-off between durability and write throughput.'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'OverGraph is a graph database that runs inside your process.'
+    confirmed_by_run: true
+  server:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'OverGraph is a graph database that runs inside your process. No server, no network calls, no Docker containers.'
+    confirmed_by_run: true
+    note: Embedded only.
+  container_image:
+    value: unknown
+    checked: 2026-12-27
+    note: The README and release workflow show no container image.
+  linux:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'Prebuilt binaries are available for macOS (ARM + Intel), Linux (x64), and Windows (x64).'
+  macos:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'Prebuilt binaries are available for macOS (ARM + Intel), Linux (x64), and Windows (x64).'
+  windows:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'Prebuilt binaries are available for macOS (ARM + Intel), Linux (x64), and Windows (x64).'
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The README and roadmap do not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/ROADMAP.md
+    quote: 'Further out, we want a clearer path from an embedded application to shared use: safe process ownership, read-only replicas'
+    note: Replicas are an exploratory roadmap item.
+  automatic_failover:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/ROADMAP.md
+    quote: 'Today, applications must ensure only one process owns a database directory'
+    note: An embedded library used by one process.
+  sharding:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/ROADMAP.md
+    quote: 'Today, applications must ensure only one process owns a database directory'
+    note: An embedded library used by one process.
+  distributed_queries:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/ROADMAP.md
+    quote: 'Today, applications must ensure only one process owns a database directory'
+    note: An embedded library used by one process.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The README suggests copying the directory. It does not say this is safe during writes.
+  bulk_import:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: '`UNWIND`, `FOREACH`, and `LOAD CSV`'
+    note: LOAD CSV is listed as unsupported, and import tools are a later roadmap item. There is a bulk mode for data the application supplies.
+  export:
+    value: partial
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: 'Exports the graph''s adjacency structure as flat arrays.'
+    confirmed_by_run: true
+    note: IDs, labels and weights only, returned in memory. No properties and no file format.
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: A stats call reports WAL and segment counts. Metrics for monitoring tools are not mentioned.
+  query_plans:
+    value: yes
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/gql-subset.md
+    quote: '`explain_gql` / `explainGql` returns a unified explain payload'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: unknown
+    checked: 2026-12-27
+    note: An embedded library. The documentation does not mention authentication.
+  role_based_access:
+    value: unknown
+    checked: 2026-12-27
+    note: An embedded library. The documentation does not mention roles.
+  encryption_in_transit:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/README.md
+    quote: 'No server, no network calls'
+    note: An embedded library without a network layer.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'OverGraph is a graph database that runs inside your process. No server, no network calls, no Docker containers.'
+    note: There is no server.
+  http_api:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'OverGraph is a graph database that runs inside your process. No server, no network calls, no Docker containers.'
+    note: There is no server.
+  client_languages:
+    value: [JavaScript, Python, Rust]
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph#readme
+    quote: 'Rust core with native bindings for Node.js (napi-rs) and Python (PyO3).'
+  command_line:
+    value: no
+    version: "0.18.2"
+    checked: 2026-12-27
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/ROADMAP.md
+    quote: 'An agent-facing CLI or MCP server could then expose useful operations'
+    confirmed_by_run: true
+    note: The optional tools overgraph-inspect and overgraph-scrub check files and do not run queries.
+  visual_interface:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

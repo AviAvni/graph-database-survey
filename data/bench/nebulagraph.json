@@ -1,0 +1,67 @@
+{
+ "name": "NebulaGraph",
+ "version": "3.8.0",
+ "kind": "server",
+ "client": "NebulaGraph's protocol, nebula3-python 3.8.3",
+ "loader": "nebula-importer 4.1.0, with the person's id as the vertex id",
+ "defaults": "A commit is written but not synced to disk, so a power loss can undo it.",
+ "sync": "option",
+ "synced": "--rocksdb_wal_sync=true on the storage service",
+ "note": "Its services learn of a new schema at their next heartbeat, so part of the load time is waiting. Shortest paths look at most 30 steps far.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "unsupported",
+    "detail": "NebulaGraph has no transactions. Adding a person and their relationship takes two statements, and one can succeed without the other."
+   },
+   "write_batch": {
+    "status": "unsupported",
+    "detail": "NebulaGraph has no transactions, so 1,000 people cannot be added in one."
+   },
+   "mixed": {
+    "status": "unsupported",
+    "detail": "NebulaGraph has no transactions. Adding a person and their relationship takes two statements, and one can succeed without the other."
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "unsupported",
+    "detail": "NebulaGraph has no transactions. Adding a person and their relationship takes two statements, and one can succeed without the other."
+   },
+   "write_batch": {
+    "status": "unsupported",
+    "detail": "NebulaGraph has no transactions, so 1,000 people cannot be added in one."
+   },
+   "mixed": {
+    "status": "unsupported",
+    "detail": "NebulaGraph has no transactions. Adding a person and their relationship takes two statements, and one can succeed without the other."
+   }
+  }
+ }
+}

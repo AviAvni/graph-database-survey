@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Activity{% endblock %}
+{% block main %}
+<h1>Activity</h1>
+<p class="lead">Commit counts depend on habits: some teams squash a week of work into one commit, others record every step. The date of the latest commit and release says more than the total.</p>
+{% set most = [rows | map(attribute="commits_year") | max, 1] | max %}
+<div class="scroll">
+<table>
+  <thead><tr>
+    {{ m.head("System", first="ascending") }}
+    {{ m.head("Status", first="ascending") }}
+    {{ m.head("Commits in a year", "barhead", sorted=true) }}
+    {{ m.head("In " ~ window ~ " days", "num") }}
+    {{ m.head("Latest commit") }}
+    {{ m.head("Version", first="ascending") }}
+    {{ m.head("Released") }}
+    {{ m.head("Issues", "num") }}
+    {{ m.head("Closed", "num") }}
+  </tr></thead>
+  <tbody>
+  {% for row in rows | sort(attribute="commits_year", reverse=true) %}
+  <tr>
+    {{ m.name(row) }}
+    {{ m.status(row) }}
+    {{ m.bar(row.commits_year, most) }}
+    {{ m.num(row.commits_90_days) }}
+    {{ m.day(row.last_commit) }}
+    <td>{{ row.version or "No releases" }}</td>
+    {{ m.day(row.released) }}
+    {{ m.num(row.issues) }}
+    {% if row.issues_closed_share is none %}<td class="num" data-sort="-1">–</td>{% else %}<td class="num" data-sort="{{ row.issues_closed_share }}">{{ (row.issues_closed_share * 100) | round | int }}%</td>{% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Commits are on the default branch. The share of closed issues means little for projects with few issues.</p>
+{% endblock %}

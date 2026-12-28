@@ -1,0 +1,8 @@
+{% macro legend() %}<p class="legend"><span class="key own">Commits</span> <span class="key other">Older than the repository, or from the project it was forked from</span> <span class="key release">Month with a release</span></p>{% endmacro %}
+{% macro chart(row, trend) %}<p class="reading" data-rest="{{ trend.summary }}">{{ trend.summary }}</p>
+  <div class="months" role="img" aria-label="{{ row.name }}, commits per month. {{ trend.summary }}.">
+  {%- for cell in trend.cells %}<i class="{{ cell.classes }}" data-text="{{ cell.text }}">{% if cell.height %}<b style="height:{{ cell.height }}%"></b>{% endif %}</i>{% endfor -%}
+  </div>
+  <p class="ends" aria-hidden="true">{% for label, at in trend.labels %}<span style="left:{{ at }}%">{{ label }}</span>{% endfor %}</p>
+  {% if trend.note %}<p class="aside">{{ trend.note }}</p>{% endif %}
+{% endmacro %}

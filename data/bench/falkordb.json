@@ -1,0 +1,61 @@
+{
+ "name": "FalkorDB",
+ "version": "6.4.0",
+ "kind": "server",
+ "client": "Redis protocol, falkordb 1.8.2 for Python",
+ "loader": "falkordb-bulk-loader 1.2.0, with its index option",
+ "defaults": "Commits are kept in memory and saved by periodic snapshots.",
+ "sync": "option",
+ "synced": "appendonly yes, appendfsync always",
+ "note": "",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

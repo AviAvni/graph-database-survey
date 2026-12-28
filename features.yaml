@@ -1,0 +1,241 @@
+# The feature checklist. How to fill in entries is described in docs/DATA.md.
+#
+# kind: support (default)  yes | partial | paid | no | unknown
+# kind: choice             one of the listed options, or unknown
+# kind: list               a list of names, or unknown
+#
+# "definition" says what counts as yes. "partial" says what earns partial, where that is not obvious.
+
+groups:
+  - id: data_model
+    name: Data model
+    features:
+      - id: property_graph
+        name: Property graph
+        definition: Nodes and relationships both carry a label or type and key-value properties.
+        partial: Properties on nodes only, or relationships without types.
+      - id: rdf
+        name: RDF
+        definition: Stores RDF triples and answers SPARQL queries.
+        partial: Imports or exports RDF without querying it as RDF.
+      - id: typed_schema
+        name: Typed schema
+        definition: Node and relationship types can declare properties with types that writes must follow.
+      - id: constraints
+        name: Constraints
+        definition: Enforces uniqueness and at least one other rule, such as required properties.
+        partial: Uniqueness only.
+      - id: nested_values
+        name: Nested and list values
+        definition: Properties can hold lists and maps or documents.
+        partial: Lists only.
+      - id: temporal_spatial
+        name: Temporal and spatial types
+        definition: Has built-in date or time types and built-in point or geometry types.
+        partial: Only one of the two.
+
+  - id: querying
+    name: Querying
+    features:
+      - id: opencypher
+        name: openCypher
+        definition: Runs openCypher read and write queries.
+        partial: The project describes its support as a subset, or it is read-only.
+      - id: gql
+        name: GQL
+        definition: Documents support for the ISO/IEC 39075 GQL standard.
+        partial: Documents support for only part of the standard.
+      - id: other_languages
+        name: Other query languages
+        kind: list
+        definition: Query languages other than openCypher and GQL.
+      - id: variable_length_paths
+        name: Variable-length paths
+        definition: One query can follow relationships for a range of hops.
+      - id: shortest_paths
+        name: Shortest paths
+        definition: Finds shortest paths from a query or built-in function.
+        partial: Unweighted only.
+      - id: user_functions
+        name: User-defined functions
+        definition: Users can add functions or procedures that queries can call.
+      - id: graph_algorithms
+        name: Built-in graph algorithms
+        definition: Ships at least three whole-graph algorithms, such as PageRank or connected components.
+        partial: One or two, or only in a separately installed library.
+
+  - id: search_ai
+    name: Search and AI
+    features:
+      - id: vector_index
+        name: Vector index
+        definition: Has an approximate nearest-neighbour index on stored embeddings.
+        partial: Exact vector search without an index.
+      - id: full_text_index
+        name: Full-text index
+        definition: Has a tokenised text index with ranked results.
+        partial: Text matching without ranking.
+      - id: graph_vector_queries
+        name: Combined graph and vector queries
+        definition: One query can combine vector search with graph traversal.
+      - id: mcp_server
+        name: MCP server
+        definition: The project maintains a Model Context Protocol server.
+
+  - id: storage
+    name: Storage
+    features:
+      - id: on_disk
+        name: On-disk storage
+        definition: The graph can be larger than memory, with data read from disk as needed.
+        partial: Data is saved to disk but must fit in memory.
+      - id: in_memory
+        name: In-memory mode
+        definition: Can run without writing the graph to disk.
+      - id: object_storage
+        name: Object storage
+        definition: Can use S3-compatible or similar storage as the main store.
+        partial: Used only for backups, imports or cold data.
+      - id: property_indexes
+        name: Property indexes
+        definition: Supports user-created indexes on properties, including range lookups.
+        partial: Exact matches only.
+      - id: time_travel
+        name: Time travel
+        definition: Queries can read the graph as it was at an earlier time or version.
+      - id: branching
+        name: Branching
+        definition: Users can create separate, writable versions of a graph without a full copy.
+
+  - id: transactions
+    name: Transactions
+    features:
+      - id: acid
+        name: ACID transactions
+        definition: Several statements can be grouped into one durable, atomic transaction.
+        partial: Atomic for single statements only, or not durable by default.
+      - id: isolation_level
+        name: Strongest isolation level
+        kind: choice
+        options: [read_uncommitted, read_committed, repeatable_read, snapshot, serializable, none]
+        definition: The strongest isolation level the project documents.
+      - id: concurrent_writers
+        name: Concurrent writers
+        definition: More than one write transaction can make progress on the same graph at once.
+      - id: durability_settings
+        name: Durability settings
+        definition: Users can choose between safer and faster handling of committed writes.
+
+  - id: running
+    name: Running it
+    features:
+      - id: embedded
+        name: Embedded
+        definition: Runs inside the application's process as a library.
+      - id: server
+        name: Server
+        definition: Runs as its own process that clients connect to over a network.
+      - id: container_image
+        name: Container image
+        definition: The project publishes a container image.
+        partial: Provides a Dockerfile but no published image.
+      - id: linux
+        name: Linux
+        definition: The project publishes Linux builds or documents Linux support.
+      - id: macos
+        name: macOS
+        definition: The project publishes macOS builds or documents macOS support.
+        partial: Only through a container or by building from source.
+      - id: windows
+        name: Windows
+        definition: The project publishes Windows builds or documents Windows support.
+        partial: Only through a container, WSL or by building from source.
+      - id: webassembly
+        name: WebAssembly
+        definition: The project publishes a WebAssembly build.
+      - id: managed_cloud
+        name: Managed cloud
+        definition: The project or its company sells a hosted service that is generally available.
+        partial: Preview or waiting list only.
+
+  - id: scaling
+    name: Scaling
+    features:
+      - id: read_replicas
+        name: Read replicas
+        definition: Copies of the data on other machines can serve reads.
+      - id: automatic_failover
+        name: Automatic failover
+        definition: Another machine takes over writes without manual steps when one fails.
+      - id: sharding
+        name: Sharding
+        definition: One graph can be split across several machines.
+      - id: distributed_queries
+        name: Distributed queries
+        definition: One query can be executed across several machines.
+
+  - id: operations
+    name: Operations
+    features:
+      - id: online_backup
+        name: Online backup
+        definition: Consistent backups can be taken while the database accepts writes.
+      - id: bulk_import
+        name: Bulk import
+        definition: Has a dedicated way to load large files such as CSV or Parquet.
+      - id: export
+        name: Export
+        definition: Can export a whole graph to a documented format.
+      - id: metrics
+        name: Metrics
+        definition: Exposes operating metrics for monitoring tools.
+      - id: query_plans
+        name: Query plans
+        definition: Users can see how a query will run or did run.
+      - id: slow_query_log
+        name: Slow-query log
+        definition: Records queries that exceed a time limit or lists the slowest ones.
+
+  - id: security
+    name: Security
+    features:
+      - id: authentication
+        name: Authentication
+        definition: Can require users or clients to identify themselves.
+      - id: role_based_access
+        name: Role-based access
+        definition: Permissions can be granted to roles or users for parts of the data or operations.
+        partial: Only a read-only or administrator distinction.
+      - id: encryption_in_transit
+        name: Encryption in transit
+        definition: Client connections can use TLS without an extra proxy.
+      - id: encryption_at_rest
+        name: Encryption at rest
+        definition: The database itself can encrypt stored data.
+      - id: audit_log
+        name: Audit log
+        definition: Records who performed which security-relevant or data-changing actions.
+
+  - id: integration
+    name: Integration
+    features:
+      - id: bolt
+        name: Bolt protocol
+        definition: Accepts connections from standard Bolt drivers.
+      - id: http_api
+        name: HTTP API
+        definition: Queries can be sent over HTTP.
+      - id: client_languages
+        name: Official client languages
+        kind: list
+        definition: Languages with a client or binding maintained by the project.
+      - id: command_line
+        name: Command line
+        definition: The project maintains a command-line tool that can run queries.
+      - id: visual_interface
+        name: Visual interface
+        definition: The project maintains a graphical tool for querying or exploring the graph.
+      - id: change_stream
+        name: Change stream
+        definition: Applications can subscribe to changes as they are committed.
+        partial: Server-side triggers only.

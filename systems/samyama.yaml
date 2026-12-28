@@ -1,0 +1,430 @@
+id: samyama
+name: Samyama
+repo: samyama-ai/samyama-graph
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/samyama-ai/samyama-graph#readme
+
+query_languages:
+  value: [Cypher, SPARQL]
+  checked: 2026-12-27
+  evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/CYPHER-COMPATIBILITY.md
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 298fbb1ce03b5217d85819dd435eb451ada75553
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/sdk/python/README.md
+    quote: 'property-graph database with a Cypher query engine'
+    confirmed_by_run: true
+  rdf:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/CYPHER-COMPATIBILITY.md
+    quote: 'SPARQL 1.1 SELECT or ASK over the graph read as RDF, with no copy'
+    confirmed_by_run: true
+    note: SPARQL reads the property graph viewed as RDF; it is not a triple store. CONSTRUCT, DESCRIBE and UPDATE are errors.
+  typed_schema:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ACID-GUARANTEES.md
+    quote: 'Schema-flexible with internal-identifier integrity'
+    confirmed_by_run: true
+    note: Schema-flexible. The only constraint is uniqueness, so property types cannot be declared and enforced.
+  constraints:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/src/query/cypher.pest
+    quote: '^"REQUIRE" ~ property_access ~ ^"IS" ~ ^"UNIQUE"'
+    confirmed_by_run: true
+    note: The grammar accepts uniqueness constraints only.
+  nested_values:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/src/graph/property.rs
+    quote: 'Array(Vec<PropertyValue>), Map(HashMap<String, PropertyValue>),'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/CYPHER-COMPATIBILITY.md
+    quote: 'Not a distinct type: a point is a map'
+    confirmed_by_run: true
+    note: 'Has date and time types and point functions with a spatial index, but no point type: a point is stored as a map.'
+  # Querying
+  opencypher:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: '99.9% of the openCypher TCK''s evaluated scenarios pass (3,845 of 3,847'
+    confirmed_by_run: true
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: No statement of GQL support. Release notes list some GPML path features, and a GQL gap analysis says it is not a conformance claim.
+  other_languages:
+    value: [SPARQL]
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/CYPHER-COMPATIBILITY.md
+    quote: 'SPARQL 1.1 SELECT or ASK over the graph read as RDF, with no copy'
+    note: SPARQL is limited to SELECT and ASK.
+  variable_length_paths:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/CYPHER-COMPATIBILITY.md
+    quote: 'Single and multi-hop, variable-length paths'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/CYPHER-COMPATIBILITY.md
+    quote: 'use `algo.shortestPath` and `algo.weightedPath`'
+    confirmed_by_run: true
+  user_functions:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/release-notes/1.21.0.md
+    quote: 'this release does not add runtime loading of plugins to the stock server'
+    note: Functions and procedures can be registered only from Rust, by an embedding application or a custom server build.
+  graph_algorithms:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'PageRank, WCC, SCC, BFS, Dijkstra, LCC, CDLP, triangle'
+    confirmed_by_run: true
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'HNSW indexing for semantic search and GraphRAG'
+    confirmed_by_run: true
+    note: HNSW. An IVF index is also available.
+  full_text_index:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/FULL-TEXT-SEARCH.md
+    quote: 'BM25 with the standard defaults, `k1 = 1.2` and `b = 0.75`'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'HNSW indexing for semantic search and GraphRAG, in the same query language as the traversal'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'MCP servers are generated from your graph schema: `pip install samyama[mcp]`'
+  # Storage
+  on_disk:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/RESOURCE-PROFILES.md
+    quote: 'The in-memory graph, vector indexes and query working memory are not bounded by a profile'
+    confirmed_by_run: true
+    note: The graph is held in memory and saved to RocksDB. Tiering to disk is described as not built.
+  in_memory:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/RESOURCE-PROFILES.md
+    quote: 'With `--ephemeral` no RocksDB is opened'
+    confirmed_by_run: true
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention S3 or other object storage as a store.
+  property_indexes:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/INDEX-CONTRACT.md
+    quote: 'the **B-tree property index**'
+    confirmed_by_run: true
+  time_travel:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/CYPHER-COMPATIBILITY.md
+    quote: 'Valid time, not transaction time: it does not read the graph as the database held it in the past'
+    confirmed_by_run: true
+    note: AS OF filters on valid_from and valid_to properties only.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes read-only named subgraphs, but not branches.
+  # Transactions
+  acid:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ACID-GUARANTEES.md
+    quote: 'Written, not **synced** *by default*: a committed write reaches the OS page cache, not the platter.'
+    confirmed_by_run: true
+    note: Multi-statement transactions exist, but writes are not synced to disk unless SAMYAMA_FSYNC=1.
+  isolation_level:
+    value: serializable
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ACID-GUARANTEES.md
+    quote: 'Session transactions (RESP, HTTP) hold the writer lock: serializable in effect.'
+    note: Because a transaction blocks all other readers and writers. The Rust store API offers snapshot isolation.
+  concurrent_writers:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ACID-GUARANTEES.md
+    quote: 'holds the store''s writer lock from BEGIN to COMMIT or ROLLBACK. No other reader or writer runs meanwhile'
+    confirmed_by_run: true
+    note: Over RESP and HTTP one writer at a time. A low-level Rust API, without Cypher, can keep several transactions open.
+  durability_settings:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ACID-GUARANTEES.md
+    quote: '`SAMYAMA_FSYNC=1` puts a real barrier on both the WAL and RocksDB'
+  # Running it
+  embedded:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/sdk/python/README.md
+    quote: 'embedded mode runs the engine in-process'
+  server:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: './target/release/samyama # RESP on :6379, HTTP on :8080'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'The image is public on GitHub Container Registry and needs no registry account.'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/releases/tag/v1.21.0
+    quote: 'samyama-v1.21.0-x86_64-unknown-linux-gnu.tar.gz'
+  macos:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: '# macOS — the Xcode Command Line Tools already provide clang'
+    note: Built from source. The release has Linux files only, and the Python package for 1.21.0 is source only.
+  windows:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/HARDWARE-TIERS.md
+    quote: 'the suite passes on macOS ARM64 and Windows'
+    note: Tested in CI, but no Windows build is published, so it has to be built from source.
+  webassembly:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/HARDWARE-TIERS.md
+    quote: 'there is no `wasm32` target (#1692)'
+    note: The hardware tiers page says there is no WebAssembly build.
+  managed_cloud:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://samyama.dev/assets/index-D3MpRRec.js
+    quote: 'A managed cloud offering is on our roadmap. Contact us for early access to the cloud beta program.'
+    note: Beta by request only. Stated in the FAQ on samyama.dev.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/HARDWARE-TIERS.md
+    quote: 'Raft is scaffolding only: writes apply on the local node, with no replication or quorum'
+    note: No replication. Raft is scaffolding only.
+  automatic_failover:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/SOC2-CONTROL-SET.md
+    quote: 'No replica to fail over to'
+    note: There is no replica to fail over to.
+  sharding:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ADR/ADR-009-graph-partitioning-strategy.md
+    quote: 'No within-tenant partitioning has been implemented.'
+    note: Whole tenants can be routed to other nodes, but one graph is not split.
+  distributed_queries:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ADR/ADR-009-graph-partitioning-strategy.md
+    quote: 'has no partition-aware execution path'
+    note: No query runs across machines.
+  # Operations
+  online_backup:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/src/http/handler.rs
+    quote: 'let store_guard = crate::store_lock::read(&state.store).await;'
+    note: Snapshot export runs on a live server but holds the read lock, so writes wait until it finishes. The README lists backup and disaster recovery under Enterprise.
+  bulk_import:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/CYPHER-COMPATIBILITY.md
+    quote: '`LOAD PARQUET FROM <path> AS row`'
+    confirmed_by_run: true
+    note: LOAD CSV and LOAD PARQUET.
+  export:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/LEAVING-SAMYAMA.md
+    quote: 'The two routes that move a whole graph — the Cypher script and the snapshot'
+    confirmed_by_run: true
+  metrics:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'Prometheus metrics at `/metrics`'
+    confirmed_by_run: true
+  query_plans:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/getting-started/dba.md
+    quote: '`EXPLAIN` shows how a query will run without running it.'
+    confirmed_by_run: true
+  slow_query_log:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/MIGRATING-FROM-FALKORDB.md
+    quote: 'The log records statements slower than `SLOW_QUERY_MS`'
+    confirmed_by_run: true
+  # Security
+  authentication:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/SOC2-CONTROL-SET.md
+    quote: '**Authentication** on every HTTP route and every RESP connection'
+    confirmed_by_run: true
+    note: Off by default.
+  role_based_access:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/src/auth/grant.rs
+    quote: 'Labels a statement may name when it reads, creates or changes a node.'
+    confirmed_by_run: true
+    note: Three fixed roles, plus tokens an administrator issues for some graphs, operations and labels. The check is on the labels a query names, so a node that also has a forbidden label can still be returned.
+  encryption_in_transit:
+    value: partial
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/SOC2-CONTROL-SET.md
+    quote: '**HTTP only. RESP has no TLS**'
+    confirmed_by_run: true
+    note: TLS on the HTTP API only, off by default. The Redis protocol port has none.
+  encryption_at_rest:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/DATA-HANDLING.md
+    quote: 'At-rest encryption of the RocksDB data directory is the other half of REL-09 and does not exist.'
+    note: Exported snapshot files can be encrypted; the live database cannot.
+  audit_log:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'the request audit log (`--audit-log`)'
+    confirmed_by_run: true
+    note: Off by default.
+  # Integration
+  bolt:
+    value: no
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ADR/ADR-037-bolt-protocol-feasibility.md
+    quote: 'No Bolt code ships in H1.'
+    confirmed_by_run: true
+    note: The decision record approves Bolt in principle, but the v1.21.0 source has no Bolt server.
+  http_api:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'curl -X POST http://localhost:8080/api/query'
+    confirmed_by_run: true
+  client_languages:
+    value: [JavaScript, Python, Rust]
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'Details: [Python](sdk/python/README.md) · [TypeScript](sdk/typescript/README.md) ·'
+  command_line:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/crates/samyama-cli/src/main.rs
+    quote: '/// Execute a Cypher query'
+    note: samyama-cli.
+  visual_interface:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph#readme
+    quote: 'hosted browser UI; point it at your own server'
+    note: Hosted at graph.samyama.cloud.
+  change_stream:
+    value: yes
+    version: "1.21.0"
+    checked: 2026-12-27
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/CHANGE-DATA-CAPTURE.md
+    quote: 'A durable, per-tenant feed of committed changes, read over HTTP'
+    confirmed_by_run: true
+    note: Off by default. Clients poll or long-poll.

@@ -1,0 +1,56 @@
+name: collect
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # commit the new facts
+  issues: write # report data that may be out of date
+  actions: write # start validate, which builds the report
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - name: Install the line counter
+        env:
+          URL: https://github.com/boyter/scc/releases/download/v4.1.0/scc_Linux_x86_64.tar.gz
+          SHA256: c7328436d3027f4357d3d7853f7dc3ac2bbcb4ca08f1adad91a27c593884079b
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/scc.tar.gz" "$URL"
+          echo "$SHA256  $RUNNER_TEMP/scc.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/scc" && tar -xzf "$RUNNER_TEMP/scc.tar.gz" -C "$RUNNER_TEMP/scc"
+          echo "$RUNNER_TEMP/scc" >> "$GITHUB_PATH"
+      - name: Collect facts
+        run: uv run survey collect
+      - name: Check the result
+        run: uv run survey validate && uv run survey build && uv run pytest -q
+      - name: Commit the new facts
+        id: commit
+        run: |
+          git add data
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update facts for $(date -u +%F)"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      # Commits made with the default token do not start other workflows.
+      - name: Rebuild the report
+        if: steps.commit.outputs.changed == 'true'
+        run: gh workflow run validate.yml --ref "$GITHUB_REF_NAME"
+      - name: Report data that may be out of date
+        run: uv run survey stale --issues "$GITHUB_REPOSITORY"

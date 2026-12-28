@@ -1,0 +1,230 @@
+# The script block also pins protobuf: pydgraph accepts older releases, but its generated code
+# needs 6.31 or later.
+
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pydgraph==25.2.0", "protobuf==6.33.6"]
+# ///
+"""Dgraph, with its queries written in DQL."""
+
+import csv
+import gzip
+import json
+import urllib.request
+from contextlib import contextmanager
+
+import pydgraph
+
+from bench.system import Client, Retry, System, container, docker, port_of, size_inside
+from probes.common import wait_until
+
+SCHEMA = """
+id: int @index(int) .
+name: string .
+age: int .
+city: string .
+knows: [uid] .
+
+type Person {
+  id
+  name
+  age
+  city
+  knows
+}
+"""
+# A variable of a property on an edge holds, per person reached, the sum over the edges to them.
+TOTALS = """{
+  var(func: type(Person)) { a as age  c as count(knows)  knows @facets(s as since) }
+  people(func: type(Person)) { count(uid) }
+  ages() { sum(val(a)) }
+  relationships() { sum(val(c)) }
+  years() { sum(val(s)) }
+}"""
+LOOKUP = "query q($id: int) { q(func: eq(id, $id)) { name age city } }"
+# One nested block per step. uid() of several variables takes each person once.
+WITHIN = {
+    steps: """query q($id: int) {{
+  var(func: eq(id, $id)) {{ {blocks} }}
+  found(func: uid({names})) @filter(NOT eq(id, $id)) {{ i as id }}
+  count(func: uid(i)) {{ count(uid) }}
+  total() {{ sum(val(i)) }}
+}}""".format(
+        blocks=[
+            "a as knows",
+            "a as knows { b as knows }",
+            "a as knows { b as knows { c as knows } }",
+        ][steps - 1],
+        names=", ".join("abc"[:steps]),
+    )
+    for steps in (1, 2, 3)
+}
+BY_CITY = """query q($low: int, $high: int) {
+  q(func: type(Person)) @filter(ge(age, $low) AND lt(age, $high)) @groupby(city) {
+    count(uid)
+    sum(age)
+  }
+}"""
+# The weight of a path without edge weights is its number of steps.
+DISTANCE = """query q($source: int, $target: int) {
+  a as var(func: eq(id, $source))
+  b as var(func: eq(id, $target))
+  shortest(from: uid(a), to: uid(b)) { knows }
+}"""
+
+
+class Session(Client):
+    def __init__(self, address: str):
+        self.stub = pydgraph.DgraphClientStub(address)
+        self.client = pydgraph.DgraphClient(self.stub)
+
+    def ask(self, query: str, **parameters) -> dict:
+        variables = {f"${name}": str(value) for name, value in parameters.items()} or None
+        reply = self.client.txn(read_only=True).query(query, variables=variables)
+        return json.loads(reply.json)
+
+    def totals(self):
+        found = self.ask(TOTALS)
+
+        def value(block: str) -> int:
+            # A sum of nothing may be left out.
+            return next(iter(found.get(block, [{}])[0].values()), None) or 0
+
+        return [value(block) for block in ("people", "ages", "relationships", "years")]
+
+    def lookup(self, id):
+        [row] = self.ask(LOOKUP, id=id)["q"]
+        return [row["name"], row["age"], row["city"]]
+
+    def within(self, id, steps):
+        found = self.ask(WITHIN[steps], id=id)
+        [counted] = found["count"]
+        total = found.get("total", [{}])[0].get("sum(val(i))") or 0  # none reached
+        return [counted["count"], total]
+
+    def by_city(self, low, high):
+        found = self.ask(BY_CITY, low=low, high=high).get("q", [])
+        groups = found[0]["@groupby"] if found else []
+        # Groups come ordered by size, and DQL cannot order them by their key.
+        return sorted([g["city"], g["count"], g["sum(age)"]] for g in groups)
+
+    def distance(self, source, target):
+        found = self.ask(DISTANCE, source=source, target=target).get("_path_")
+        return found[0]["_weight_"] if found else None
+
+    def add(self, rows: list[dict]) -> None:
+        """One request: it looks up the friends and adds the new people."""
+        friends = {row["friend"]: f"f{n}" for n, row in enumerate(rows)}
+        declared = ", ".join(f"${name}: int" for name in friends.values())
+        blocks = " ".join(f"{name} as var(func: eq(id, ${name}))" for name in friends.values())
+        people = [
+            {
+                "uid": f"_:p{row['id']}",
+                "dgraph.type": "Person",
+                "id": row["id"],
+                "name": row["name"],
+                "age": row["age"],
+                "city": row["city"],
+                "knows": {"uid": f"uid({friends[row['friend']]})", "knows|since": row["since"]},
+            }
+            for row in rows
+        ]
+        txn = self.client.txn()
+        request = txn.create_request(
+            query=f"query q({declared}) {{ {blocks} }}",
+            variables={f"${name}": str(friend) for friend, name in friends.items()},
+            mutations=[txn.create_mutation(set_obj=people)],
+            commit_now=True,
+        )
+        try:
+            txn.do_request(request)
+        except pydgraph.AbortedError as error:
+            raise Retry from error
+
+    def write_one(self, row):
+        self.add([row])
+
+    def write_many(self, rows):
+        self.add(rows)
+
+    def close(self) -> None:
+        self.stub.close()
+
+
+class Dgraph(System):
+    name = "Dgraph"
+    version = "25.5.2"
+    kind = "server"
+    client = "gRPC, pydgraph 25.2.0"
+    loader = "dgraph bulk, run before the data server starts"
+    defaults = "Commits reach the operating system but are not synced to disk before confirmation."
+    sync = "option"
+    synced = "--survive filesystem"
+    note = "DQL cannot order groups by their key, so the client sorts the cities."
+
+    def convert(self, people, knows, folder):
+        """The bulk loader reads RDF, not CSV."""
+        folder.chmod(0o755)
+        self.files = folder
+        data, schema = folder / "graph.rdf.gz", folder / "graph.schema"
+        with gzip.open(data, "wt", compresslevel=1) as new:
+            with people.open() as old:
+                for row in csv.DictReader(old):
+                    node = f"_:p{row['id']}"
+                    new.write(
+                        f'{node} <dgraph.type> "Person" .\n'
+                        f'{node} <id> "{row["id"]}" .\n'
+                        f"{node} <name> {json.dumps(row['name'], ensure_ascii=False)} .\n"
+                        f'{node} <age> "{row["age"]}" .\n'
+                        f"{node} <city> {json.dumps(row['city'], ensure_ascii=False)} .\n"
+                    )
+            with knows.open() as old:
+                for row in csv.DictReader(old):
+                    new.write(
+                        f"_:p{row['source']} <knows> _:p{row['target']} (since={row['since']}) .\n"
+                    )
+        schema.write_text(SCHEMA)
+        data.chmod(0o644)
+        schema.chmod(0o644)
+        return data, schema
+
+    @contextmanager
+    def running(self, folder, synced):
+        quiet = '--telemetry "reports=false; sentry=false;"'
+        survive = " --survive filesystem" if synced else ""
+        # One container runs both processes: Zero coordinates, Alpha holds the data and answers.
+        # The bulk loader writes Alpha's data, so Alpha starts afterwards.
+        start = (
+            f"dgraph zero {quiet}{survive} > /tmp/zero.log 2>&1 &"
+            " until [ -e /tmp/loaded ]; do sleep 0.05; done;"
+            f" exec dgraph alpha {quiet}{survive} -p /dgraph/out/0/p"
+        )
+        options = ["-v", f"{self.files}:/files:ro"]
+        image = f"dgraph/dgraph:v{self.version}"
+        command = ("sh", "-c", start)
+        with container(image, *options, ports=(8080, 9080), command=command) as self.box:
+            yield
+
+    def load(self, data, schema):
+        docker(
+            "exec", self.box, "dgraph", "bulk", "-f", f"/files/{data.name}",
+            "-s", f"/files/{schema.name}", "--zero", "localhost:5080",
+            "--out", "/dgraph/out", "--tmp", "/tmp/bulk",
+        )  # fmt: skip
+        docker("exec", self.box, "touch", "/tmp/loaded")
+        health = f"http://127.0.0.1:{port_of(self.box, 8080)}/health"
+        # HTTP is asked first: a gRPC channel opened too early waits long before it tries again.
+        wait_until(lambda: urllib.request.urlopen(health, timeout=10).status == 200, 180)
+        self.address = f"127.0.0.1:{port_of(self.box, 9080)}"
+        session = Session(self.address)
+        assert session.totals()[0] > 0, "the server does not see the loaded data"
+        session.close()
+
+    def connect(self):
+        return Session(self.address)
+
+    def disk(self):
+        return size_inside(self.box, "/dgraph")
+
+
+SYSTEM = Dgraph

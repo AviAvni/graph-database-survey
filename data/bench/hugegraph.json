@@ -1,0 +1,47 @@
+{
+ "name": "HugeGraph",
+ "version": "1.7.0",
+ "kind": "server",
+ "client": "REST API with Gremlin, requests 2.32.5",
+ "loader": "HugeGraph-Loader 1.7.0, with the person's id as the vertex id",
+ "defaults": "A commit is written but not synced to disk, so a power loss can undo it.",
+ "sync": "none",
+ "synced": "There is no documented setting that makes a commit wait for the disk.",
+ "note": "Shortest paths use its REST traverser, which wants a limit on the steps. The limit is 15, because it ran out of memory with 100. A read that the server is too busy for is sent again.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

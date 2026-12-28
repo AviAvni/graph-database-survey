@@ -1,0 +1,48 @@
+{
+ "name": "HydraDB",
+ "version": "0.6.0",
+ "kind": "server",
+ "client": "Bolt, neo4j 6.4.1 for Python",
+ "loader": "UNWIND batches of 1,000 over Bolt, people first; ids are always indexed",
+ "defaults": "A write is in the object store before it is confirmed, but on the local directory used here it is not synced to disk, so a power loss can lose it.",
+ "sync": "none",
+ "synced": "There is no setting that syncs the local directory store to disk.",
+ "note": "Each person also holds a copy of the id, because sum() refuses the id. Shortest paths use algo.SPpaths, which looks at most 16 steps far. It wants a limit, so the client asks for paths of up to 4 steps, then 8, then 16.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "unsupported",
+    "detail": "No statement adds many people with their properties and relationships at once, and a transaction takes only one statement."
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

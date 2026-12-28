@@ -1,0 +1,415 @@
+id: duckpgq
+name: DuckPGQ
+repo: cwida/duckpgq-extension
+
+run_modes:
+  value: [extension]
+  checked: 2026-12-27
+  evidence: https://github.com/cwida/duckpgq-extension#readme
+extends: DuckDB
+
+query_languages:
+  value: [SQL/PGQ]
+  checked: 2026-12-27
+  evidence: https://github.com/cwida/duckpgq-extension#readme
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: a14aed31209d864699aa3d6dcb72310fe3841fdf
+  checked: 2026-12-27
+
+version_source:
+  # The project stopped tagging in 2024. Its releases go out as a DuckDB community extension.
+  type: file
+  repo: duckdb/community-extensions
+  path: extensions/duckpgq/description.yml
+  pattern: '^  version: (?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckpgq.org/documentation/property_graph/
+    quote: 'The first step in using SQL/PGQ is creating a property graph as a layer on top of your data.'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/constraints
+    quote: 'Constraints can be specified along with the schema of the table'
+    confirmed_by_run: true
+    note: From DuckDB. Vertices and edges are rows of typed tables.
+  constraints:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/constraints
+    quote: 'Constraints enforce certain properties over data that is inserted into a table.'
+    confirmed_by_run: true
+    note: 'From DuckDB: primary key, unique, check, not null and foreign key.'
+  nested_values:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/data_types/overview
+    quote: 'DuckDB supports the following composite types: ARRAY, LIST, MAP, STRUCT'
+    confirmed_by_run: true
+    note: From DuckDB.
+  temporal_spatial:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/data_types/overview
+    quote: 'Geospatial entity, see the GEOMETRY data type HUGEINT Signed sixteen-byte integer INTEGER INT4, INT, SIGNED Signed four-byte integer INTERVAL Date / time delta'
+    confirmed_by_run: true
+    note: From DuckDB, which has date, time and GEOMETRY types.
+  # Querying
+  opencypher:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes SQL/PGQ only and does not mention openCypher.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention GQL.
+  other_languages:
+    value: [SQL/PGQ]
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/cwida/duckpgq-extension/blob/7e300af593519e7fa673680f588ae1a03b41c7f8/README.md
+    quote: 'DuckPGQ is a DuckDB extension for graph workloads with support for SQL/PGQ.'
+    confirmed_by_run: true
+  variable_length_paths:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/cwida/duckpgq-extension/blob/7e300af593519e7fa673680f588ae1a03b41c7f8/test/sql/path_finding/shortest_path_bounded.test
+    quote: 'p = ANY SHORTEST (a:Person WHERE a.name = ''Daniel'')-[k:knows]->{2,3}(b:Person)'
+    confirmed_by_run: true
+  shortest_paths:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckpgq.org/documentation/path_finding/
+    quote: 'DuckPGQ supports finding ANY SHORTEST path between nodes'
+    confirmed_by_run: true
+    note: Unweighted only. Weighted search shown on the current website is not in the 1.0.0 source.
+  user_functions:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/statements/create_macro
+    quote: 'statement defines a named, callable SQL expression as a database schema object'
+    confirmed_by_run: true
+    note: 'From DuckDB: SQL macros. DuckDB clients such as Python can also register functions.'
+  graph_algorithms:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/cwida/duckpgq-extension/blob/7e300af593519e7fa673680f588ae1a03b41c7f8/src/core/functions/table/CMakeLists.txt
+    quote: '${CMAKE_CURRENT_SOURCE_DIR}/pagerank.cpp ${CMAKE_CURRENT_SOURCE_DIR}/pgq_scan.cpp ${CMAKE_CURRENT_SOURCE_DIR}/summarize_property_graph.cpp ${CMAKE_CURRENT_SOURCE_DIR}/weakly_connected_component.cpp'
+    confirmed_by_run: true
+    note: PageRank, weakly connected components and local clustering coefficient.
+  # Search and AI
+  vector_index:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/core_extensions/vss
+    quote: 'The vss extension is an experimental extension for DuckDB that adds indexing support to accelerate vector similarity search queries'
+    confirmed_by_run: true
+    note: From DuckDB. Its HNSW index (vss) is experimental.
+  full_text_index:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/core_extensions/full_text_search
+    quote: 'in the Okapi BM25 retrieval model'
+    confirmed_by_run: true
+    note: From DuckDB full-text search. The index follows table changes only if created with incremental = 1.
+  graph_vector_queries:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckpgq.org/guides/graphrag/
+    quote: 'The vector search becomes a CTE, and the pattern reads it'
+    confirmed_by_run: true
+    note: The guide uses the experimental vss index; distance functions also work without it.
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention an MCP server.
+  # Storage
+  on_disk:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/connect/overview
+    quote: 'use spilling to disk to facilitate larger-than-memory workloads'
+    confirmed_by_run: true
+    note: From DuckDB. Path queries and algorithms build an in-memory structure of the edges.
+  in_memory:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/connect/overview
+    quote: 'In in-memory mode, no data is persisted to disk'
+    confirmed_by_run: true
+    note: From DuckDB.
+  object_storage:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/core_extensions/httpfs/s3api
+    quote: 'The httpfs extension supports reading/writing/globbing files on object storage servers using the S3 API.'
+    note: From DuckDB. For reading and writing data files, not as the main store of the graph tables.
+  property_indexes:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/indexes
+    quote: 'is mainly used to ensure primary key constraints and to speed up point and very highly selective'
+    confirmed_by_run: true
+    note: From DuckDB ART indexes. The documentation describes point and very selective queries, not range lookups.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions of DuckDB tables.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/statements/transactions
+    quote: 'DuckDB supports ACID database transactions'
+    confirmed_by_run: true
+    note: From DuckDB.
+  isolation_level:
+    value: snapshot
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/statements/transactions
+    quote: 'DuckDB''s concurrency model guarantees snapshot isolation.'
+    confirmed_by_run: true
+    note: From DuckDB.
+  concurrent_writers:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/connect/concurrency
+    quote: 'As long as there are no write conflicts, multiple concurrent writes will succeed.'
+    confirmed_by_run: true
+    note: From DuckDB, within one process.
+  durability_settings:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/configuration/overview.html
+    quote: 'How to synchronize database file changes to stable storage'
+    note: 'From DuckDB: the fsync_mode setting.'
+  # Running it
+  embedded:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/why_duckdb
+    quote: 'DuckDB does not run as a separate process but is completely embedded within a host process'
+    confirmed_by_run: true
+    note: From DuckDB.
+  server:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/quack/overview
+    quote: 'The Quack extension turns a DuckDB instance into a server that other DuckDB instances (clients) can connect to'
+    confirmed_by_run: true
+    note: From DuckDB, whose Quack extension turns an instance into a server. Graph queries over it are not documented.
+  container_image:
+    value: unknown
+    checked: 2026-12-27
+    note: The project publishes none. DuckDB's own image belongs to DuckDB.
+  linux:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/community_extensions/development
+    quote: 'automatically build your extension for all supported DuckDB platforms including Linux, macOS, Windows and Wasm'
+    note: Built as a community extension.
+  macos:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/community_extensions/development
+    quote: 'automatically build your extension for all supported DuckDB platforms including Linux, macOS, Windows and Wasm'
+    note: Built as a community extension.
+  windows:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/community_extensions/development
+    quote: 'automatically build your extension for all supported DuckDB platforms including Linux, macOS, Windows and Wasm'
+    note: Built as a community extension. Windows on ARM is opt-in and enabled.
+  webassembly:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/community_extensions/development
+    quote: 'automatically build your extension for all supported DuckDB platforms including Linux, macOS, Windows and Wasm'
+    note: Built as a community extension.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/why_duckdb
+    quote: 'DuckDB does not run as a separate process but is completely embedded within a host process'
+    note: From DuckDB, described as an in-process database. Its Quack server protocol describes no replication, failover or sharding.
+  automatic_failover:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/why_duckdb
+    quote: 'DuckDB does not run as a separate process but is completely embedded within a host process'
+    note: From DuckDB, described as an in-process database. Its Quack server protocol describes no replication, failover or sharding.
+  sharding:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/why_duckdb
+    quote: 'DuckDB does not run as a separate process but is completely embedded within a host process'
+    note: From DuckDB, described as an in-process database. Its Quack server protocol describes no replication, failover or sharding.
+  distributed_queries:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/why_duckdb
+    quote: 'DuckDB does not run as a separate process but is completely embedded within a host process'
+    note: From DuckDB, described as an in-process database. Its Quack server protocol describes no replication, failover or sharding.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes copying and exporting a database but not doing so while writes continue.
+  bulk_import:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/statements/copy
+    quote: 'imports data into DuckDB from an external'
+    confirmed_by_run: true
+    note: From DuckDB COPY.
+  export:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/statements/export
+    quote: 'command allows you to export the contents of the database to a specific directory'
+    confirmed_by_run: true
+    note: From DuckDB. Property graph definitions are kept in a table of the database.
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: DuckDB has logs and profiling. Neither documentation describes metrics for monitoring tools.
+  query_plans:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/statements/profiling
+    quote: 'To see the query plan of a query without executing it'
+    confirmed_by_run: true
+    note: From DuckDB.
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: DuckDB can log queries, but no time threshold was found in the documentation.
+  # Security
+  authentication:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/quack/security
+    quote: 'Authentication is token-based.'
+    confirmed_by_run: true
+    note: From DuckDB, on a Quack server.
+  role_based_access:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/quack/security.html
+    quote: 'limits each user to read-only queries'
+    note: 'From DuckDB: a user-written function can restrict what each user runs over Quack. There are no roles or grants.'
+  encryption_in_transit:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/quack/security
+    quote: 'Non-local URIs default to HTTPS with a self-signed certificate'
+    note: From DuckDB Quack. Connections to localhost are not encrypted.
+  encryption_at_rest:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/statements/attach
+    quote: 'DuckDB supports database encryption.'
+    confirmed_by_run: true
+    note: From DuckDB, with AES for database files attached with a key.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  http_api:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/quack/overview
+    quote: 'Quack messages travel over plain HTTP or HTTPS'
+    confirmed_by_run: true
+    note: From DuckDB. A binary protocol between DuckDB instances, not an API for other HTTP clients.
+  client_languages:
+    value: []
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/community_extensions/extensions/duckpgq.html
+    quote: 'Extension that adds support for SQL/PGQ and graph algorithms'
+    note: The project ships only the extension. It is used through DuckDB clients, which belong to DuckDB.
+  command_line:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckpgq.org/documentation/loading/
+    quote: 'run the following SQL commands in the DuckDB CLI or within a DuckDB connection'
+    note: Queries run in DuckDB's CLI, which the DuckDB project maintains.
+  visual_interface:
+    value: unknown
+    checked: 2026-12-27
+    note: The project has none of its own. DuckDB's UI extension belongs to DuckDB.
+  change_stream:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://duckdb.org/docs/2.0/sql/statements/create_trigger
+    quote: 'registers a trigger: a set of SQL statements that run automatically in response to'
+    confirmed_by_run: true
+    note: From DuckDB. Server-side triggers only.

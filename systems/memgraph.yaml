@@ -1,0 +1,426 @@
+id: memgraph
+name: Memgraph
+repo: memgraph/memgraph
+
+run_modes:
+  value: [server]
+  checked: 2026-12-27
+  evidence: https://github.com/memgraph/memgraph#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/memgraph/memgraph#readme
+
+license:
+  spdx: BUSL-1.1 AND LicenseRef-Memgraph-Enterprise
+  osi_approved: false
+  file: LICENSE
+  reviewed_blob: 5fb2301e02f0c816a9065d3128d216c06e118d3b
+  checked: 2026-12-27
+  note: Most files are under BUSL-1.1. Enterprise features are under the Memgraph Enterprise License.
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/data-types
+    quote: 'Nodes and relationships can store various properties.'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation compares RDF with property graphs but does not describe RDF storage, import or SPARQL.
+  typed_schema:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/constraints
+    quote: 'The data type constraint enforces that each label-property pair is of a certain data type.'
+    confirmed_by_run: true
+    note: Optional data type constraints.
+  constraints:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/constraints
+    quote: 'fundamental types of constraints, existence and uniqueness.'
+    confirmed_by_run: true
+  nested_values:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/data-types
+    quote: 'A mapping of string keys to values of any supported type.'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/data-types
+    quote: 'ZonedDateTime'
+    confirmed_by_run: true
+  # Querying
+  opencypher:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/querying/differences-in-cypher-implementations
+    quote: 'Memgraph implements the openCypher query language and aims to be as close as possible to the most commonly used openCypher implementations.'
+    confirmed_by_run: true
+    note: The documentation lists differences from Neo4j.
+  gql:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/help-center/faq
+    quote: 'translates GQL to Cypher for Memgraph'
+    note: Only through MemGQL, a separate Memgraph engine that translates GQL. The database itself runs Cypher.
+  other_languages:
+    value: []
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/help-center/faq
+    quote: 'Memgraph uses Cypher.'
+    note: Cypher is the only query language of the database.
+  variable_length_paths:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/advanced-algorithms/deep-path-traversal
+    quote: 'Constraining the path''s length'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/advanced-algorithms
+    quote: 'built-in deep path traversal algorithms you can run using their specific clauses.'
+    confirmed_by_run: true
+    note: Weighted and unweighted.
+  user_functions:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/custom-query-modules
+    quote: 'the query language with user-written procedures in C, C++, Python, and Rust.'
+    confirmed_by_run: true
+  graph_algorithms:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/memgraph/memgraph/blob/v3.15.0/query_modules/nxalg.py
+    quote: 'use proxied NetworkX algorithms. E.g., CALL nxalg.pagerank(...)'
+    confirmed_by_run: true
+    note: PageRank, betweenness centrality, connected components and others run in the standard image, through NetworkX. The separately installed MAGE library adds faster and more algorithms; its dynamic ones are paid.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/deployment/workloads/memgraph-in-graphrag
+    quote: 'the graph USearch uses for approximate nearest-neighbor search.'
+    confirmed_by_run: true
+  full_text_index:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/querying/text-search
+    quote: 'The relevance score of the match. Higher scores indicate more relevant results.'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/help-center/faq
+    quote: 'Memgraph runs vector search, deep path traversals, and graph algorithms in the same database.'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/ai-ecosystem/integrations/mcp
+    quote: 'is a lightweight server implementation of the Model Context Protocol (MCP) that connects Memgraph with LLMs.'
+  # Storage
+  on_disk:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/storage-memory-usage
+    quote: 'The on-disk transactional storage mode is still in the experimental phase.'
+    confirmed_by_run: true
+    note: On-disk mode is experimental. The default mode keeps the whole graph in memory.
+  in_memory:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/data-durability
+    quote: 'Memgraph offers no periodic snapshots and write-ahead logging.'
+    confirmed_by_run: true
+    note: In the IN_MEMORY_ANALYTICAL storage mode.
+  object_storage:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/backup-and-restore
+    quote: 'S3-compatible storage'
+    note: For restoring backups and importing files only.
+  property_indexes:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/querying/differences-in-cypher-implementations
+    quote: 'used for equality, range and prefix lookups'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/configuration
+    quote: 'Issue a ''fsync'' call after this amount of transactions are written to the WAL file.'
+    confirmed_by_run: true
+    note: Multi-query transactions are atomic, but by default the log is flushed to disk only every 100000 transactions.
+  isolation_level:
+    value: snapshot
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/transactions
+    quote: 'guarantees that all reads made in a transaction will see a consistent snapshot of the database'
+    confirmed_by_run: true
+  concurrent_writers:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/transactions
+    quote: 'the transaction itself will successfully commit only if no updates it has made conflict with any concurrent updates'
+    confirmed_by_run: true
+  durability_settings:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/configuration
+    quote: 'Set to 1 for fully synchronous operation.'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/getting-started/cli
+    quote: 'HOST is the address of the Memgraph instance and PORT its Bolt port.'
+    note: Documented only as a server.
+  server:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/getting-started/cli
+    quote: 'HOST is the address of the Memgraph instance and PORT its Bolt port.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/advanced-algorithms/install-mage
+    quote: 'docker run -p 7687:7687 --name memgraph memgraph/memgraph-mage'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/getting-started/install-memgraph
+    quote: 'Native Linux packages run on any Linux with glibc 2.31 or newer'
+  macos:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/getting-started/cli
+    quote: 'To connect to Memgraph on the same machine on macOS or Windows, use host.docker.internal, which Docker Desktop resolves'
+    note: Through Docker or a Linux virtual machine. No native macOS build of the server was found.
+  windows:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/getting-started/install-memgraph/linux
+    quote: 'To install on Windows, see Install Memgraph on Windows with WSL.'
+    note: Through WSL or Docker.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/getting-started/install-memgraph/memgraph-cloud
+    quote: 'Memgraph Cloud is a cloud service fully managed on AWS'
+    note: Runs the Enterprise edition.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/clustering/replication
+    quote: 'REPLICA instances accept reads only and continuously replicate data'
+  automatic_failover:
+    value: paid
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/deployment/environments/kubernetes/operator
+    quote: 'High availability needs a Memgraph Enterprise license'
+    note: Community has manual failover only.
+  sharding:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/help-center/faq
+    quote: 'Horizontal scaling of write queries requires sharding data, which Memgraph doesn''t support.'
+    note: The FAQ says Memgraph does not support sharding.
+  distributed_queries:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/help-center/faq
+    quote: 'MemGQL in Memgraph Zero can distribute query execution across a cluster of workers.'
+    note: Only through MemGQL, a separate Memgraph query engine. The database does not shard data.
+  # Operations
+  online_backup:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/data-durability
+    quote: 'A snapshot writes the whole dataset to disk, and on larger datasets that can slow down the queries running at the same time.'
+    confirmed_by_run: true
+    note: Snapshots in the default storage mode.
+  bulk_import:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/data-migration/csv
+    quote: 'The LOAD CSV clause reads row by row from a CSV file'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/backup-and-restore
+    quote: 'The database dump contains a record of the database state in the form of Cypher queries.'
+    confirmed_by_run: true
+    note: DUMP DATABASE.
+  metrics:
+    value: paid
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/monitoring
+    quote: 'Metrics tracking via HTTP server (Enterprise Edition)'
+    confirmed_by_run: true
+    note: Prometheus metrics need the Enterprise license.
+  query_plans:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/querying/clauses/explain
+    quote: 'The EXPLAIN clause can be used to inspect a particular Cypher query in order to see its execution plan'
+    confirmed_by_run: true
+  slow_query_log:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/logs
+    quote: 'one line per successful query whose end-to-end time reaches a configurable threshold'
+    confirmed_by_run: true
+    note: Off by default.
+  # Security
+  authentication:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/authentication-and-authorization/users
+    quote: 'In Memgraph, users and their passwords can be created with a simple Cypher query'
+    confirmed_by_run: true
+  role_based_access:
+    value: paid
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/authentication-and-authorization/role-based-access-control
+    quote: 'Role-based access control Enterprise'
+    confirmed_by_run: true
+    note: Needs the Enterprise license.
+  encryption_in_transit:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/ssl-encryption
+    quote: 'Memgraph uses SSL (Secure Sockets Layer) protocol for establishing an'
+    confirmed_by_run: true
+  encryption_at_rest:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/data-durability
+    quote: 'To encrypt the data directory, use LUKS'
+    confirmed_by_run: true
+    note: The documentation recommends LUKS disk encryption instead.
+  audit_log:
+    value: paid
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/database-management/logs
+    quote: 'Audit log (Enterprise)'
+    confirmed_by_run: true
+    note: Needs the Enterprise license.
+  # Integration
+  bolt:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/help-center/faq
+    quote: 'over the Bolt protocol, using the same drivers as Neo4j.'
+    confirmed_by_run: true
+  http_api:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes queries over Bolt only; no HTTP query API was found.
+  client_languages:
+    value: [C, C++, Python, Rust]
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/memgraph/rsmgclient#readme
+    quote: 'It is implemented as a wrapper around mgclient, the official Memgraph C/C++ client library.'
+    note: mgclient, pymgclient and rsmgclient. Other languages use Neo4j drivers.
+  command_line:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/getting-started/cli
+    quote: 'mgconsole is Memgraph''s command-line client.'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/memgraph-lab
+    quote: 'Memgraph Lab is a powerful visualization and management tool'
+    note: Memgraph Lab.
+  change_stream:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://memgraph.com/docs/database/fundamentals/triggers
+    quote: 'Memgraph supports running openCypher clauses after a certain event happens during database transaction execution, i.e. triggers.'
+    confirmed_by_run: true
+    note: Server-side triggers only.

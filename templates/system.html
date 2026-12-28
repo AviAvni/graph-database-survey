@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import "trend.html" as t %}
+{% from "entry.html" import entry %}
+{% block title %}{{ row.name }}{% endblock %}
+{% block main %}
+<h1>{{ row.name }}</h1>
+<p class="lead"><a href="https://github.com/{{ row.repo }}">github.com/{{ row.repo }}</a></p>
+{% if row.affiliation %}<p class="notice">{{ row.affiliation }}</p>{% endif %}
+{% for source, when in row.old.items() %}<p class="notice">{{ {"github": "GitHub figures", "version": "Version", "trend": "Commit and release history", "code": "Lines of code"}[source] }} could not be updated. Shown as of {{ when | date }}.</p>{% endfor %}
+<div class="columns">
+<section>
+  <h2>Basics</h2>
+  <dl class="facts">
+    <dt>Status</dt><dd><span class="status {{ row.status | lower }}">{{ row.status }}</span></dd>
+    <dt>Version</dt><dd>{{ row.version or "No releases" }}{% if row.released %}, {{ row.released | date }}{% endif %}</dd>
+    <dt>Runs as</dt><dd>{{ row.modes }} <a class="source" href="{{ system.run_modes.evidence }}">source</a></dd>
+    <dt>Query languages</dt><dd>{{ row.languages | join(", ") }} <a class="source" href="{{ system.query_languages.evidence }}">source</a></dd>
+    <dt>Licence</dt><dd>{{ row.license }}, {{ "open source" if row.open_source else "restricted" }} <a class="source" href="https://github.com/{{ row.repo }}/blob/HEAD/{{ system.license.file }}">source</a>{% if system.license.note %}<br><small>{{ system.license.note }}</small>{% endif %}</dd>
+  </dl>
+</section>
+<section>
+  <h2>Project</h2>
+  <dl class="facts">
+    <dt>Stars</dt><dd>{{ row.stars | number }}{% if row.stars_gained is not none %}, {{ "{:+,}".format(row.stars_gained) }} since {{ growth_since | date }}{% endif %}</dd>
+    <dt>Contributors</dt><dd>{{ row.contributors | number }}</dd>
+    <dt>Created</dt><dd>{{ row.created | date }}</dd>
+    <dt>Latest commit</dt><dd>{{ row.last_commit | date }}</dd>
+    <dt>Commits in a year</dt><dd>{{ row.commits_year | number }}</dd>
+    <dt>Issues</dt><dd>{{ row.issues | number }}{% if row.issues %}, {{ (row.issues_closed_share * 100) | round | int }}% closed{% endif %}</dd>
+  </dl>
+</section>
+<section>
+  <h2>Code</h2>
+  <dl class="facts">
+    <dt>Own code</dt><dd>{{ row.product_lines | number }} lines</dd>
+    <dt>Languages</dt><dd>{% for language, lines in row.code_languages if lines / row.product_lines >= 0.01 %}{{ language }} {{ (lines / row.product_lines * 100) | round | int }}%{{ ", " if not loop.last }}{% endfor %}</dd>
+    <dt>Tests, docs and tools</dt><dd>{{ row.support_lines | number }}</dd>
+    <dt>Bundled libraries</dt><dd>{{ row.vendored_lines | number }}</dd>
+    <dt>Generated</dt><dd>{{ row.generated_lines | number }}</dd>
+  </dl>
+  {% if system.code.note %}<p class="note">{{ system.code.note }}</p>{% endif %}
+</section>
+</div>
+<h2>Commits per month</h2>
+{{ t.legend() }}
+<div class="single">
+  {{ t.chart(row, trend) }}
+</div>
+<h2 id="benchmark">Benchmark</h2>
+{% if row.id in measured %}
+{% set found = measured[row.id] %}
+<p>{% if found.right %}Version {{ found.version }} completed every workload on the small graph{% else %}Version {{ found.version }} did not complete every workload on the small graph{% endif %}, on {{ found.measured | date }}. <a href="{{ base }}benchmarks.html">Compare with other systems</a></p>
+<dl class="facts setup">
+  {% for workload in workloads if found.cells.get(workload.id, {}).get("status") != "ok" %}
+  {% set cell = found.cells.get(workload.id) %}
+  <dt>{{ workload.name }}</dt><dd>{% if cell %}{{ cell.label }}{% if cell.synced %} when synced{% endif %}<span class="why">{{ cell.detail }}</span>{% else %}Not reached, because an earlier workload failed{% endif %}</dd>
+  {% endfor %}
+  <dt>Measured as</dt><dd>{{ found.kind | capitalize }}</dd>
+  <dt>Client</dt><dd>{{ found.client }}</dd>
+  <dt>Loaded with</dt><dd>{{ found.loader }}</dd>
+  <dt>Writes by default</dt><dd>{{ found.defaults }}</dd>
+  <dt>Synced commits</dt><dd>{{ found.synced }}</dd>
+  {% if found.note %}<dt>Good to know</dt><dd>{{ found.note }}</dd>{% endif %}
+</dl>
+{% elif row.name in not_measured %}
+<p>Not measured. {{ not_measured[row.name] }}</p>
+{% else %}
+<p>Not measured yet.</p>
+{% endif %}
+<h2>Features</h2>
+{% if system.features %}
+<p>{{ system.features | length }} of {{ checklist.features | length }} features assessed. <a href="{{ base }}features.html">Compare with other systems</a></p>
+<div class="feature-groups">
+{% for group in checklist.groups %}
+<section>
+  <h3>{{ group.name }}</h3>
+  <dl class="facts">
+  {% for feature in group.features %}
+    <dt id="{{ feature.id }}" title="{{ feature.definition }}">{{ feature.name }}</dt><dd>{{ entry(system.features.get(feature.id)) }}</dd>
+  {% endfor %}
+  </dl>
+</section>
+{% endfor %}
+</div>
+{% else %}
+<p>None of the {{ checklist.features | length }} features have been assessed yet.</p>
+{% endif %}
+{% endblock %}

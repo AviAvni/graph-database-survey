@@ -1,0 +1,410 @@
+id: apache_age
+name: Apache AGE
+repo: apache/age
+
+run_modes:
+  value: [extension]
+  checked: 2026-12-27
+  evidence: https://github.com/apache/age#readme
+extends: PostgreSQL
+
+query_languages:
+  value: [Cypher, SQL]
+  checked: 2026-12-27
+  evidence: https://github.com/apache/age#readme
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: a9c9ef5c4ba4a4a4b19ebdb5f984af5c09cbb478
+  checked: 2026-12-27
+
+# Releases are tagged once per PostgreSQL version, and final releases keep an -rc suffix.
+version_source:
+  type: tag
+  pattern: '^PG\d+/v(?P<version>\d+\.\d+\.\d+)-rc\d+$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://age.apache.org/age-manual/master/intro/graphs.html
+    quote: 'A graph consists of a set of vertices and edges, where each individual node and edge possesses a map of properties.'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe declared property types. Properties are stored in one agtype column per label.
+  constraints:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/ddl-constraints.html
+    quote: 'SQL allows you to define constraints on columns and tables.'
+    confirmed_by_run: true
+    note: From PostgreSQL. Unique and check constraints on the label tables also apply to Cypher writes.
+  nested_values:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://age.apache.org/age-manual/master/intro/types.html
+    quote: 'A map can also contain Composite Data Types, i.e. lists and other maps.'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: no
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG19/v1.8.0-rc0/drivers/Agtype.g4
+    quote: '| floatLiteral #FloatValue | ''true'' #TrueBoolean | ''false'' #FalseBoolean | ''null'' #NullValue | obj #ObjectValue | array #ArrayValue'
+    note: The value types are numbers, text, booleans, null, lists and maps.
+  # Querying
+  opencypher:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md
+    quote: 'so that the users can use the standard ANSI SQL along with openCypher'
+    confirmed_by_run: true
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention GQL.
+  other_languages:
+    value: [SQL]
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md
+    quote: 'enables SQL and/or Cypher'
+    confirmed_by_run: true
+  variable_length_paths:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://age.apache.org/age-manual/master/clauses/match.html
+    quote: 'When the connection between two vertices is of variable length, the list of edges that form the connection can be returned'
+    confirmed_by_run: true
+  shortest_paths:
+    value: partial
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/sql/agtype_typecast.sql
+    quote: 'Unweighted (hop-count) shortest path between two vertices'
+    confirmed_by_run: true
+    note: Unweighted only, through the SQL functions age_shortest_path and age_all_shortest_paths.
+  user_functions:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://age.apache.org/age-manual/master/functions/user_functions.html
+    quote: 'Users may add custom functions to AGE.'
+    confirmed_by_run: true
+  graph_algorithms:
+    value: unknown
+    checked: 2026-12-27
+    note: The function list and manual show path functions only, and do not say that graph algorithms are missing.
+  # Search and AI
+  vector_index:
+    value: partial
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG19/v1.8.0-rc0/regress/sql/pgvector.sql
+    quote: 'USING hnsw (('
+    note: With pgvector, an extension by another project. AGE's tests build an HNSW index, the documentation does not mention it.
+  full_text_index:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/textsearch-controls.html
+    quote: 'this information can be used for ranking of search results'
+    confirmed_by_run: true
+    note: From PostgreSQL full-text search, over the label tables through SQL.
+  graph_vector_queries:
+    value: partial
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG19/v1.8.0-rc0/regress/sql/pgvector.sql
+    quote: 'ORDER BY m.embedding::vector <=> search.embedding::vector'
+    note: With pgvector, an extension by another project. AGE's tests cover it, the documentation does not.
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention an MCP server.
+  # Storage
+  on_disk:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/limits.html
+    quote: 'database size unlimited'
+    confirmed_by_run: true
+    note: From PostgreSQL. A graph is stored in ordinary tables on disk.
+  in_memory:
+    value: no
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/current/non-durability.html
+    quote: 'Place the database cluster''s data directory in a memory-backed file system (i.e., RAM disk).'
+    note: 'From PostgreSQL: the documentation suggests a RAM disk instead.'
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  property_indexes:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/regress/sql/index.sql
+    quote: 'Test WHERE with comparison operators on indexed property'
+    confirmed_by_run: true
+    note: PostgreSQL indexes on an expression over a property, or GIN on the whole property map.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions of a graph.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: No branch feature is described. PostgreSQL 18 can clone a whole database on some file systems, not a single graph.
+  # Transactions
+  acid:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/tutorial-transactions.html
+    quote: 'once a transaction is completed and acknowledged by the database system, it has indeed been permanently recorded'
+    confirmed_by_run: true
+    note: From PostgreSQL. AGE writes are transactional.
+  isolation_level:
+    value: serializable
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/transaction-iso.html
+    quote: 'The most strict is Serializable, which is defined by the standard'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  concurrent_writers:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/explicit-locking.html
+    quote: 'they block only writers and lockers to the same row'
+    confirmed_by_run: true
+    note: From PostgreSQL, which locks single rows, and a vertex or edge is a row.
+  durability_settings:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/runtime-config-wal.html
+    quote: 'Specifies how much WAL processing must complete before the database server returns'
+    confirmed_by_run: true
+    note: From PostgreSQL, with settings such as synchronous_commit.
+  # Running it
+  embedded:
+    value: no
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/tutorial-arch.html
+    quote: 'A server process, which manages the database files, accepts connections to the database from client applications'
+    note: From PostgreSQL. The database runs in its own server process.
+  server:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/tutorial-arch.html
+    quote: 'A server process, which manages the database files, accepts connections to the database from client applications'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  container_image:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://age.apache.org/age-manual/master/intro/setup.html
+    quote: 'docker pull apache/age'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md
+    quote: 'Install AGE on Linux and MacOS'
+  macos:
+    value: partial
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md
+    quote: 'Install AGE on Linux and MacOS'
+    note: By building from source. No macOS builds are published.
+  windows:
+    value: partial
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md
+    quote: 'Install on Windows'
+    note: The README links a video on installing. No Windows builds are published.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The project documentation does not mention a WebAssembly build.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The project documentation does not mention a hosted service of its own.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/hot-standby.html
+    quote: 'connect to the server and run read-only queries while the server is in archive recovery or standby mode'
+    confirmed_by_run: true
+    note: From PostgreSQL hot standby.
+  automatic_failover:
+    value: no
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/warm-standby-failover.html
+    quote: 'PostgreSQL does not provide the system software required to identify a failure on the primary'
+    note: From PostgreSQL, which needs outside software for failover.
+  sharding:
+    value: unknown
+    checked: 2026-12-27
+    note: Neither documentation describes splitting one AGE graph across machines.
+  distributed_queries:
+    value: no
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/current/different-replication-solutions.html
+    quote: 'This can be implemented using the PL/Proxy tool set.'
+    note: 'From PostgreSQL: the documentation points to PL/Proxy, a separate tool.'
+  # Operations
+  online_backup:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/app-pgbasebackup.html
+    quote: 'The backup is taken without affecting other clients of the database'
+    confirmed_by_run: true
+    note: From PostgreSQL, with pg_basebackup.
+  bulk_import:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://age.apache.org/age-manual/master/intro/agload.html
+    quote: 'load_labels_from_file'
+    confirmed_by_run: true
+    note: CSV files, with AGE's own load functions.
+  export:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/sql-copy.html
+    quote: 'COPY moves data between PostgreSQL tables and standard file-system files.'
+    confirmed_by_run: true
+    note: From PostgreSQL, one label table at a time. An open issue (2503) reports that Cypher fails after a pg_dump restore.
+  metrics:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/monitoring-stats.html
+    quote: 'cumulative statistics system supports collection and reporting of information about server activity'
+    confirmed_by_run: true
+    note: From PostgreSQL statistics views.
+  query_plans:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/using-explain.html
+    quote: 'You can use the EXPLAIN command to see what query plan the planner creates for any query.'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  slow_query_log:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/runtime-config-logging.html
+    quote: 'Causes the duration of each completed statement to be logged if the statement ran for at least the specified amount of time'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  # Security
+  authentication:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/auth-password.html
+    quote: 'There are several password-based authentication methods.'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  role_based_access:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/user-manag.html
+    quote: 'PostgreSQL manages database access permissions using the concept of roles'
+    confirmed_by_run: true
+    note: From PostgreSQL, including row-level security on label tables.
+  encryption_in_transit:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/ssl-tcp.html
+    quote: 'PostgreSQL has native support for using SSL connections to encrypt client/server communications'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  encryption_at_rest:
+    value: no
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/current/encryption-options.html
+    quote: 'Storage encryption can be performed at the file system level or the block level.'
+    note: 'From PostgreSQL: the documentation points to file system or disk encryption.'
+  audit_log:
+    value: partial
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/current/runtime-config-logging.html
+    quote: 'Controls which SQL statements are logged.'
+    note: 'From PostgreSQL: log_statement can record every statement with the user name. There is no separate audit log.'
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  http_api:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  client_languages:
+    value: [Go, Java, JavaScript, Python]
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md
+    quote: '- Go driver - Java driver - NodeJs driver - Python driver'
+  command_line:
+    value: no
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md
+    quote: 'Enter PostgreSQL''s psql'
+    note: The documentation uses psql, which the PostgreSQL project maintains.
+  visual_interface:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/age-viewer
+    quote: 'Apache-Age Viewer is a web based user interface that provides visualization of graph data'
+    note: Apache AGE Viewer, a separate tool of the project.
+  change_stream:
+    value: yes
+    version: "1.8.0"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/logicaldecoding-explanation.html
+    quote: 'Logical decoding is the process of extracting all persistent changes to a database''s tables'
+    confirmed_by_run: true
+    note: From PostgreSQL logical decoding, as row changes on the label tables.

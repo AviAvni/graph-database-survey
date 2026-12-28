@@ -1,0 +1,427 @@
+id: nornicdb
+name: NornicDB
+repo: orneryd/NornicDB
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/orneryd/NornicDB#readme
+
+query_languages:
+  value: [Cypher, GraphQL]
+  checked: 2026-12-27
+  evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/project-details.md
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE.md
+  reviewed_blob: 2dd8c119c74a49f9fd5b61f0f60010056753c34b
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/neo4j-migration/feature-parity.md
+    quote: 'Nodes, relationships, properties, arrays, maps'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/neo4j-migration/cypher-compatibility.md
+    quote: 'Property type | `REQUIRE var.prop IS :: TYPE`'
+    confirmed_by_run: true
+    note: Through property type constraints, which are optional.
+  constraints:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/neo4j-migration/cypher-compatibility.md
+    quote: '| Uniqueness | `REQUIRE var.prop IS UNIQUE` | | Existence | `REQUIRE var.prop IS NOT NULL` |'
+    confirmed_by_run: true
+    note: Also node key, property type, domain and cardinality constraints.
+  nested_values:
+    value: partial
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/property-data-types.md
+    quote: 'a map or a list that contains lists is not a property value'
+    confirmed_by_run: true
+    note: Lists of scalar and temporal values only.
+  temporal_spatial:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/neo4j-migration/cypher-compatibility.md
+    quote: 'POINT values (cartesian, cartesian-3d, wgs-84, wgs-84-3d): stored as'
+    confirmed_by_run: true
+    note: Date and time values are also property types.
+  # Querying
+  opencypher:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB#readme
+    quote: 'Query connected data using Cypher and compatible Bolt drivers.'
+    confirmed_by_run: true
+    note: Full Neo4j language conformance is not claimed.
+  gql:
+    value: partial
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/CHANGELOG.md
+    quote: 'GQL path selectors and path modes'
+    confirmed_by_run: true
+    note: Selected GQL features only. The project says no ISO GQL compliance is claimed.
+  other_languages:
+    value: [GraphQL]
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/project-details.md
+    quote: 'REST, GraphQL, Bolt/Cypher, Qdrant-compatible gRPC'
+  variable_length_paths:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/neo4j-migration/cypher-compatibility.md
+    quote: 'MATCH p=(a:Person)-[:KNOWS*1..3]->(b:Person) RETURN p'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/graph-traversal.md
+    quote: 'use `apoc.algo.dijkstra` for shortest path by sum of weights'
+    confirmed_by_run: true
+  user_functions:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/features/plugin-system.md
+    quote: '**Function Plugins** (extend Cypher)'
+    note: Compiled Go plugins loaded from .so files.
+  graph_algorithms:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/features/apoc-functions.md
+    quote: '`apoc.algo.pageRank`, `apoc.algo.betweenness`, `apoc.algo.closeness`, `apoc.algo.wcc`, `apoc.algo.louvain`'
+    confirmed_by_run: true
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/vector-search.md
+    quote: 'Large vector indexes are built through HNSW.'
+    confirmed_by_run: true
+  full_text_index:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/vector-search.md
+    quote: 'Combines vector similarity with BM25 full-text search'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB#readme
+    quote: 'Combine graph traversal with vector and full-text retrieval.'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/project-details.md
+    quote: 'MCP database pinning — `/mcp/{database}` targets one database for every tool call'
+    confirmed_by_run: true
+    note: Built into the server.
+  # Storage
+  on_disk:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/durability.md
+    quote: 'Cache eviction affects later read costs and leaves committed data intact.'
+    confirmed_by_run: true
+    note: Graph data is stored in Badger with bounded read caches. Some search indexes use memory.
+  in_memory:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/durability.md
+    quote: '`Open("", cfg)` uses in-memory storage and has no restart durability.'
+    note: Documented for the Go library.
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe object storage as a store.
+  property_indexes:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/CHANGELOG.md
+    quote: '`WHERE p.id < 200` read the index instead of scanning the'
+    confirmed_by_run: true
+  time_travel:
+    value: partial
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/historical-reads-mvcc-retention.md
+    quote: 'only entities that exist in the current graph are readable: a deleted node or relationship is not resurrected'
+    confirmed_by_run: true
+    note: Reads retained history only of nodes and relationships that still exist. History must be switched on.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/durability.md
+    quote: 'WAL sync is periodic, not per acknowledgement.'
+    confirmed_by_run: true
+    note: The log is synced on a timer by default, so a power loss can lose confirmed commits. strict_durability prevents this.
+  isolation_level:
+    value: snapshot
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/project-details.md
+    quote: 'NornicDB implements Snapshot Isolation at the storage layer.'
+    confirmed_by_run: true
+    note: With async writes on, reads are read committed.
+  concurrent_writers:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/transactions.md
+    quote: 'Entity write locks can make a concurrent writer wait and then apply its update'
+    confirmed_by_run: true
+  durability_settings:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/durability.md
+    quote: 'Forces immediate WAL sync, enables Badger `SyncWrites`'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/development/embedding.md
+    quote: 'Use `pkg/nornicdb` for a managed in-process database.'
+    note: Go only.
+  server:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/development/embedding.md
+    quote: 'connect to a separately operated server'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB#readme
+    quote: 'timothyswt/nornicdb-amd64-cpu-bge:latest'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/getting-started/quick-start.md
+    quote: 'CPU Only (Windows/Linux)'
+    note: Published as container images.
+  macos:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB#readme
+    quote: 'Download the `.pkg` installer for your Mac from the'
+  windows:
+    value: partial
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB#readme
+    quote: 'On Windows, run `.\bin\nornicdb.exe serve`.'
+    note: From a source build or a container. The v1.5.6 release has no Windows binary.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention WebAssembly.
+  managed_cloud:
+    value: no
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/managed-services.md
+    quote: 'This is an inquiry, not an order or service commitment.'
+    note: Only an inquiry form about managed hosting.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/clustering.md
+    quote: 'The **standby is read-only** and applies replicated WAL batches from the primary.'
+    note: Hot standby or Raft cluster.
+  automatic_failover:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/clustering.md
+    quote: 'Raft handles failover automatically through leader election'
+    note: Raft mode only. Hot standby failover is operator led.
+  sharding:
+    value: partial
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/multi-database.md
+    quote: 'A remote constituent points at another NornicDB server'
+    note: Manual, through composite databases. No automatic sharding of one graph.
+  distributed_queries:
+    value: partial
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/multi-database.md
+    quote: 'and is queried as part of the same composite route.'
+    note: Composite databases only, with each part selected by USE.
+  # Operations
+  online_backup:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/backup-restore.md
+    quote: 'Use a native backup for an online persistent-store copy'
+  bulk_import:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/admin-tool.md
+    quote: 'Use it for bulk CSV import'
+    note: Offline, with nornicdb-admin.
+  export:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/admin-tool.md
+    quote: '`database export neo4j-csv` writes a filesystem package that can be imported back'
+    confirmed_by_run: true
+  metrics:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/monitoring.md
+    quote: 'Prometheus-compatible metrics exposed from the telemetry listener'
+    confirmed_by_run: true
+  query_plans:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/cypher-queries.md
+    quote: 'Use EXPLAIN/PROFILE'
+    confirmed_by_run: true
+  slow_query_log:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/environment-variables.md
+    quote: 'Slow-query threshold: a statement'
+    confirmed_by_run: true
+    note: Default threshold 5 seconds.
+  # Security
+  authentication:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/compliance/rbac.md
+    quote: '**JWT authentication** — Stateless token-based auth with password policies'
+    confirmed_by_run: true
+  role_based_access:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/compliance/rbac.md
+    quote: '**Roles** — Built-in (admin, editor, viewer) and user-defined custom roles'
+    confirmed_by_run: true
+  encryption_in_transit:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/deployment.md
+    quote: 'For native HTTPS on the HTTP API'
+    confirmed_by_run: true
+    note: Native TLS for HTTP, Bolt and gRPC.
+  encryption_at_rest:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/compliance/encryption.md
+    quote: 'NornicDB uses **full database encryption** at the storage layer.'
+    confirmed_by_run: true
+    note: Off unless configured. Audit logs stay plain text.
+  audit_log:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/compliance/audit-logging.md
+    quote: 'Audit records contain the actor, outcome, database and statement hash'
+    confirmed_by_run: true
+  # Integration
+  bolt:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB#readme
+    quote: 'It supports Bolt and HTTP interfaces'
+    confirmed_by_run: true
+  http_api:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB#readme
+    quote: 'It supports Bolt and HTTP interfaces'
+    confirmed_by_run: true
+  client_languages:
+    value: [Go]
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB#readme
+    quote: 'embed the database in a Go application'
+    note: The Go library. Other languages use Neo4j or Qdrant drivers.
+  command_line:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/operations/cli-commands.md
+    quote: '`nornicdb shell` — interactive Cypher query shell.'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB#readme
+    quote: 'for the admin UI'
+  change_stream:
+    value: yes
+    version: "1.5.6"
+    checked: 2026-12-27
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/change-data-capture.md
+    quote: 'a database''s changes from a stored cursor'
+    confirmed_by_run: true
+    note: Change data capture through db.cdc procedures, enabled per database.

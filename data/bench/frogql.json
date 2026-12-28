@@ -1,0 +1,47 @@
+{
+ "name": "froGQL",
+ "version": "0.6.0",
+ "kind": "embedded",
+ "client": "Python library, frogql 0.6.0, queries in GQL with the values in the text",
+ "loader": "import_csv, then open, which builds the indexes on unique properties",
+ "defaults": "Changes are in memory until save(), which replaces the whole file without syncing it, so a power loss can lose saved changes.",
+ "sync": "none",
+ "synced": "There is no setting that syncs a save to disk.",
+ "note": "A transaction ends with save(), which writes the whole database again. The library allows a connection one thread, so the eight clients take turns. There is no UNWIND, so a batch is 1,000 INSERT statements and one save().",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

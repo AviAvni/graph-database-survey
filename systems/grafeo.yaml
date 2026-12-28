@@ -1,0 +1,424 @@
+id: grafeo
+name: Grafeo
+repo: GrafeoDB/grafeo
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/GrafeoDB/grafeo#readme
+
+query_languages:
+  value: [GQL, Cypher, Gremlin, GraphQL, SPARQL, SQL/PGQ]
+  checked: 2026-12-27
+  evidence: https://github.com/GrafeoDB/grafeo#readme
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 7253883bfbeeea614777edeece02ac823f396a8d
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: 'Nodes with labels and properties, edges with types and properties.'
+    confirmed_by_run: true
+  rdf:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: 'Grafeo supports both **Labeled Property Graph (LPG)** and **Resource Description Framework (RDF)** data models'
+    confirmed_by_run: true
+  typed_schema:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/gql/schema.md
+    quote: 'A value written to the property (when a node or edge of the type is created, or with `SET`) must have the type, or the write fails'
+    confirmed_by_run: true
+  constraints:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/gql/schema.md
+    quote: 'A `NODE KEY` on several properties does what `UNIQUE` on those properties together and `NOT NULL` on each of them do'
+    confirmed_by_run: true
+  nested_values:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/gql/schema.md
+    quote: '| `MAP` | `RECORD` | Maps, such as `{mode: ''fast'', level: 3}` |'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: partial
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/project/stability.md
+    quote: 'ISO GQL has no points, so the names, the rules and the sphere the distance is computed on may change'
+    note: Date and time types are built in. Points and point functions are marked experimental.
+  # Querying
+  opencypher:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: '- **Cypher** (openCypher 9.0)'
+    confirmed_by_run: true
+  gql:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/gql/conformance.md
+    quote: 'Grafeo targets **minimum conformance** plus a broad set of optional features.'
+    confirmed_by_run: true
+    note: Claims minimum conformance. Some optional features are partial or missing.
+  other_languages:
+    value: [GraphQL, Gremlin, SPARQL, SQL/PGQ]
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: '**Multi-language queries**: GQL, Cypher, Gremlin, GraphQL, SPARQL and SQL/PGQ'
+    confirmed_by_run: true
+  variable_length_paths:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/gql/paths.md
+    quote: '`->+` or `-[:KNOWS*]->` is one or more hops, `->{1,3}` at most three'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/algorithms/path-finding.md
+    quote: 'Weighted shortest path using Dijkstra''s algorithm.'
+    confirmed_by_run: true
+  user_functions:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/gql/schema.md
+    quote: 'CREATE PROCEDURE find_friends(person_name STRING)'
+    note: Procedures written in GQL. Registering ones written in Rust is experimental.
+  graph_algorithms:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'Available algorithms include: PageRank, BFS, DFS, Dijkstra, Bellman-Ford, Connected Components'
+    confirmed_by_run: true
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/search/hnsw-index.md
+    quote: 'The HNSW (Hierarchical Navigable Small World) index provides O(log n) approximate nearest neighbor search'
+    confirmed_by_run: true
+  full_text_index:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/search/text-search.md
+    quote: 'Grafeo includes a built-in BM25 full-text search engine with Unicode tokenization and stop word removal.'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: '**Hybrid graph+vector queries**: Combine graph traversals with vector similarity in GQL and SPARQL'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-mcp#readme
+    quote: 'MCP server that exposes [GrafeoDB](https://grafeo.dev/), an embedded graph database, to AI agents'
+    note: Separate package grafeo-mcp.
+  # Storage
+  on_disk:
+    value: partial
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/persistence/persistent.md
+    quote: 'What a query reads stays in memory until the database closes, so a file larger than the memory limit can be read only up to it'
+    confirmed_by_run: true
+    note: Data is read from the file when first needed but then stays in memory.
+  in_memory:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/persistence/in-memory.md
+    quote: 'In-memory mode provides the fastest performance by keeping all data in RAM.'
+    confirmed_by_run: true
+  object_storage:
+    value: no
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/deployment/index.md
+    quote: 'Network file shares are not supported for the database, and object storage is for backups only.'
+    note: The database lives on a local disk. Backups can be copied to object storage by the user.
+  property_indexes:
+    value: partial
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/model-and-query/gql/schema.md
+    quote: 'an ordered index for range lookups is not available yet'
+    note: Exact matches only. An index for ranges is not available yet.
+  time_travel:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/temporal.md
+    quote: 'Time-travel lets you run any query against a historical database snapshot.'
+    confirmed_by_run: true
+    note: Needs history retention to be turned on. It is off by default.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: Looked at the named graph docs. CREATE GRAPH AS COPY OF makes a full copy. Branches are not mentioned.
+  # Transactions
+  acid:
+    value: partial
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/persistence/persistent.md
+    quote: 'at a commit once the delay has passed or that many records were written'
+    confirmed_by_run: true
+    note: Multi-statement transactions. By default the log reaches the disk about every 100 ms, so a power loss can lose the latest commits. Sync mode avoids that.
+  isolation_level:
+    value: snapshot
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/transactions.md
+    quote: '| `snapshot` | Default: consistent snapshot at transaction start; the strongest level |'
+    confirmed_by_run: true
+  concurrent_writers:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/transactions.md
+    quote: 'Write-write conflicts are detected and one transaction is aborted'
+    confirmed_by_run: true
+    note: Optimistic. A conflicting transaction must be retried.
+  durability_settings:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: '`wal_durability` (`sync`, `batch`, `adaptive` or `nosync`)'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: 'It runs embedded as a library or as a standalone server'
+    confirmed_by_run: true
+  server:
+    value: partial
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'Graph database server for the [Grafeo](https://github.com/GrafeoDB/grafeo) engine.'
+    confirmed_by_run: true
+    note: The database is a library. The project's separate grafeo-server provides HTTP, gRPC and Bolt.
+  container_image:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'See [grafeo/grafeo-server on Docker Hub](https://hub.docker.com/r/grafeo/grafeo-server) for all available tags.'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/get-started/install.md
+    quote: '| Linux | x86_64 | :material-check: Full |'
+  macos:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/get-started/install.md
+    quote: '| macOS | arm64 (M1/M2)| :material-check: Full |'
+  windows:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/get-started/install.md
+    quote: '| Windows | x86_64 | :material-check: Full |'
+  webassembly:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/get-started/install.md
+    quote: 'npm install @grafeo-db/wasm'
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The README, documentation and server README do not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'It applies the primary''s changes itself; queries, search and the change feed stay available.'
+    note: In grafeo-server builds with replication, such as the full image.
+  automatic_failover:
+    value: unknown
+    checked: 2026-12-27
+    note: Server replication has primary and replica modes. The documentation does not mention failover.
+  sharding:
+    value: no
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/project/roadmap.md
+    quote: '**Later, not scheduled**: distributed deployment, more language bindings.'
+    note: The roadmap lists distributed deployment as later and not scheduled.
+  distributed_queries:
+    value: no
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/project/roadmap.md
+    quote: '**Later, not scheduled**: distributed deployment, more language bindings.'
+    note: The roadmap lists distributed deployment as later and not scheduled.
+  # Operations
+  online_backup:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/persistence/persistent.md
+    quote: 'Copies and full backups are online: `save()`, `to_memory()`, `export_snapshot()` and `backup_full()` hold commits off only while they take their snapshot'
+    confirmed_by_run: true
+  bulk_import:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: '**Bulk import**: CSV, JSONL, TSV, Matrix Market (MMIO), Turtle, N-Triples with streaming loaders'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: '**Bulk export**: Arrow IPC, Polars, pandas, GEXF (Gephi), GraphML (Cytoscape, yEd, NetworkX)'
+    confirmed_by_run: true
+  metrics:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/observability.md
+    quote: 'In `grafeo-server`, this output is served directly from the `/metrics` HTTP endpoint for Prometheus scraping.'
+    confirmed_by_run: true
+  query_plans:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: '**EXPLAIN / EXPLAIN ANALYZE** across all six languages'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it. Query timeouts and latency metrics exist.
+  # Security
+  authentication:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'A server on a non-loopback `--host` refuses to start without credentials'
+    confirmed_by_run: true
+    note: In grafeo-server. The embedded library has no authentication.
+  role_based_access:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/security.md
+    quote: 'Identities can be restricted to specific named graphs.'
+    confirmed_by_run: true
+    note: Three fixed roles (Admin, ReadWrite, ReadOnly) with grants per named graph.
+  encryption_in_transit:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'Built-in HTTPS/gRPCS via rustls'
+    confirmed_by_run: true
+    note: In grafeo-server builds with TLS, such as the full image.
+  encryption_at_rest:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/security.md
+    quote: 'Grafeo can encrypt a persistent database (a single file, as every database is since 0.6) and its WAL with AES-256-GCM.'
+    note: Needs the Rust build feature encryption and a key set from Rust.
+  audit_log:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'Audit log: JSON lines with failed authentication (source IP), refused requests, token/database lifecycle events'
+    confirmed_by_run: true
+    note: In grafeo-server, off by default. Data changes are logged with a further option.
+  # Integration
+  bolt:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'include a Bolt v5.x wire protocol on port 7687, compatible with Neo4j drivers'
+    confirmed_by_run: true
+    note: In the bolt and full server builds.
+  http_api:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'Provides REST API, embedded web UI, GQL Wire Protocol (gRPC), and Bolt v5.x wire protocol access'
+    confirmed_by_run: true
+  client_languages:
+    value: [C, C#, Dart, Go, Java, JavaScript, Python, Rust]
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo#readme
+    quote: '**Multi-language bindings**: Python (PyO3), Node.js/TypeScript (napi-rs), Go (CGO), C (FFI), C# (.NET 10 P/Invoke), Dart (dart:ffi)'
+    note: Java is a server client only, from the project's GQL Wire Protocol repository.
+  command_line:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/get-started/cli.md
+    quote: 'Grafeo ships a single Rust CLI binary (`grafeo`) for querying, inspecting and maintaining databases.'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: 'Web UI at `http://localhost:7474/studio/`'
+    confirmed_by_run: true
+  change_stream:
+    value: yes
+    version: "0.6.4"
+    checked: 2026-12-27
+    evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
+    quote: '(SSE) and a `subscribe` message on the WebSocket push live events after the history from `since`.'
+    confirmed_by_run: true
+    note: In grafeo-server builds with the change feed, such as the full image.

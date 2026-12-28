@@ -1,0 +1,61 @@
+{
+ "name": "HelixDB",
+ "version": "3.10.1",
+ "kind": "server",
+ "client": "HTTP API, httpx 0.28.1",
+ "loader": "Cypher UNWIND in batches of 5,000 over HTTP, with an equality index on the id",
+ "defaults": "Data is kept in memory only, so every write is lost when the server stops.",
+ "sync": "option",
+ "synced": "HELIX_DATA_DIR, which keeps the data in a local folder and syncs every write",
+ "note": "A write is confirmed at the next upload of its log, every 100 ms by default, in memory too. Without HELIX_DATA_DIR nothing is on disk. Traversals and shortest paths, of at most 30 steps, use its query API, because its Cypher has no patterns of variable length.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

@@ -1,0 +1,376 @@
+id: hydradb
+name: HydraDB
+repo: hydra-db/hydradb
+
+run_modes:
+  value: [server]
+  checked: 2026-12-27
+  evidence: https://github.com/hydra-db/hydradb#readme
+
+query_languages:
+  value: [Cypher, GQL]
+  checked: 2026-12-27
+  evidence: https://github.com/hydra-db/hydradb#readme
+
+license:
+  spdx: Elastic-2.0
+  osi_approved: false
+  file: LICENSE
+  reviewed_blob: 809108b857ffd2c2a93cafc5b69e496f3b6ace04
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/USING-HYDRADB.md
+    quote: 'Node labels, node and relationship properties, id constraints'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/query-language/gql/features.md
+    quote: 'No graph DDL; the graph the engine reads has an open type'
+    note: Graphs have an open type, and there are no statements to declare one.
+  constraints:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/query-language/gql/features.md
+    quote: 'No graph DDL; the graph the engine reads has an open type'
+    note: There are no statements to declare constraints. Node ids are unique by design.
+  nested_values:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/crates/graph-slate/src/core/model.rs
+    quote: 'Date(i32), List(VertexPropertyList),'
+    confirmed_by_run: true
+    note: The stored property types include lists but no maps.
+  temporal_spatial:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/crates/graph-slate/src/core/model.rs
+    quote: 'Date(i32), List(VertexPropertyList),'
+    confirmed_by_run: true
+    note: Stored properties can be dates. There is no point or geometry property type.
+  # Querying
+  opencypher:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/cypher-compat.md
+    quote: 'HydraDB implements a deliberate subset of OpenCypher'
+    confirmed_by_run: true
+    note: The project describes its support as a deliberate subset.
+  gql:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/query-language/gql/README.md
+    quote: 'The experimental engine reads ISO/IEC 39075:2024 GQL'
+    confirmed_by_run: true
+    note: In the engine called experimental, the default in official images. The project lists unsupported features and deviations.
+  other_languages:
+    value: []
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'HydraDB speaks a practical OpenCypher subset for reads and mutations'
+    note: Only openCypher and GQL are documented. The separate pg_hydradb extension is queried with SQL functions.
+  variable_length_paths:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/cypher-compat.md
+    quote: 'The range covers every path from the minimum through the maximum'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/USING-HYDRADB.md
+    quote: '`algo.SPpaths` — bounded paths between one source and one target'
+    confirmed_by_run: true
+    note: Weighted and unweighted, with a maximum length.
+  user_functions:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  graph_algorithms:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/src/query/gds_procedure.rs
+    quote: 'projection and the two centrality algorithms, answered'
+    confirmed_by_run: true
+    note: PageRank and betweenness centrality, plus a degree ranking procedure.
+  # Search and AI
+  vector_index:
+    value: unknown
+    checked: 2026-12-27
+    note: The README, usage guide and architecture page do not mention it.
+  full_text_index:
+    value: unknown
+    checked: 2026-12-27
+    note: The README, usage guide and architecture page do not mention it.
+  graph_vector_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The README, usage guide and architecture page do not mention it.
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: The project's hydradb-mcp server is for the hosted memory API, not for this database.
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'S3-compatible storage is the source of truth; query nodes and indexers hold'
+    confirmed_by_run: true
+  in_memory:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/src/bin/graph_node/usage_report.rs
+    quote: 'usage reporting disabled: the in-memory store has no lasting install id'
+    note: With CLOUD_PROVIDER=memory. Found in the source, not in the documentation.
+  object_storage:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'S3-compatible storage is the source of truth'
+  property_indexes:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/CHANGELOG.md
+    quote: 'Keep bounded property-range scans when planner statistics lack a property count.'
+    note: Properties are indexed automatically. Users cannot create an index, and CREATE INDEX is refused.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions of a graph.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention branches.
+  # Transactions
+  acid:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/architecture.md
+    quote: 'Explicit transactions spanning multiple `RUN` requests are not exposed.'
+    confirmed_by_run: true
+    note: Each statement commits on its own. By default a failed large mutation can leave earlier chunks written.
+  isolation_level:
+    value: snapshot
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/architecture.md
+    quote: 'Every query evaluates canonical records against one pinned SlateDB snapshot.'
+    note: The source also opens write transactions as serializable. The documentation states only snapshot reads.
+  concurrent_writers:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/CHANGELOG.md
+    quote: 'Concurrent scope writes using SlateDB transactions.'
+    note: One node at a time writes each cell, and runs several write transactions there at once.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: Writes are durable when acknowledged. No documented setting trades this for speed.
+  # Running it
+  embedded:
+    value: unknown
+    checked: 2026-12-27
+    note: The project documents a server. The architecture page only mentions opening shards for tests and embedded use.
+  server:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'A single plaintext development node on a local directory'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'pushes `ghcr.io/hydra-db/hydradb` for `linux/amd64` and `linux/arm64`'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'pushes `ghcr.io/hydra-db/hydradb` for `linux/amd64` and `linux/arm64`'
+  macos:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'On macOS: `brew install just cmake pkg-config llvm suite-sparse`'
+    note: Only by building from source or through the container.
+  windows:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'recipes. On Ubuntu or WSL:'
+    note: Only through WSL or a container.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: No WebAssembly build is mentioned or published.
+  managed_cloud:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'Memory and document search in an app or coding agent'
+    note: The company's hosted HydraDB is a different product, for memory and document search. The graph database is for running yourself.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/architecture.md
+    quote: 'All addressable live nodes are readers.'
+    note: Query nodes read the same object storage.
+  automatic_failover:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/architecture.md
+    quote: 'Lease expires by object-store time; a new contender CAS-acquires and promotes'
+  sharding:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/USING-HYDRADB.md
+    quote: '`cell_id` selects a partition within a graph.'
+    note: 'Manual: the client names a cell on every request.'
+  distributed_queries:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/architecture.md
+    quote: 'A cell ID selected by the request target.'
+    note: Each query runs against the one cell named in the request.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe a backup procedure for the database.
+  bulk_import:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/CHANGELOG.md
+    quote: 'A dedicated path for importing a FalkorDB dump into an'
+    note: Only from FalkorDB dumps. No CSV or Parquet loader is documented.
+  export:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  metrics:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'servers expose `GET /readyz` and `GET /metrics`'
+    confirmed_by_run: true
+  query_plans:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/src/query/opencypher.rs
+    quote: 'Cypher 25 engine answers `EXPLAIN` on a read with its plan, without'
+    confirmed_by_run: true
+    note: 'Source only: reads on the default experimental engine. The usage guide says EXPLAIN is refused, which holds for the legacy engine.'
+  slow_query_log:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/src/bin/graph_node/metrics.rs
+    quote: 'nothing constructs one'
+    note: The source has a slow query warning, but only in a server type (TcpQueryServer) that the released program never starts.
+  # Security
+  authentication:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/USING-HYDRADB.md
+    quote: 'Authentication is a **bearer token**, supplied by whoever runs the server.'
+    confirmed_by_run: true
+  role_based_access:
+    value: unknown
+    checked: 2026-12-27
+    note: No roles are documented. The server source gives its one token every action on one graph.
+  encryption_in_transit:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/USING-HYDRADB.md
+    quote: 'Deployed instances require TLS'
+    confirmed_by_run: true
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb#readme
+    quote: 'Neo4j drivers over Bolt 5.x, or the typed JSON and'
+    confirmed_by_run: true
+  http_api:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/USING-HYDRADB.md
+    quote: '`POST /v1/graphs/{graph_id}/query`'
+    confirmed_by_run: true
+  client_languages:
+    value: []
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/USING-HYDRADB.md
+    quote: 'so official Neo4j drivers work unmodified'
+    note: No client of the project's own for this database. The hydradb-sdk packages are for the hosted API.
+  command_line:
+    value: unknown
+    checked: 2026-12-27
+    note: No command-line query tool for this database is documented. hydradb-cli is for the hosted API.
+  visual_interface:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

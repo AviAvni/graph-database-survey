@@ -1,0 +1,424 @@
+id: neo4j
+name: Neo4j
+repo: neo4j/neo4j
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://neo4j.com/docs/java-reference/current/java-embedded/
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://neo4j.com/docs/cypher-manual/current/introduction/
+
+license:
+  spdx: GPL-3.0-only
+  osi_approved: true
+  file: LICENSE.txt
+  reviewed_blob: 14ca8eb9e579fbeccf5fa8b32f7277685966ea06
+  checked: 2026-12-27
+  note: Covers the community edition in this repository. The enterprise edition is commercial.
+
+version_source:
+  type: tag
+  pattern: '^(?P<version>(20\d\d\.\d\d|[45]\.\d+)\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/getting-started/appendix/graphdb-concepts/
+    quote: 'Nodes and relationships can have properties (key-value pairs), which further describe them.'
+    confirmed_by_run: true
+  rdf:
+    value: partial
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/labs/neosemantics/
+    quote: 'neosemantics (n10s): Neo4j RDF & Semantics toolkit'
+    note: Neosemantics, a separate Neo4j Labs plugin, imports and exports RDF. No SPARQL support was found.
+  typed_schema:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/schema/constraints/create-constraints/
+    quote: 'Create property type constraints Enterprise Edition'
+    confirmed_by_run: true
+    note: Graph types and property type constraints are Enterprise Edition only.
+  constraints:
+    value: partial
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/schema/constraints/create-constraints/
+    quote: 'Create property existence constraints Enterprise Edition'
+    confirmed_by_run: true
+    note: Community Edition has uniqueness only. Existence, type and key constraints are Enterprise Edition.
+  nested_values:
+    value: partial
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/values-and-types/property-structural-constructed/
+    quote: 'Constructed types cannot be stored as properties (with the exception of homogenous lists).'
+    confirmed_by_run: true
+    note: Lists of a single simple type. Maps cannot be stored.
+  temporal_spatial:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/values-and-types/property-structural-constructed/
+    quote: 'DATE, DURATION, FLOAT, INTEGER, LIST, LOCAL DATETIME, LOCAL TIME, POINT'
+    confirmed_by_run: true
+  # Querying
+  opencypher:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://opencypher.org/
+    quote: 'Cypher was developed by Neo4j'
+    confirmed_by_run: true
+    note: Neo4j is where Cypher comes from. Its manual speaks of Cypher, not openCypher.
+  gql:
+    value: partial
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/appendix/gql-conformance/
+    quote: 'Cypher supports the majority of mandatory GQL features.'
+    confirmed_by_run: true
+    note: Some mandatory features are still missing.
+  other_languages:
+    value: [GraphQL]
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/graphql/current/
+    quote: 'The Neo4j GraphQL Library is a highly flexible, low-code, open source JavaScript library'
+    note: Through the Neo4j GraphQL Library, a separate project library.
+  variable_length_paths:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/patterns/variable-length-paths/
+    quote: 'allowing you to search for paths whose lengths are unknown or within a specific range.'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/patterns/shortest-paths/
+    quote: 'keyword SHORTEST is used to find variations of the shortest paths between nodes.'
+    confirmed_by_run: true
+    note: SHORTEST counts hops. Weighted paths need the APOC or Graph Data Science libraries.
+  user_functions:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/java-reference/current/extending-neo4j/procedures-and-functions/
+    quote: 'User-defined functions are simpler forms of procedures that return a single value and are read-only.'
+    note: Written in Java.
+  graph_algorithms:
+    value: partial
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/graph-data-science/current/introduction/
+    quote: 'The Neo4j Graph Data Science library is available in two editions.'
+    confirmed_by_run: true
+    note: Only through the separately installed Graph Data Science library. Its free edition includes all algorithms, with some limits.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/indexes/search-indexes/vector-indexes/
+    quote: 'Lucene implements a Hierarchical Navigable Small World (HNSW) Graph to perform a k approximate nearest neighbors (k-ANN) query'
+    confirmed_by_run: true
+  full_text_index:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/indexes/search-indexes/full-text-indexes/
+    quote: 'Full-text indexes are powered by the Apache Lucene indexing and search library.'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/clauses/search/
+    quote: 'The SEARCH clause is a subclause used within MATCH and OPTIONAL MATCH clauses to constrain their patterns using a Neo4j search index.'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://github.com/neo4j/mcp#readme
+    quote: 'By implementing the Model Context Protocol (MCP), it acts as a bridge between any MCP-compatible client'
+  # Storage
+  on_disk:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/performance/memory-configuration/
+    quote: 'The page cache is used to cache the Neo4j data stored on disk.'
+    confirmed_by_run: true
+  in_memory:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation was searched for an in-memory mode and none is described.
+  object_storage:
+    value: partial
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/backup-restore/offline-backup/
+    quote: 'It is possible to dump databases into AWS S3 buckets, Google Cloud storage buckets, and Azure buckets'
+    note: For dumps, backups and imports only.
+  property_indexes:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/indexes/search-performance-indexes/create-indexes/
+    quote: 'Creating a range index can be done with the CREATE INDEX command.'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it. Point-in-time restore from backups is not a query feature.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/database-internals/
+    quote: 'Neo4j DBMS supports transactions with full ACID properties'
+    confirmed_by_run: true
+  isolation_level:
+    value: serializable
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/database-internals/concurrent-data-access/
+    quote: 'giving the effect of a serializable isolation level'
+    note: The default is read committed. Serializable behaviour needs write locks that the application takes itself.
+  concurrent_writers:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/database-internals/
+    quote: 'Write locks are acquired automatically at the node and relationship levels.'
+    confirmed_by_run: true
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: The configuration settings and transaction log pages were searched; no commit durability option was found.
+  # Running it
+  embedded:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/java-reference/current/java-embedded/
+    quote: 'How to use Neo4j embedded in Java applications.'
+    note: Java applications only.
+  server:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/configuration/connectors/
+    quote: 'Neo4j provides support for Bolt, HTTP, and HTTPS protocols using network connectors.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/docker/introduction/
+    quote: 'DockerHub hosts an official Neo4j image'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/installation/requirements/
+    quote: 'Ubuntu Server 22.04, 24.04, 26.04 LTS'
+  macos:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/installation/osx/
+    quote: 'You can install Neo4j on macOS either by downloading and extracting a TAR archive or by using the Homebrew package manager.'
+  windows:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/installation/windows/
+    quote: 'You can install Neo4j on Windows either by downloading and extracting a ZIP archive'
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://github.com/neo4j/neo4j/blob/2026.11.0/README.asciidoc
+    quote: 'Neo4j is available as a fully managed solution'
+    note: Neo4j Aura.
+  # Scaling
+  read_replicas:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/introduction/
+    quote: 'The Enterprise Edition extends the functionality of Community Edition to include key features for performance and scalability, such as a clustering architecture'
+    note: Clustering is Enterprise Edition.
+  automatic_failover:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/introduction/
+    quote: 'plus additional enterprise requirements such as backups, clustering, and failover capabilities.'
+    note: Enterprise Edition.
+  sharding:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/scalability/sharded-property-databases/overview/
+    quote: 'Property sharding is not included in the standard Neo4j Enterprise Edition and requires an Infinigraph subscription.'
+    note: Only properties are split across shards. The graph structure stays in one shard.
+  distributed_queries:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/scalability/composite-databases/concepts/
+    quote: 'Enterprise Edition Not available on Aura A composite database is a special type of database.'
+    note: Composite and sharded databases need Enterprise Edition.
+  # Operations
+  online_backup:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/backup-restore/online-backup/
+    quote: 'performing an online full or differential backup from a running Neo4j Enterprise server.'
+    confirmed_by_run: true
+    note: Community Edition can only dump an offline database.
+  bulk_import:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/import/
+    quote: 'neo4j-admin database import writes CSV data into Neo4j'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/apoc/current/export/
+    quote: 'Export to CSV Export to JSON Export to Cypher Script Export to GraphML'
+    confirmed_by_run: true
+    note: Through APOC Core procedures.
+  metrics:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/monitoring/metrics/expose/
+    quote: 'Expose metrics Enterprise Edition'
+    confirmed_by_run: true
+    note: Metrics endpoints are Enterprise Edition.
+  query_plans:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/execution-plans/
+    quote: 'Query plans can be shown by prepending a query with either EXPLAIN or PROFILE.'
+    confirmed_by_run: true
+  slow_query_log:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/monitoring/logging/
+    quote: 'Logs information about executed queries that run longer than a specified threshold.'
+    confirmed_by_run: true
+    note: query.log is Enterprise Edition.
+  # Security
+  authentication:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/authentication-authorization/
+    quote: 'Enable auth requirement to access Neo4j.'
+    confirmed_by_run: true
+  role_based_access:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/introduction/
+    quote: 'Additional security features include role-based access control and LDAP support'
+    confirmed_by_run: true
+    note: Enterprise Edition.
+  encryption_in_transit:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/security/ssl-framework/
+    quote: 'securing the following Neo4j communication channels using standard SSL/TLS technology'
+  encryption_at_rest:
+    value: no
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/security/checklist/
+    quote: 'Use volume encryption (e.g., Bitlocker).'
+    confirmed_by_run: true
+    note: The documentation recommends volume encryption instead.
+  audit_log:
+    value: paid
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/monitoring/logging/
+    quote: 'Neo4j provides security event logging that records all security events.'
+    confirmed_by_run: true
+    note: security.log is Enterprise Edition.
+  # Integration
+  bolt:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/configuration/connectors/
+    quote: 'Neo4j provides support for Bolt, HTTP, and HTTPS protocols using network connectors.'
+    confirmed_by_run: true
+  http_api:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/query-api/current/
+    quote: 'The Query API allows to execute Cypher statements against a Neo4j server through HTTP requests.'
+    confirmed_by_run: true
+  client_languages:
+    value: [C#, Go, Java, JavaScript, Python]
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/introduction/
+    quote: 'Language drivers for .NET, Go, Java, JavaScript, and Python'
+  command_line:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/cypher-shell/
+    quote: 'Cypher Shell is a command-line tool used to run queries and perform administrative tasks against a Neo4j database.'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/operations-manual/current/introduction/
+    quote: 'Neo4j Browser with syntax highlighting'
+    confirmed_by_run: true
+    note: Neo4j Browser.
+  change_stream:
+    value: partial
+    version: "2026.11.0"
+    checked: 2026-12-27
+    evidence: https://neo4j.com/docs/apoc/current/background-operations/triggers/
+    quote: 'Triggers allow the registration of Cypher queries that are called when data in Neo4j is changed'
+    confirmed_by_run: true
+    note: Community Edition has server-side triggers only, from APOC. Change Data Capture is Enterprise Edition.

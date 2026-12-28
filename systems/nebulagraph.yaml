@@ -1,0 +1,394 @@
+id: nebulagraph
+name: NebulaGraph
+repo: vesoft-inc/nebula
+
+run_modes:
+  value: [server]
+  checked: 2026-12-27
+  evidence: https://github.com/vesoft-inc/nebula#readme
+
+query_languages:
+  value: [nGQL, Cypher]
+  checked: 2026-12-27
+  evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/1.nGQL-overview/1.overview/
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/2.data-model/
+    quote: 'Both vertices and edges are containers for properties.'
+    confirmed_by_run: true
+  rdf:
+    value: no
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/1.nGQL-overview/1.overview/
+    quote: 'as a strong schema system, NebulaGraph does not support RDF.'
+    note: The documentation says RDF is not supported and not planned.
+  typed_schema:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/13.edge-statements/1.insert-edge/
+    quote: 'If the property values do not match the data type in the edge type, an error is returned.'
+    confirmed_by_run: true
+  constraints:
+    value: partial
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/1.nGQL-overview/1.overview/
+    quote: 'The only function that cannot be supported is the UNIQUE constraint.'
+    confirmed_by_run: true
+    note: Required (NOT NULL) properties only. No uniqueness constraint.
+  nested_values:
+    value: no
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/3.data-types/6.list/
+    quote: 'A composite data type (i.e. set, map, and list) CANNOT be stored as properties of vertices or edges.'
+    confirmed_by_run: true
+    note: Lists and maps cannot be stored.
+  temporal_spatial:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/3.data-types/10.geography/
+    quote: 'Geography is a data type composed of latitude and longitude that represents geospatial information.'
+    confirmed_by_run: true
+    note: Date and time types are also built in.
+  # Querying
+  opencypher:
+    value: partial
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/1.nGQL-overview/1.overview/
+    quote: 'nGQL is designed to be compatible with part of DQL (match, optional match, with, etc.).'
+    confirmed_by_run: true
+    note: Part of the read syntax only. Writes use nGQL.
+  gql:
+    value: paid
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://nebula-graph.io/pricing
+    quote: 'nGQL/openCypher ISO-GQL ISO-GQL'
+    confirmed_by_run: true
+    note: The pricing table lists ISO GQL for Enterprise and Cloud, and nGQL/openCypher for open source.
+  other_languages:
+    value: [nGQL]
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/1.nGQL-overview/1.overview/
+    quote: 'Native nGQL is the part of a graph query language designed and implemented by NebulaGraph.'
+  variable_length_paths:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/1.nGQL-overview/3.graph-patterns/
+    quote: 'Such edge patterns are called variable-length edges.'
+    confirmed_by_run: true
+  shortest_paths:
+    value: partial
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/7.general-query-statements/6.find-path/
+    quote: 'SHORTEST finds all shortest paths and returns all of them.'
+    confirmed_by_run: true
+    note: Queries count hops only. Weighted paths were not found in the query language.
+  user_functions:
+    value: partial
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/vesoft-inc/nebula/blob/v3.8.0/conf/nebula-graphd.conf.default
+    quote: '# enable udf, written in c++ only for now'
+    note: Compiled C++ files can be loaded, but the manual says user-defined functions are not supported.
+  graph_algorithms:
+    value: partial
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/graph-computing/nebula-algorithm/
+    quote: 'NebulaGraph Algorithm (Algorithm) is a Spark application based on GraphX.'
+    note: Through NebulaGraph Algorithm, a separate tool that runs on Spark.
+  # Search and AI
+  vector_index:
+    value: unknown
+    checked: 2026-12-27
+    note: The 3.8.0 documentation does not mention it. The vendor lists vector search among Enterprise product features, without a clear statement per edition.
+  full_text_index:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/15.full-text-index-statements/1.search-with-text-based-index/
+    quote: 'The higher the score, the higher the degree of match. The return value is sorted by default from highest to lowest score.'
+    note: Needs a separate Elasticsearch cluster.
+  graph_vector_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The 3.8.0 documentation does not mention vector search.
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: No server from the project was found. A community one exists under nebula-contrib.
+  # Storage
+  on_disk:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/1.what-is-nebula-graph/
+    quote: 'NebulaGraph is a product based on SSD. Compared with products based on HDD and large memory'
+    confirmed_by_run: true
+  in_memory:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  object_storage:
+    value: partial
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/backup-and-restore/nebula-br/1.what-is-br/
+    quote: 'Amazon S3 compatible interface, such as Alibaba Cloud OSS, MinIO'
+    note: For backups only, with the BR tool.
+  property_indexes:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/14.native-index-statements/
+    quote: 'you can also do range queries'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: no
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/1.nGQL-overview/1.overview/
+    quote: 'And nGQL does not support transactions.'
+    confirmed_by_run: true
+    note: No transactions.
+  isolation_level:
+    value: none
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/8.service-tuning/3.system-design/
+    quote: 'does not support transactions and isolation in the relational database and is closer to NoSQL.'
+  concurrent_writers:
+    value: unknown
+    checked: 2026-12-27
+    note: There are no transactions. The FAQ says concurrent requests to the same vertex or edge fail; no statement about write transactions was found.
+  durability_settings:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/5.configurations-and-logs/1.configurations/2.meta-config/
+    quote: 'Enables or disables RocksDB WAL synchronization.'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: no
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/3.nebula-graph-architecture/1.architecture-overview/
+    quote: 'NebulaGraph consists of three services'
+    note: Documented only as a set of server processes.
+  server:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/3.nebula-graph-architecture/1.architecture-overview/
+    quote: 'NebulaGraph consists of three services'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/4.deployment-and-installation/2.compile-and-install-nebula-graph/3.deploy-nebula-graph-with-docker-compose/
+    quote: 'image: vesoft/nebula-graphd'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/4.deployment-and-installation/1.resource-preparations/
+    quote: 'For now, we can only install NebulaGraph in the Linux system.'
+  macos:
+    value: partial
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/4.deployment-and-installation/1.resource-preparations/
+    quote: 'you can run containerized NebulaGraph databases on Docker Desktop for ARM macOS'
+    note: Only in a container.
+  windows:
+    value: partial
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/4.deployment-and-installation/1.resource-preparations/
+    quote: 'We do not recommend you deploy NebulaGraph on Docker Desktop for Windows due to its subpar performance.'
+    note: Only in a container or WSL, which the documentation advises against.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://nebula-graph.io/
+    quote: 'A scalable, fully-managed service optimized for cloud operations'
+    note: NebulaGraph Cloud. The 3.8.0 manual says Cloud does not support the 3.8.0 core.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/3.nebula-graph-architecture/4.storage-service/
+    quote: 'only the replicas of the leader can read and write'
+    note: Only the Raft leader of a partition serves reads and writes.
+  automatic_failover:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/3.nebula-graph-architecture/4.storage-service/
+    quote: 'High availability (Raft)'
+  sharding:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/3.nebula-graph-architecture/4.storage-service/
+    quote: 'NebulaGraph uses hash to shard the graph elements'
+  distributed_queries:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/3.nebula-graph-architecture/4.storage-service/
+    quote: 'These API requests will be translated into a set of KV operations targeting the corresponding Partition.'
+  # Operations
+  online_backup:
+    value: no
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/backup-and-restore/nebula-br/1.what-is-br/
+    quote: 'During the backup process, both DDL and DML statements in any specified graph spaces are blocked.'
+    note: The BR tool blocks writes while it backs up.
+  bulk_import:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/import-export/use-importer/
+    quote: 'Importer) is a standalone tool for importing data from CSV files into NebulaGraph.'
+    confirmed_by_run: true
+  export:
+    value: paid
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/import-export/write-tools/
+    quote: 'The export function is exclusively available in the Enterprise Edition.'
+    note: Exchange Enterprise Edition. The console can only save query results.
+  metrics:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/6.monitor-and-metrics/1.query-performance-metrics/
+    quote: 'NebulaGraph supports querying the monitoring metrics through HTTP ports.'
+    confirmed_by_run: true
+  query_plans:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/17.query-tuning-statements/1.explain-and-profile/
+    quote: 'EXPLAIN helps output the execution plan of an nGQL statement without executing the statement.'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: Slow queries are counted in metrics and SHOW QUERIES lists running ones; no log or list of slow queries was found.
+  # Security
+  authentication:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/7.data-security/1.authentication/1.authentication/
+    quote: 'If the authentication system is enabled, the session will be mapped to corresponding users.'
+    confirmed_by_run: true
+    note: Off by default.
+  role_based_access:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/7.data-security/1.authentication/3.role-list/
+    quote: 'A role is a collection of privileges. You can assign a role to a user for access control.'
+    confirmed_by_run: true
+    note: Built-in roles per graph space; no custom roles.
+  encryption_in_transit:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/7.data-security/4.ssl/
+    quote: 'NebulaGraph supports SSL encrypted transfers between the Client, Graph Service, Meta Service, and Storage Service'
+    confirmed_by_run: true
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The 3.8.0 documentation shows an audit log only for the Cloud web console, not for the database.
+  # Integration
+  bolt:
+    value: no
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/3.ngql-guide/1.nGQL-overview/1.overview/
+    quote: 'It is not planned to be compatible with the Bolt Protocol.'
+    confirmed_by_run: true
+    note: Uses its own protocol.
+  http_api:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://github.com/vesoft-inc/nebula-http-gateway#readme
+    quote: 'Gateway to provide a http interface for the Nebula Graph service.'
+    note: Through a separately installed gateway, last updated in 2024.
+  client_languages:
+    value: [C++, Go, Java, Python]
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/14.client/1.nebula-client/
+    quote: 'NebulaGraph CPP: the NebulaGraph client for C++'
+  command_line:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/nebula-console/
+    quote: 'NebulaGraph Console is a native CLI client for NebulaGraph.'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "3.8.0"
+    checked: 2026-12-27
+    evidence: https://docs.nebula-graph.io/3.8.0/nebula-studio/about-studio/st-ug-what-is-graph-studio/
+    quote: 'browser-based visualization tool to manage NebulaGraph.'
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

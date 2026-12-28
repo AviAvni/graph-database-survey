@@ -1,0 +1,402 @@
+id: issundb
+name: IssunDB
+repo: IssunDB/issun-db
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/IssunDB/issun-db#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/IssunDB/issun-db#readme
+
+license:
+  spdx: Apache-2.0 OR MIT
+  osi_approved: true
+  file: LICENSE-APACHE
+  reviewed_blob: 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64
+  checked: 2026-12-27
+
+# Only alpha versions exist so far.
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+(-alpha\.\d+)?)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'ACID transactions, property graph model, and Cypher query support'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: 'where the kind byte is `0x00` for an index, `0x01` for a unique constraint, and `0x02` for a required constraint'
+    note: The only kinds of schema entry are indexes, unique constraints and required constraints. No property types.
+  constraints:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: 'A label-and-property pair (or type-and-property pair) holds one declaration at a time: an index, a unique constraint, or a required constraint.'
+    confirmed_by_run: true
+    note: Unique and required constraints on nodes and relationships.
+  nested_values:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/crates/issundb-cypher/src/exec/write.rs
+    quote: 'the engine''s property /// model is arbitrary JSON'
+    confirmed_by_run: true
+    note: Cypher SET rejects a list that contains a map. The native APIs accept any JSON value.
+  temporal_spatial:
+    value: partial
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/cypher.md
+    quote: 'The temporal constructors `date`, `time`, `localtime`, `datetime`, `localdatetime`, and `duration` are supported'
+    confirmed_by_run: true
+    note: Date and time values only. No point or geometry type is documented.
+  # Querying
+  opencypher:
+    value: partial
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/cypher.md
+    quote: 'IssunDB implements a substantial subset of openCypher'
+    confirmed_by_run: true
+    note: The project calls it a subset. shortestPath, CALL subqueries and map projections are not supported.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention GQL.
+  other_languages:
+    value: []
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/cypher.md
+    quote: 'IssunDB implements a substantial subset of openCypher, executed through the `query` interfaces on every binding'
+    note: Cypher is the only query language.
+  variable_length_paths:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/cypher.md
+    quote: 'Variable-length relationships support every range form'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: '`CALL issundb.dijkstra(srcId, dstId)` yields `(index, nodeId, totalWeight)`'
+    confirmed_by_run: true
+    note: Through procedures. The Cypher shortestPath function is not supported.
+  user_functions:
+    value: partial
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/cypher.md
+    quote: 'custom procedures can be registered through `query_with_procedures`.'
+    note: Custom procedures can be registered only from Rust, per query call.
+  graph_algorithms:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: '`CALL issundb.connectedComponents()` (alias `issundb.wcc`) and `CALL issundb.stronglyConnectedComponents()`'
+    confirmed_by_run: true
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: 'is answered by a single HNSW index search.'
+    confirmed_by_run: true
+    note: Builds without the hnsw feature, including WebAssembly, scan exactly.
+  full_text_index:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: 'Queries indexed text fields and ranks matching nodes using BM25 scoring.'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/examples.md
+    quote: 'Vector similarity searches can be performed directly inside Cypher queries using the `vector_dist` function.'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/integrations.md
+    quote: 'The `issundb-mcp` crate implements a Model Context Protocol (MCP) server.'
+    confirmed_by_run: true
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/getting-started.md
+    quote: 'are memory-mapped when a database opens, so a process reads only the parts of the snapshot and columns its queries touch.'
+    confirmed_by_run: true
+    note: Data is in LMDB, which is memory mapped. The database size is capped by a map size set at open.
+  in_memory:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/crates/issundb-wasm/README.md
+    quote: 'selects the in-memory storage backend'
+    note: A build option (no default features), used for WebAssembly.
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  property_indexes:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: 'Every scalar node property is indexed automatically, one entry per property per label, which is what makes equality and range lookups work without DDL.'
+    confirmed_by_run: true
+    note: Node properties are indexed automatically. Relationship indexes are created by the user.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/cypher.md
+    quote: 'when all of them read or write data, they run as one transaction'
+    confirmed_by_run: true
+    note: Semicolon separated statements in one call, or a Rust closure. No BEGIN or COMMIT.
+  isolation_level:
+    value: snapshot
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: 'LMDB gives a read transaction a consistent snapshot'
+    note: For Rust view and update closures. A Cypher read outside them can see several commit points.
+  concurrent_writers:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: 'Writes are serialized through an internal write lock and one LMDB write transaction at a time'
+    note: Single writer.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Running it
+  embedded:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'IssunDB is an embedded graph database written in Rust.'
+    confirmed_by_run: true
+  server:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/integrations.md
+    quote: 'The `issundb-rest` crate provides an HTTP REST server built on Axum.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'ghcr.io/issundb/issundb:latest'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'Support for Linux, macOS, Windows, and WebAssembly'
+  macos:
+    value: partial
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'Support for Linux, macOS, Windows, and WebAssembly'
+    note: Only by building from source. This version has no Python wheels or binaries for macOS.
+  windows:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'Support for Linux, macOS, Windows, and WebAssembly'
+  webassembly:
+    value: partial
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/index.md
+    quote: 'The whole engine compiled to WebAssembly, running in a browser.'
+    note: Only as the project's browser playground. There is no package to install.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'It can be embedded in Rust applications without a separate server'
+    note: An embedded database.
+  automatic_failover:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'It can be embedded in Rust applications without a separate server'
+    note: An embedded database.
+  sharding:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'It can be embedded in Rust applications without a separate server'
+    note: An embedded database.
+  distributed_queries:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'It can be embedded in Rust applications without a separate server'
+    note: An embedded database.
+  # Operations
+  online_backup:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: 'Writes a hot backup snapshot of the database environment to the destination file while the graph stays open.'
+    confirmed_by_run: true
+  bulk_import:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/getting-started.md
+    quote: 'Bulk-import nodes from a CSV or Parquet file whose columns become properties.'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/cypher.md
+    quote: '`EXPORT DATABASE ''<path>'' [WITH ...]` writes the database contents out'
+    confirmed_by_run: true
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: A stats command reports counts and sizes. Metrics for monitoring tools are not mentioned.
+  query_plans:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/getting-started.md
+    quote: 'Explain the physical plan of a Cypher query.'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/integrations.md
+    quote: 'The server binds without TLS or authentication by design'
+    confirmed_by_run: true
+    note: The REST and MCP servers have no authentication.
+  role_based_access:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/integrations.md
+    quote: 'run it behind a reverse proxy that terminates TLS and enforces access control.'
+    confirmed_by_run: true
+    note: The server has no authentication and leaves access control to a proxy.
+  encryption_in_transit:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/integrations.md
+    quote: 'The server binds without TLS or authentication by design'
+    confirmed_by_run: true
+    note: TLS needs a reverse proxy.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: no
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'APIs for Rust, Python, CLI, HTTP (REST), and MCP'
+    note: The listed interfaces do not include Bolt.
+  http_api:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/integrations.md
+    quote: 'It serves versioned endpoints for node/edge CRUD operations, text, and vector searches, and query execution.'
+    confirmed_by_run: true
+  client_languages:
+    value: [Python, Rust]
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db#readme
+    quote: 'APIs for Rust, Python, CLI, HTTP (REST), and MCP'
+  command_line:
+    value: yes
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/getting-started.md
+    quote: 'After building the binaries, run the interactive REPL to manage and query the database directly'
+    confirmed_by_run: true
+  visual_interface:
+    value: partial
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-27
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/web/README.md
+    quote: 'A single-page app that runs the whole IssunDB engine in a browser tab'
+    note: A browser playground with its own in-memory database. It cannot open a saved database or connect to a server.
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

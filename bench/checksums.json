@@ -1,0 +1,17 @@
+{
+  "small": {
+    "people.csv": "f62017fca4e12438cf8521bbd425113f5cba520bbdde61cdde20ce6a119c3538",
+    "knows.csv": "8300df73f4dbeced036507d083e31a8da7dbca4854f63a98191c13b0930455f9",
+    "cases.json": "5d9d1c885ad9fcdabefa8cf30e363e240a5735fd8f3c1ff9b53c83be6e261050"
+  },
+  "medium": {
+    "people.csv": "5fb777ff24de0d9412573546bd3b822c4a336ca251ec87f1c61f0c2d16940aae",
+    "knows.csv": "09b484e8c6cb4bdaee16f8b497cdcbf12a7eeb8d7367f927eaa12740415d9704",
+    "cases.json": "943d67bf2bcff4fa1ad4f04f1353e790e5fab50d7565693a800520b0e61b8805"
+  },
+  "large": {
+    "people.csv": "48fdf9dd8de1064ce15a4ba3b322f0a57d745d8341c3da337e730f527e1fdfc8",
+    "knows.csv": "5059b4fa83d91e5e19f94edc267ee76e2910156c575f4091aca36fed7bb583d4",
+    "cases.json": "78d2e90edcfb07813b997051baaa64b21aab95adee81522722c3d77f9d5a901b"
+  }
+}

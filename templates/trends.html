@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% import "trend.html" as t %}
+{% block title %}Trends{% endblock %}
+{% block main %}
+<h1>Trends</h1>
+<p class="lead">{{ compared.more }} of the {{ compared.total }} projects with at least two years of their own history made more commits in the last 12 months than in the 12 months before.</p>
+<p class="note">Commits per month for the last three full years, {{ years[2].start | month }} to {{ years[0].end | month }}. Each chart has its own scale, so compare shapes, not heights. The line above it gives the project’s busiest month. More commits can also mean smaller commits, or more of them written by tools.</p>
+{{ t.legend() }}
+<div class="trends">
+{% for row in rows | sort(attribute="name", case_sensitive=false) %}
+<section>
+  <h2><a href="systems/{{ row.id }}.html">{{ row.name }}</a></h2>
+  {{ t.chart(row, trends[row.id]) }}
+</section>
+{% endfor %}
+</div>
+<h2>Year by year</h2>
+<p class="note">Only a project’s own work is counted here, without the gray months. A year that began before the project did is marked with an asterisk, because it is not a full year.</p>
+<div class="scroll">
+<table class="years">
+  <thead><tr>
+    {{ m.head("System", first="ascending") }}
+    {% for year in years %}
+    {{ m.head("Commits, year to " ~ (year.end | month), "num", sorted=loop.first) }}
+    {% endfor %}
+    {% for year in years %}
+    {{ m.head("Releases, year to " ~ (year.end | month), "num") }}
+    {% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for row in rows | sort(attribute="id") | sort(attribute="last_year", reverse=true) %}
+  <tr>
+    {{ m.name(row) }}
+    {% for kind in ("commits", "releases") %}
+    {% for year in trends[row.id].years %}
+    {% set cell = year[kind] %}
+    <td class="num" data-sort="{{ -1 if cell.count is none else cell.count }}">{{ cell.count | number }}{% if cell.partial %}<span class="partial">*</span>{% endif %}</td>
+    {% endfor %}
+    {% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Commits are on the default branch, by the date they were added to it. A release is a version tag, dated by its commit; pre-releases are left out where the project has full releases. A dash means the project did not exist yet, or does not tag its versions. Star history is not shown yet: it will come from our own weekly counts, which began on {{ stars_since | date }}.</p>
+{% endblock %}

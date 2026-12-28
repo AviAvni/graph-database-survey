@@ -1,0 +1,370 @@
+id: latticedb
+name: LatticeDB
+repo: jeffhajewski/latticedb
+
+run_modes:
+  value: [embedded]
+  checked: 2026-12-27
+  evidence: https://github.com/jeffhajewski/latticedb#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/jeffhajewski/latticedb#readme
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 5e347bfbdb893422e87bebb58d332bea51b16533
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'Nodes and edges with labels and arbitrary properties'
+  rdf:
+    value: partial
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/rdf.md
+    quote: 'This is interchange, not a triple store.'
+    note: Imports and exports Turtle and N-Triples. No SPARQL.
+  typed_schema:
+    value: no
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/getting-started/cli.md
+    quote: 'LatticeDB does not make you declare a schema up front'
+    note: Schema free. Schema statements are not implemented.
+  constraints:
+    value: no
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/cypher/overview.md
+    quote: 'schema and administration statements: `CREATE INDEX`, `CREATE CONSTRAINT`,'
+    note: Listed under parts of Cypher that are not implemented. No constraint call was found in the C API.
+  nested_values:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/getting-started/concepts.md
+    quote: 'Lists and maps nest to any depth.'
+  temporal_spatial:
+    value: no
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/cypher/overview.md
+    quote: 'temporal and spatial values and the functions on them (`date()`, `point()`)'
+    note: Listed under parts of Cypher that are not implemented.
+  # Querying
+  opencypher:
+    value: partial
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'LatticeDB implements most of the Cypher people write day to day'
+    note: The project says it does not implement all of Cypher.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The Cypher reference only says that some GQL clauses are not implemented.
+  other_languages:
+    value: []
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/cypher/overview.md
+    quote: 'LatticeDB uses the Cypher query language for graph operations.'
+    note: Cypher is the only query language.
+  variable_length_paths:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'Multi-hop traversal, variable-length paths (`*1..3`)'
+  shortest_paths:
+    value: partial
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/cypher/overview.md
+    quote: 'Unweighted BFS shortest path'
+    note: Unweighted only.
+  user_functions:
+    value: no
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/getting-started/when-to-use.md
+    quote: 'user-defined procedures and functions; the only procedures are the catalog'
+    note: Only built-in procedures.
+  graph_algorithms:
+    value: partial
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/cypher/overview.md
+    quote: 'Forward-Push Local Personalized PageRank from a seed node'
+    note: Only personalized PageRank.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'Two-tier HNSW vector engine'
+  full_text_index:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'BM25-ranked inverted index'
+  graph_vector_queries:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'Graph traversal, HNSW vector similarity, and BM25 full-text — in the same query language.'
+  mcp_server:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'zero-dependency `lattice mcp` server'
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/performance-tuning.md
+    quote: 'holds is bounded by the page cache, plus a few MB'
+  in_memory:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'In-memory databases with `:memory:`, touching no files at all'
+  object_storage:
+    value: partial
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/configuration/storage-modes.md
+    quote: 'This is what makes it practical to keep a database per case, per tenant, or per document in object storage.'
+    note: A whole database can be read from or written to object storage as bytes, then used in memory.
+  property_indexes:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'Durable property indexes on node and relationship properties, kept in order'
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: Backups can be restored to a point in time, but queries reading earlier versions are not documented.
+  branching:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/branching-and-graphrag.md
+    quote: '`db.fork()` creates an isolated writable in-memory branch'
+    note: Branches live in memory and can be merged back.
+  # Transactions
+  acid:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/transactions.md
+    quote: 'LatticeDB provides ACID transactions with snapshot isolation.'
+  isolation_level:
+    value: snapshot
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/transactions.md
+    quote: 'LatticeDB provides ACID transactions with snapshot isolation.'
+  concurrent_writers:
+    value: no
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/transactions.md
+    quote: 'Only one write transaction can be open at a time'
+    note: A second writer fails immediately.
+  durability_settings:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/configuration/durability.md
+    quote: '`sync_mode` decides whether a commit waits for it.'
+  # Running it
+  embedded:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/getting-started/when-to-use.md
+    quote: 'LatticeDB is embedded, and one process opens the file and owns it.'
+  server:
+    value: partial
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/getting-started/cli.md
+    quote: 'launches an embedded HTTP + Server-Sent Events (SSE) visual inspector'
+    note: The database is a library. The separate lattice studio command serves it over HTTP.
+  container_image:
+    value: unknown
+    checked: 2026-12-27
+    note: Only Dockerfiles for tests were found.
+  linux:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'Published wheels bundle `liblattice` for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (x64, ARM64)'
+  macos:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'Published wheels bundle `liblattice` for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (x64, ARM64)'
+  windows:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'Published wheels bundle `liblattice` for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (x64, ARM64)'
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: No WebAssembly build is documented.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'If you need sharding, multi-node replicas serving reads, or distributed queries'
+    note: The project points to other databases for replicas. Its replicate command makes backups.
+  automatic_failover:
+    value: no
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'that is backup rather than clustering'
+    note: No clustering.
+  sharding:
+    value: no
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'If you need sharding, multi-node replicas serving reads, or distributed queries'
+    note: One file on one machine.
+  distributed_queries:
+    value: no
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'If you need sharding, multi-node replicas serving reads, or distributed queries'
+    note: One file on one machine.
+  # Operations
+  online_backup:
+    value: partial
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/backup-and-replication.md
+    quote: 'concurrent read-only transactions and multi-threaded read queries continue running at full speed during the file copy, while new writers wait cleanly'
+    note: Taken without closing the database, but new write transactions wait until the copy is done.
+  bulk_import:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: 'Import and export JSON, JSONL, CSV and RDF (Turtle, N-Triples)'
+  export:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/data-export.md
+    quote: 'Use the CLI to export graph data from a `.lattice` database file'
+  metrics:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/observability.md
+    quote: 'Prometheus / OpenMetrics HTTP Scrape'
+  query_plans:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/README.md
+    quote: '`EXPLAIN` and `PROFILE` modes for physical operator plan inspection'
+  slow_query_log:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/observability.md
+    quote: 'Configurable threshold'
+    note: Kept in memory, the last 32 queries over the threshold.
+  # Security
+  authentication:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  role_based_access:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  encryption_in_transit:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention the Bolt protocol.
+  http_api:
+    value: partial
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/src/cli/studio.zig
+    quote: 'if (std.mem.eql(u8, path, "/api/query")) {'
+    note: Only the web API behind Lattice Studio, the visual tool. The documentation does not describe it.
+  client_languages:
+    value: [C, Go, Java, JavaScript, Python, Swift]
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/index.md
+    quote: 'Python, TypeScript, Go, Java, and Swift bindings wrap it'
+  command_line:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/getting-started/cli.md
+    quote: 'Open an interactive Cypher shell'
+  visual_interface:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/getting-started/cli.md
+    quote: 'launches an embedded HTTP + Server-Sent Events (SSE) visual inspector'
+  change_stream:
+    value: yes
+    version: "0.22.1"
+    checked: 2026-12-27
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/changefeed.md
+    quote: 'Every write transaction that changes the graph leaves a record of what it changed'

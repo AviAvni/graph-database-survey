@@ -1,0 +1,404 @@
+id: ladybugdb
+name: LadybugDB
+repo: LadybugDB/ladybug
+
+run_modes:
+  value: [embedded]
+  checked: 2026-12-27
+  evidence: https://github.com/LadybugDB/ladybug#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/LadybugDB/ladybug#readme
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 9bb12b2468f7629dd9a6ce15d4d972ad014ff40d
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+(\.\d+)?)$'
+
+history:
+  note: A fork of Kuzu. Gray months are Kuzu’s commits and releases.
+
+code:
+  note: A fork of Kuzu, so much of this code was written for Kuzu.
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/cypher/data-definition/create-table.md
+    quote: 'Nodes and relationships, and their properties, are'
+    confirmed_by_run: true
+  rdf:
+    value: partial
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-rdflib#readme
+    quote: 'A proof-of-concept integration of LadybugDB and RDFlib.'
+    note: Only a proof of concept by the project, a separate store adapter for RDFlib, which runs the SPARQL.
+  typed_schema:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'Ladybug requires a schema to be defined before any data can be inserted into the database'
+    confirmed_by_run: true
+    note: Graphs created with ANY are schema free.
+  constraints:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug/blob/v0.24.1/docs/unique_constraints.md
+    quote: 'A UNIQUE constraint enforces that its key parts are jointly distinct across all rows'
+    confirmed_by_run: true
+    note: Also a non-null unique primary key and relationship multiplicity.
+  nested_values:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'For `LIST` type, all elements should be of the same type. For `MAP` type, all keys should be of the same type'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: partial
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'spatial functions are not supported.'
+    confirmed_by_run: true
+    note: Has date, timestamp and interval types. No point or geometry types are documented.
+  # Querying
+  opencypher:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/get-started/cypher-intro.mdx
+    quote: 'Ladybug''s implementation of Cypher is based on the [openCypher standard](https://opencypher.org/).'
+    confirmed_by_run: true
+  gql:
+    value: partial
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/extensions/blob/4554f382ff4edd2465129190d074fd96599f26bc/gql/README.md
+    quote: 'This is a **translation layer**, not a native GQL execution engine'
+    confirmed_by_run: true
+    note: An official extension translates GQL to Cypher. Some GQL constructs are rejected.
+  other_languages:
+    value: []
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug#readme
+    quote: 'Flexible Property Graph Data Model and Cypher query language'
+    note: Only Cypher, apart from GQL.
+  variable_length_paths:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'a variable length relationship needs to have a upper bound to guarantee the query will terminate'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/extensions/algo/path.mdx
+    quote: 'Ladybug supports shortest path and weighted shortest path through'
+    confirmed_by_run: true
+  user_functions:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/client-apis/cpp.mdx
+    quote: 'This API allows user to register ordinary scalar functions which are defined in c++'
+    confirmed_by_run: true
+  graph_algorithms:
+    value: partial
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/extensions/algo/index.mdx
+    quote: 'The `algo` extension allows you to run common graph algorithms such as PageRank, Connected Components, and Louvain'
+    confirmed_by_run: true
+    note: Only in the official algo extension, which is installed separately on desktop and server platforms.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/extensions/vector.mdx
+    quote: 'The `vector` extension provides a *native disk-based* [HNSW](https://en.wikipedia.org/wiki/Hierarchical_navigable_small_world) vector index'
+    confirmed_by_run: true
+    note: HNSW index, in the official vector extension.
+  full_text_index:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/extensions/index.mdx
+    quote: 'Perform full-text search using BM25'
+    confirmed_by_run: true
+    note: In the official fts extension.
+  graph_vector_queries:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/extensions/vector.mdx
+    quote: 'To run filtered search with arbitrary cypher queries, you can create a projected graph using `project_graph_cypher`.'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/mcp-server-ladybug#readme
+    quote: 'An MCP server implementation that interacts with LadybugDB graph databases'
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug#readme
+    quote: 'Columnar disk-based storage'
+    confirmed_by_run: true
+  in_memory:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Ladybug supports both **on-disk** and **in-memory** modes of operation.'
+    confirmed_by_run: true
+  object_storage:
+    value: partial
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug/blob/v0.24.1/docs/icebug-disk.md
+    quote: 'Object-store URIs (e.g. `s3://bucket/path`, `https://host/path`) are also supported as `storage` values.'
+    note: 'Read only: icebug-disk Parquet tables and attached databases can be queried from S3, but cannot be written.'
+  property_indexes:
+    value: partial
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/cypher/indexes.md
+    quote: 'Ladybug also supports ART indexes for faster range queries on primary keys.'
+    confirmed_by_run: true
+    note: Users can create indexes only on the primary key. UNIQUE constraints add their own internal indexes.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes separate subgraphs, but no branching of a graph.
+  # Transactions
+  acid:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/cypher/transaction.md
+    quote: 'Ladybug implements a transaction management subsystem that is atomic, durable and supports serializability.'
+    confirmed_by_run: true
+  isolation_level:
+    value: serializable
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/cypher/transaction.md
+    quote: 'Ladybug implements a transaction management subsystem that is atomic, durable and supports serializability.'
+    note: As documented. The code now allows concurrent writers and mentions MVCC snapshot isolation.
+  concurrent_writers:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug/blob/v0.24.1/src/include/main/database.h
+    quote: 'If true, multiple concurrent write transactions are allowed. * Default to true.'
+    confirmed_by_run: true
+    note: On by default in the code. The documentation site still says one write transaction at a time.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: Looked at the configuration page and SystemConfig. No choice about how commits are flushed is documented.
+  # Running it
+  embedded:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Ladybug is an embedded database, i.e., it is a library you embed inside an application process'
+    confirmed_by_run: true
+  server:
+    value: partial
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/api-server#readme
+    quote: 'REST-style API server for the Ladybug graph database powered by Express.js.'
+    note: The database is a library. The project's separate API server wraps it.
+  container_image:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/api-server#readme
+    quote: '--rm ghcr.io/ladybugdb/api-server:latest'
+    note: Images are published for the API server and Explorer tools.
+  linux:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/system-requirements.md
+    quote: '**Linux**, with separate x86-64 and aarch64 binaries.'
+  macos:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/system-requirements.md
+    quote: '**macOS >= 13.3**, as separate x86-64 (Intel) and arm64 (Apple Silicon) binaries.'
+  windows:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/system-requirements.md
+    quote: '**Windows**, with separate x86-64 and aarch64 binaries'
+  webassembly:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug#readme
+    quote: 'Wasm (WebAssembly) bindings for fast, secure execution in the browser'
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service. It describes a Snowflake Native App, which is not one.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Ladybug is an embedded database, i.e., it is a library you embed inside an application process'
+    note: No replication between machines is documented. The project describes an embedded library in one application process.
+  automatic_failover:
+    value: no
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Ladybug is an embedded database, i.e., it is a library you embed inside an application process'
+    note: No failover. The project describes an embedded library in one application process.
+  sharding:
+    value: no
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Ladybug is an embedded database, i.e., it is a library you embed inside an application process'
+    note: The engine has hooks for an outside wrapper to hold partitions remotely, but no sharding itself. The project describes an embedded library in one application process.
+  distributed_queries:
+    value: no
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Ladybug is an embedded database, i.e., it is a library you embed inside an application process'
+    note: Queries run in one process. The project describes an embedded library in one application process.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention backups.
+  bulk_import:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/import/index.mdx
+    quote: 'This is the fastest way to bulk insert data into Ladybug.'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/migrate/index.md
+    quote: 'command exports all the contents of a Ladybug database to the specified directory.'
+    confirmed_by_run: true
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  query_plans:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/developer-guide/performance-debugging.md
+    quote: 'only shows the plan Ladybug''s query compiler/optimizer produced'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: no
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug/blob/v0.24.1/security/threat_model.md
+    quote: 'Document that authentication, authorization, auditing, and tenant isolation belong to the embedding application or platform'
+    note: The project leaves this to the application that embeds the library.
+  role_based_access:
+    value: no
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug/blob/v0.24.1/security/threat_model.md
+    quote: 'Document that authentication, authorization, auditing, and tenant isolation belong to the embedding application or platform'
+    note: The project leaves this to the application that embeds the library.
+  encryption_in_transit:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: no
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug/blob/v0.24.1/security/threat_model.md
+    quote: 'Document that authentication, authorization, auditing, and tenant isolation belong to the embedding application or platform'
+    note: The project leaves this to the application that embeds the library.
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention the Bolt protocol.
+  http_api:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/api-server#readme
+    quote: 'REST-style API server for the Ladybug graph database powered by Express.js.'
+    note: Through the separate API server tool.
+  client_languages:
+    value: [C, C#, C++, Go, Java, JavaScript, Python, Rust, Swift]
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/client-apis/index.mdx
+    quote: 'The following client libraries are officially supported.'
+    note: C# is listed in the README and its binding calls itself official.
+  command_line:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/client-apis/cli.mdx
+    quote: 'Ladybug provides a CLI shell through which you can issue Cypher queries'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "0.24.1"
+    checked: 2026-12-27
+    evidence: https://github.com/LadybugDB/explorer#readme
+    quote: 'Browser-based user interface for the [Ladybug](https://github.com/LadybugDB/ladybug) graph database.'
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

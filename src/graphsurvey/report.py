@@ -1,0 +1,383 @@
+"""Builds the report website from the data files. Same data in, same files out."""
+
+import csv
+import io
+import json
+import math
+import re
+import shutil
+from datetime import date, timedelta
+from pathlib import Path
+
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+from .collect import SOURCES, WINDOW_DAYS, load_facts, load_history
+from .loader import load_yaml
+from .models import Checklist, System
+from .trends import compare_years, month_name, trend_view, year_spans
+
+MIN_GROWTH_DAYS = 28
+MODE_NAMES = {"embedded": "Embedded", "server": "Server", "extension": "Extension"}
+
+
+def _status(github: dict, as_of: date) -> str:
+    if github["archived"]:
+        return "Archived"
+    idle = (as_of - date.fromisoformat(github["last_commit"])).days
+    return "Active" if idle <= 90 else "Quiet" if idle <= 365 else "Dormant"
+
+
+def _license_name(spdx: str) -> str:
+    """Spells out LicenseRef names: SPDX uses them for licences it does not list."""
+    return re.sub(r"LicenseRef-(\S+)", lambda match: match[1].replace("-", " "), spdx)
+
+
+def growth_start(dates: list[str], as_of: date) -> str | None:
+    """The date to measure star growth from: 90 days back, or the oldest after 4 weeks."""
+    past = sorted(d for d in dates if (as_of - date.fromisoformat(d)).days >= MIN_GROWTH_DAYS)
+    full = [d for d in past if (as_of - date.fromisoformat(d)).days >= WINDOW_DAYS]
+    return full[-1] if full else past[0] if past else None
+
+
+def _row(system: System, facts: dict, as_of: date, stars_before: int | None) -> dict:
+    github, code = facts["github"], facts["code"]
+    issues = github["issues_open"] + github["issues_closed"]
+    modes = [MODE_NAMES[mode] for mode in system.run_modes.value]
+    lines = code["lines"]
+    return {
+        "id": system.id,
+        "name": system.name,
+        "repo": system.repo,
+        "affiliation": system.affiliation,
+        "modes": f"{system.extends} extension" if system.extends else ", ".join(modes).capitalize(),
+        "mode_keys": system.run_modes.value,
+        "languages": system.query_languages.value,
+        "license": _license_name(system.license.spdx),
+        "open_source": system.license.osi_approved,
+        "status": _status(github, as_of),
+        "stars": github["stars"],
+        "stars_gained": None if stars_before is None else github["stars"] - stars_before,
+        "forks": github["forks"],
+        "contributors": github["contributors"],
+        "created": github["created"],
+        "last_commit": github["last_commit"],
+        "commits_90_days": github["commits_90_days"],
+        "commits_year": github["commits_year"],
+        "issues": issues,
+        "issues_closed_share": github["issues_closed"] / issues if issues else None,
+        "version": facts["version"]["version"],
+        "released": facts["version"]["released"],
+        "commit": code["commit"],
+        "product_lines": lines["product"],
+        "support_lines": lines["support"],
+        "vendored_lines": lines["vendored"],
+        "generated_lines": lines["generated"],
+        "code_languages": sorted(code["languages"].items(), key=lambda item: (-item[1], item[0])),
+        "old": {
+            source: facts[source]["as_of"]
+            for source in SOURCES
+            if facts[source]["as_of"] != str(as_of)
+        },
+    }
+
+
+CSV_COLUMNS = (
+    "id", "name", "repo", "modes", "languages", "license", "open_source", "status", "stars",
+    "stars_gained", "forks", "contributors", "created", "last_commit", "commits_90_days",
+    "commits_year", "issues", "issues_closed_share", "version", "released", "product_lines",
+    "support_lines", "vendored_lines", "generated_lines",
+)  # fmt: skip
+
+
+def _csv(rows: list[dict]) -> str:
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(CSV_COLUMNS)
+    for row in rows:
+        values = (row[column] for column in CSV_COLUMNS)
+        writer.writerow(
+            "; ".join(v) if isinstance(v, list) else round(v, 4) if isinstance(v, float) else v
+            for v in values
+        )
+    return out.getvalue()
+
+
+def _long_date(value: str | date | None) -> str:
+    if not value:
+        return "–"
+    day = date.fromisoformat(value) if isinstance(value, str) else value
+    return f"{day.day} {day:%b %Y}"
+
+
+def _number(value: int | None) -> str:
+    return "–" if value is None else f"{value:,}"
+
+
+def _compact(value: int) -> str:
+    return f"{value / 1000:,.0f}K" if value >= 1000 else str(value)
+
+
+class Timeline:
+    """Places dates on the shared axis of the lifeline column, in percent."""
+
+    def __init__(self, rows: list[dict], as_of: date):
+        first = min(date.fromisoformat(row["created"]) for row in rows)
+        self.start, self.end = date(first.year, 1, 1), as_of
+        self.years = [y for y in range(first.year, as_of.year + 1) if (as_of.year - y) % 4 == 0]
+
+    def at(self, value: str | date) -> float:
+        day = date.fromisoformat(value) if isinstance(value, str) else value
+        share = (day - self.start).days / (self.end - self.start).days
+        return round(min(max(share, 0), 1) * 100, 2)
+
+    def year(self, year: int) -> float:
+        return self.at(date(year, 1, 1))
+
+
+def count_probed(systems: list[System]) -> dict:
+    """How many systems and answers were confirmed by running, and which systems were not run."""
+    counts = {s.name: sum(e.confirmed_by_run for e in s.features.values()) for s in systems}
+    return {
+        "systems": sum(count > 0 for count in counts.values()),
+        "answers": sum(counts.values()),
+        "missing": sorted((name for name, count in counts.items() if not count), key=str.lower),
+    }
+
+
+OUTCOMES = {
+    "ok": "Right",
+    "unsupported": "Not supported",
+    "wrong": "Wrong",
+    "error": "Failed",
+    "crash": "Crashed",
+    "timeout": "Too slow",
+}
+
+
+def benchmark(root: Path, system: str) -> dict | None:
+    """What was measured, with one cell per workload. A problem that appears only when commits are
+    synced counts too, because the same question was asked."""
+    path = root / "data" / "bench" / f"{system}.json"
+    if not path.exists():
+        return None
+    found = json.loads(path.read_text())
+    cells = {}
+    for mode, outcomes in found["outcomes"].items():
+        for workload, outcome in outcomes.items():
+            if workload not in cells or cells[workload]["status"] == "ok":
+                only = mode == "synced" and outcome["status"] != "ok"
+                cells[workload] = {**outcome, "label": OUTCOMES[outcome["status"]], "synced": only}
+    statuses = {cell["status"] for cell in cells.values()}
+    return found | {"cells": cells, "right": statuses == {"ok"}, "wrong": "wrong" in statuses}
+
+
+# What the timings page compares: the workload, whether every commit had to reach the disk, and the
+# unit. Systems whose commits are safe are never in one table with systems whose commits are not.
+VIEWS = [
+    ("load", None, "Seconds"),
+    ("lookup", None, "Milliseconds"),
+    ("steps_1", None, "Milliseconds"),
+    ("steps_2", None, "Milliseconds"),
+    ("steps_3", None, "Milliseconds"),
+    ("aggregate", None, "Milliseconds"),
+    ("shortest_path", None, "Milliseconds"),
+    ("write_single", True, "Milliseconds"),
+    ("write_single", False, "Milliseconds"),
+    ("write_batch", True, "Milliseconds"),
+    ("write_batch", False, "Milliseconds"),
+    ("mixed", True, "Requests per second"),
+    ("mixed", False, "Requests per second"),
+]
+EVEN = 1.1  # the slowest pass may take this much longer than the fastest
+
+
+def load_times(root: Path, measured: dict) -> dict:
+    """The times of every system that is still described as it was when it was timed."""
+    found = {}
+    for id, about in measured.items():
+        path = root / "data" / "times" / f"{id}.json"
+        times = json.loads(path.read_text()) if path.exists() else None
+        if times and times["version"] == about["version"]:
+            found[id] = times
+    return found
+
+
+def timing_views(rows: list[dict], measured: dict, times: dict, workloads: list[dict]) -> list:
+    """One entry per table pair on the timings page, with positions on a logarithmic axis."""
+    by_workload = {workload["id"]: workload for workload in workloads}
+    views = []
+    for id, synced, unit in VIEWS:
+        found = []
+        for row in sorted(rows, key=lambda row: row["name"].lower()):
+            if row["id"] not in times:
+                continue
+            sync = measured[row["id"]]["sync"]
+            mode = "synced" if synced and sync == "option" else "default"
+            fits = synced is None or synced == (mode == "synced" or sync == "default")
+            time = times[row["id"]]["times"].get(mode, {}).get(id) if fits else None
+            if time:
+                value = next(iter(time.values()))
+                spread = time["to"] / time["from"]
+                found.append({"row": row, "value": value, "spread": spread} | time)
+        if not found:
+            continue
+        low = math.floor(math.log10(min(item["from"] for item in found)))
+        high = max(low + 1, math.ceil(math.log10(max(item["to"] for item in found))))
+
+        def at(value: float, low: int = low, high: int = high) -> float:
+            return round(3 + 92 * (math.log10(value) - low) / (high - low), 2)
+
+        for item in found:
+            item["at"], item["start"], item["end"] = map(
+                at, (item["value"], item["from"], item["to"])
+            )
+        name = by_workload[id]["name"]
+        views.append(
+            {
+                "id": id if synced is None else f"{id}_{'synced' if synced else 'not_synced'}",
+                "workload": id,
+                "name": name
+                if synced is None
+                else f"{name}, {'synced to disk' if synced else 'not synced'}",
+                "question": by_workload[id]["question"],
+                "unit": unit,
+                "axis": [
+                    (f"{10**n:,g}" if high - low < 5 or (n - low) % 2 == 0 else "", at(10**n))
+                    for n in range(low, high + 1)
+                ],
+                "groups": [
+                    (label, [x for x in found if measured[x["row"]["id"]]["kind"] == kind])
+                    for label, kind in (("Servers", "server"), ("Embedded", "embedded"))
+                ],
+            }
+        )
+    return views
+
+
+def _measure(value: float) -> str:
+    """Three digits that matter: 1,230 and 12.3 and 0.0123."""
+    if value >= 100:
+        return f"{value:,.0f}"
+    if value < 0.1:
+        return f"{value:.3g}"
+    return f"{value:.1f}" if value >= 10 else f"{value:.2f}"
+
+
+def build(root: Path, checklist: Checklist, systems: list[System], out: Path) -> list[str]:
+    """Writes the site and returns the systems left out because facts are missing."""
+    collection = json.loads((root / "data" / "collection.json").read_text())
+    as_of = date.fromisoformat(collection["as_of"])
+    facts = {system.id: load_facts(root, system.id) for system in systems}
+    complete = [s for s in systems if all(source in facts[s.id] for source in SOURCES)]
+    missing = [s.name for s in systems if s not in complete]
+    history = load_history(root)
+    since = growth_start(list(history), as_of)
+    before = history.get(since, {})
+    rows = sorted(
+        (_row(s, facts[s.id], as_of, before.get(s.id)) for s in complete),
+        key=lambda r: (-r["stars"], r["id"]),
+    )
+
+    trends = {system.id: trend_view(system, facts[system.id], as_of) for system in complete}
+    for row in rows:
+        row["last_year"] = trends[row["id"]]["years"][0]["commits"]["count"] or 0
+
+    by_id = {system.id: system for system in complete}
+    notes = {system.id: system.license.note for system in complete}
+    recent = str(as_of - timedelta(days=730))
+    measured = {id: found for id in by_id if (found := benchmark(root, id))}
+    times = load_times(root, measured)
+    workloads = json.loads((root / "data" / "workloads.json").read_text())
+    views = timing_views(rows, measured, times, workloads)
+    results = [item for view in views for _, group in view["groups"] for item in group]
+    not_measured = load_yaml(root / "data" / "not_measured.yaml")
+    env = Environment(
+        loader=FileSystemLoader(root / "templates"),
+        autoescape=True,
+        undefined=StrictUndefined,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    env.filters.update(
+        date=_long_date, number=_number, compact=_compact, month=month_name, measure=_measure
+    )
+    env.globals.update(
+        as_of=as_of,
+        rows=rows,
+        window=WINDOW_DAYS,
+        growth_since=since,
+        missing=missing,
+        failures=collection["failures"],
+        new_count=sum(row["created"] >= recent for row in rows),
+        stopped=[row for row in rows if row["status"] in ("Archived", "Dormant")],
+        trends=trends,
+        years=year_spans(as_of),
+        compared=compare_years(list(trends.values())),
+        stars_since=min(history, default=None),
+        assessed=[by_id[row["id"]] for row in rows if by_id[row["id"]].features],
+        by_id=by_id,
+        probed=count_probed(systems),
+        timeline=Timeline(rows, as_of),
+        checklist=checklist,
+        measured=measured,
+        not_measured={by_id[id].name: why for id, why in not_measured.items() if id in by_id},
+        workloads=workloads,
+        times=times,
+        views=views,
+        even=EVEN,
+        timed_results=len(results),
+        uneven=sum(item["spread"] > EVEN for item in results),
+        licences=sorted(
+            ((row, notes[row["id"]]) for row in rows),
+            key=lambda pair: (pair[0]["license"].lower(), pair[0]["name"].lower()),
+        ),
+    )
+
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "systems").mkdir(parents=True)
+    for page in (
+        "index",
+        "popularity",
+        "activity",
+        "trends",
+        "code",
+        "licences",
+        "features",
+        "benchmarks",
+        "timings",
+        "method",
+    ):
+        html = env.get_template(f"{page}.html").render(page=page, base="")
+        (out / f"{page}.html").write_text(html)
+    for row in rows:
+        html = env.get_template("system.html").render(
+            page="system",
+            base="../",
+            row=row,
+            system=by_id[row["id"]],
+            facts=facts[row["id"]],
+            trend=trends[row["id"]],
+        )
+        (out / "systems" / f"{row['id']}.html").write_text(html)
+    for asset in ("style.css", "table.js"):
+        shutil.copyfile(root / "templates" / asset, out / asset)
+    (out / "survey.csv").write_text(_csv(rows))
+    survey = {
+        "as_of": str(as_of),
+        "systems": [
+            {
+                **s.model_dump(mode="json"),
+                "facts": facts[s.id],
+                "benchmark": {
+                    k: v for k, v in measured[s.id].items() if k not in ("cells", "right", "wrong")
+                }
+                if s.id in measured
+                else None,
+                "times": times.get(s.id),
+            }
+            for s in complete
+        ],
+    }
+    (out / "survey.json").write_text(json.dumps(survey, indent=1, ensure_ascii=False) + "\n")
+    return missing

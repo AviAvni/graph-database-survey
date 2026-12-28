@@ -1,0 +1,61 @@
+{
+ "name": "TuGraph",
+ "version": "4.5.2",
+ "kind": "server",
+ "client": "Bolt, neo4j 5.28.2 for Python",
+ "loader": "lgraph_import, offline",
+ "defaults": "A commit is confirmed before it is flushed to disk: the durable setting is off.",
+ "sync": "option",
+ "synced": "The server is started with --durable true.",
+ "note": "Shortest paths use the procedure algo.shortestPath, which looks at most 20 steps far. Its option to follow the direction of relationships is in the source, but not in the manual. A batch of writes is one long CREATE statement, because UNWIND with CREATE creates only one node.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

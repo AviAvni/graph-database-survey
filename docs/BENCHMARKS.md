@@ -1,0 +1,106 @@
+# Benchmark workloads
+
+This page describes what the benchmark asks and how answers are checked. It was written before any system was timed. The reasons behind the rules are in the [plan](PLAN.md#5-benchmarks).
+
+## The graph
+
+People who know each other. A program generates it from a fixed seed, so the same size always gives the same files on any machine.
+
+| Size | People | Relationships |
+|---|---|---|
+| `small` | 10,000 | 100,000 |
+| `medium` | 100,000 | 1,000,000 |
+| `large` | 1,000,000 | 10,000,000 |
+
+- `people.csv`: `id`, `name`, `age`, `city`
+- `knows.csv`: `source`, `target`, `since`
+
+A typical person has fewer than ten relationships and a few have thousands, as in real social networks. Nobody knows themselves, and no pair appears twice in the same direction.
+
+```sh
+uv run python -m bench small /tmp/small
+```
+
+This writes both files and `cases.json`, which holds the parameters and right answers. It fails if anything differs from [`checksums.json`](../bench/checksums.json).
+
+## The workloads
+
+| Workload | Question | Cases |
+|---|---|---|
+| Bulk load | Load both files, with an index on the id. The totals must be right. | 1 |
+| Lookup | Name, age and city of the person with this id | 1,000 |
+| Traversal | How many other people can be reached in at most one, two or three steps, and the sum of their ids | 100 each |
+| Filter and aggregate | People and total age per city, for an age range | 20 |
+| Shortest path | The smallest number of steps from one person to another, or none | 100 |
+| Single writes | Add one person who knows an existing person, each in its own transaction | 1,000 |
+| Batched writes | The same for 1,000 people in one transaction | 10 |
+| Mixed | Eight clients at once: 40% lookups, 40% one-step traversals, 20% single writes | 4,000 requests |
+
+The exact wording in Cypher is in [`workloads.py`](../bench/workloads.py). A system with another language gets a query with the same meaning.
+
+- **Traversals count people, not paths.** Query languages disagree on whether a path may use a relationship twice. That changes the number of paths but not who can be reached.
+- **At least ten of the shortest path cases have no path,** because finding that out is work too.
+- **Some systems only look for a shortest path up to a number of steps,** and then cannot tell a longer path from no path. We use the system's own limit or its documented maximum. Where a high limit is costly, the client asks with 4 steps, then 8, then 16. Each system's page says so. The longest shortest path in the `small` cases has six steps.
+- **Writes never change the answers of reads.** New people know existing ones, but nobody knows them, so reads can be checked while writes are running.
+- **The three write workloads run one after another on the same graph:** single writes, mixed, batched writes. The totals are checked after each one.
+
+## When a workload counts as not supported
+
+The same rules apply to every system:
+
+- **The database has to find the answer.** The client may add up, sort or count what one query returns, and may raise a limit on the steps, but it may not walk the graph itself.
+- **A write is one transaction.** If adding a person and their relationship takes two statements that can succeed one without the other, the write is not supported. The same goes for a batch of 1,000.
+- **The mixed workload includes writes,** so it is not supported if single writes are not.
+- Each system's page gives the reason, and which part of the work is done outside the database.
+
+## The right answers
+
+The answers are worked out from the generated graph, without any database ([`reference.py`](../bench/reference.py)). The tests compare that code with a second method that lists every path in small random graphs. On the `small` graph, Neo4j 2026.11.0 also gave the same answers to all read cases and the same totals after loading, single writes and batched writes. Neo4j is not one of the pilot systems.
+
+An answer must be equal to the expected one. One wrong answer makes the workload a failure for that system and size, and no time is shown for it.
+
+## Timing
+
+- **First pass:** every case once, right after loading and after the workloads before it.
+- **Warm:** the same cases are then repeated for ten seconds without timing them, and after that timed again, up to three times. Systems written in Java need this, because Java compiles code while it runs.
+- Writes are timed once, because repeating them would change the graph.
+- One client sends one request at a time, except in the mixed workload. The time runs from sending the request to having the answer in Python.
+- Every system gets two processors and 4 GB of memory. An embedded system shares them with the program that asks, while a server's client runs outside them on the same machine.
+- A request that takes more than 120 seconds, or a load of more than 20 minutes, is stopped and reported.
+
+## Settings
+
+- Each system runs with its documented defaults.
+- Writes are timed twice: with the defaults, and with every commit synced to disk before it is confirmed. A system that cannot do that is marked as such. The defaults differ a lot in what a power loss can destroy, so the two are never mixed in one table.
+
+### Checking what is synced
+
+`uv run python -m bench.syncs SYSTEM FOLDER` watches a system while it adds people one at a time (99, or fewer with `--writes`) and counts how often it tells the disk to sync. Every system that is described as syncing its commits did so at least once per commit, and those described as not doing it did not.
+
+GraphQLite is in between. By default it syncs its files at each commit, but not the folder they are in, and SQLite [says](https://www.sqlite.org/pragma.html#pragma_synchronous) that a power loss can then still undo the commit. So it counts as syncing only with the setting that adds this.
+
+This check needs Docker and is run by hand, when a system is added or its version changes.
+
+## Which machines the times come from
+
+GitHub gives every job another machine. On 27 December 2026, FalkorDB, Relate and Neo4j each ran ten times on the `small` graph, and the slowest run was between 32% and 278% above the fastest. Most of that came from the processor. In all runs of that day, two runs of the same system typically differed by 31% on different processor models, and by 3% on the same model.
+
+GitHub does not let us choose a processor, so the [`timings`](../.github/workflows/timings.yml) workflow starts many jobs, and each one stops at once unless it got an **AMD EPYC 7763**, the most common model that day. The first ten or more machines that have it each run **every system, one after another**. That is called a pass. Each machine starts with another system, so that none is always first or last.
+
+`uv run python -m bench.times RESULTS` then writes the middle one of the passes, the lowest and the highest to `data/times/`. It refuses results from another processor, from machines of different sizes, from fewer than ten passes, with a wrong answer, or with a setup that changed between passes.
+
+**The size of the machine matters too.** GitHub gives private repositories machines with two processors, and public ones machines with four. The database gets two in both cases, but on the larger machine the client of a server has processors of its own. So times from the two sizes are never mixed. The first round ran on machines with two processors, before this repository was public. The next one times every system again.
+
+**A result is even** if the highest pass is at most 10% above the lowest. The report shows uneven results too, but marks them and shows their range. The machines are shared with other customers of GitHub, so the same processor does not make every result even. In the first round, on 27 December 2026 with ten passes, 158 of 333 results were even. Half of all results differed by at most 11%, and the most uneven one by 83%.
+
+SparrowDB has no times yet. The first round showed that it took far longer for one step than for two, because our query for one step did not use its index. The query has been corrected, and the next round will time the system.
+
+The workflow is started by hand, because one round takes about a day of machine time. When a system is measured in a new version, its old times disappear from the report until the next round.
+
+## What the report shows
+
+- [`data/bench/`](../data/bench) has one file per system: what worked, what did not and why, and how the system was set up.
+- [`data/times/`](../data/times) has one file per system with its times. The Timings page keeps servers and embedded systems apart, and writes that are synced to disk apart from those that are not. It has no ranking and no combined score.
+- Every run on GitHub compares what it found with those files and fails if anything differs. It runs when the benchmark changes, and once a month.
+- After a change, `uv run python -m bench.record RESULTS` updates the files from the results of a run, and the change is reviewed in a pull request.
+- [`data/not_measured.yaml`](../data/not_measured.yaml) lists the systems that are not measured, and why. Most of the code of Memgraph and TuringDB has another licence than the one that forbids it ([Memgraph](https://github.com/memgraph/memgraph/blob/v3.15.0/licenses/MEL.pdf), [TuringDB](https://github.com/turing-db/turingdb/blob/main/licenses/TEL.txt)). Leaving them out says nothing about how they perform.

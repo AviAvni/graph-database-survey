@@ -1,0 +1,401 @@
+id: cozodb
+name: CozoDB
+repo: cozodb/cozo
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/cozodb/cozo#readme
+
+query_languages:
+  value: [CozoScript (Datalog)]
+  checked: 2026-12-27
+  evidence: https://github.com/cozodb/cozo#readme
+
+license:
+  spdx: MPL-2.0
+  osi_approved: true
+  file: LICENSE.txt
+  reviewed_blob: f4bbcd200ad42bbb2fe2faf67e87e8619fafc17a
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+code:
+  # Word lists copied from the stopwords-iso project.
+  vendored: ['*/stop_word_filter/stopwords.rs']
+
+features:
+  # Data model
+  property_graph:
+    value: no
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: 'We don''t go this route because we think the traditional relational model is much easier to work with'
+    confirmed_by_run: true
+    note: Relational model. Nodes and edges are rows in relations you design; the project says it does not use the labelled property graph model.
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: README, documentation and source tree were searched for RDF and SPARQL support; nothing states it either way.
+  typed_schema:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/stored.rst
+    quote: 'In case of type mismatch, the system will first try to coerce the values given, and if that fails, the query is aborted with an error.'
+    confirmed_by_run: true
+    note: Columns of stored relations, which hold nodes and edges, can declare types. Types are optional.
+  constraints:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/datatypes.rst
+    quote: 'There is no ``Null`` type. Instead, if you put a question mark after a type, it is treated as *nullable*'
+    confirmed_by_run: true
+    note: Typed columns are required unless nullable, and relation keys are unique under insert. There are no foreign key style constraints between relations.
+  nested_values:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/datatypes.rst
+    quote: 'Json objects are enclosed between curly brackets ``{}``, with key-value pairs separated by commas.'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: no
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/datatypes.rst
+    quote: '* ``Uuid`` * ``List`` * ``Vector`` * ``Json`` * ``Validity``'
+    confirmed_by_run: true
+    note: The type list has no date, time or geometry type. Validity is for time travel; timestamp and haversine functions work on numbers.
+  # Querying
+  opencypher:
+    value: no
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: 'CozoDB is a general-purpose, transactional, relational database that uses **Datalog** for query'
+    confirmed_by_run: true
+    note: The query language is CozoScript, a Datalog dialect.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: README and documentation describe only CozoScript; GQL is not mentioned.
+  other_languages:
+    value: [CozoScript (Datalog)]
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: 'CozoDB is a general-purpose, transactional, relational database that uses **Datalog** for query'
+    note: CozoScript, the project's own Datalog dialect.
+  variable_length_paths:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: 'How many airports are reachable from `FRA` by any number of stops?'
+    confirmed_by_run: true
+    note: Written as recursive Datalog rules.
+  shortest_paths:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/algorithms.rst
+    quote: 'ShortestPathDijkstra(edges[from, to, weight?], starting[idx], goals[idx], undirected: false, keep_ties: false)'
+    confirmed_by_run: true
+  user_functions:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/algorithms.rst
+    quote: 'you can also easily define custom fixed rules in the hosting environment'
+    confirmed_by_run: true
+    note: Custom fixed rules from Rust, Python, NodeJS or the standalone server.
+  graph_algorithms:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: 'community detection and other classical whole-graph algorithms'
+    confirmed_by_run: true
+    note: PageRank, connected components, Louvain and others. Prebuilt binaries include them except WASM.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/vector.rst
+    quote: 'Cozo supports vector proximity search using the HNSW (Hierarchical Navigable Small World) algorithm.'
+    confirmed_by_run: true
+  full_text_index:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/vector.rst
+    quote: 'it is set to ``''tf_idf''`` which takes into consideration of global statistics when scoring documents'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: 'you can even use vector search in recursive Datalog'
+    confirmed_by_run: true
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: README, documentation and the cozodb organisation repository list show no MCP server.
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: 'The index resides on disk as a regular relation (unless you use the purely in-memory storage option, of course). During querying, close to the absolute minimum amount of memory is used'
+    confirmed_by_run: true
+    note: With the SQLite, RocksDB and other persistent backends.
+  in_memory:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-bin/README.md
+    quote: 'This starts an in-memory, non-persistent database.'
+    confirmed_by_run: true
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: Storage backends listed are memory, SQLite, RocksDB, Sled and TiKV. Object storage is not mentioned.
+  property_indexes:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/stored.rst
+    quote: 'In Cozo, indices are simply reordering of columns of the original stored relation.'
+    confirmed_by_run: true
+    note: Indexes on columns, stored as sorted keys, so prefix lookups are served; the engine also does bounded range scans.
+  time_travel:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/timetravel.rst
+    quote: 'allowing queries to be logically executed at a point in time'
+    confirmed_by_run: true
+    note: Opt in per relation by ending its key with a Validity column; history is kept by writing new rows.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: README and documentation do not mention branches or writable copies other than backup and restore.
+  # Transactions
+  acid:
+    value: partial
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/stored.rst
+    quote: 'To ensure consistency of multiple operations on data, You can define multiple queries in a single script'
+    confirmed_by_run: true
+    note: 'Multi-query transactions. Not durable by default: the server starts in memory, and RocksDB storage does not sync each commit. SQLite storage does.'
+  isolation_level:
+    value: snapshot
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/releases/v0.3.rst
+    quote: 'This is the only consistency level Cozo currently supports: there is no way to opt for a more lax consistency model.'
+    note: The same paragraph says all queries run with snapshot isolation.
+  concurrent_writers:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/releases/v0.3.rst
+    quote: 'when writes conflict with each other, at least one of them will fail to commit'
+    confirmed_by_run: true
+    note: Applies to the RocksDB backend. The SQLite backend takes an exclusive lock for writes.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: No documented setting for commit syncing. A RocksDB options file and a choice of backend exist, but neither is described as a durability setting.
+  # Running it
+  embedded:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: 'We say CozoDB is _embeddable_ instead of _embedded_ since you can also use it in client-server'
+    confirmed_by_run: true
+  server:
+    value: partial
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-bin/src/server.rs
+    quote: 'TcpListener::bind("127.0.0.1:3000")'
+    confirmed_by_run: true
+    note: Reachable only from the same machine. This version ignores the address and port it is given.
+  container_image:
+    value: unknown
+    checked: 2026-12-27
+    note: README, server README and the repository at the release tag show no Dockerfile or published image.
+  linux:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: '| [Standalone HTTP server](./cozo-bin) | Linux (x86_64, ARM64), Mac (ARM64, x86_64), Windows (x86_64)'
+  macos:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: '| [Standalone HTTP server](./cozo-bin) | Linux (x86_64, ARM64), Mac (ARM64, x86_64), Windows (x86_64)'
+  windows:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: '| [Standalone HTTP server](./cozo-bin) | Linux (x86_64, ARM64), Mac (ARM64, x86_64), Windows (x86_64)'
+  webassembly:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-lib-wasm/README.md
+    quote: 'This crate provides Cozo web assembly modules for browsers.'
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: README and documentation mention no hosted service.
+  # Scaling
+  read_replicas:
+    value: unknown
+    checked: 2026-12-27
+    note: No documentation of replicas. The TiKV backend is a separate distributed store and nothing says what it gives CozoDB here.
+  automatic_failover:
+    value: unknown
+    checked: 2026-12-27
+    note: No documentation of failover. The TiKV backend is a separate distributed store and nothing says what it gives CozoDB here.
+  sharding:
+    value: partial
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-core/src/storage/tikv.rs
+    quote: '/// Experimental and very slow.'
+    note: Only through the TiKV distributed storage backend, which the source marks experimental; it is in the larger cozo_all builds.
+  distributed_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: No documentation of running one query across machines.
+  # Operations
+  online_backup:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/nonscript.rst
+    quote: 'The exported data is guaranteed to form a consistent snapshot of what was stored in the database.'
+    confirmed_by_run: true
+    note: Backup to a SQLite file; in all prebuilt binaries except WASM.
+  bulk_import:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/algorithms.rst
+    quote: 'Read a CSV file from disk or an HTTP GET request and convert the result to a relation.'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-bin/README.md
+    quote: '`GET /export/{relations: String}`, where `relations` is a comma-separated list of relations to export.'
+    confirmed_by_run: true
+    note: JSON export of the named relations; a full backup is also available.
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: README, documentation and server API list no metrics endpoint.
+  query_plans:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/sysops.rst
+    quote: 'The query is not executed, but its query plan is returned instead.'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: Documentation lists running queries and lets you kill them, but describes no slow query log.
+  # Security
+  authentication:
+    value: partial
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-bin/README.md
+    quote: 'It does not come with elaborate authentication and security features.'
+    confirmed_by_run: true
+    note: One generated token, required when another address than 127.0.0.1 is given, plus an optional token table. The project says this is not sufficient security.
+  role_based_access:
+    value: partial
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-bin/src/server.rs
+    quote: '&format!("?[mutable] := *{name} {{ token: $token, mutable }}"),'
+    confirmed_by_run: true
+    note: 'Server only: an optional token table marks each token read only or read write. Seen in source, not in the documentation.'
+  encryption_in_transit:
+    value: no
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-bin/README.md
+    quote: 'If you must access Cozo remotely, you are responsible for setting up firewalls, encryptions and proxies yourself.'
+    confirmed_by_run: true
+    note: The server speaks plain HTTP.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: README and documentation do not mention encrypting stored data.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: README and documentation do not mention audit logging.
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: README and server documentation describe an HTTP API only; Bolt is not mentioned.
+  http_api:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-bin/README.md
+    quote: 'Queries are run by sending HTTP POST requests to the server.'
+    confirmed_by_run: true
+    note: This version always listens on 127.0.0.1:3000, not on the documented port.
+  client_languages:
+    value: [C, C++, Clojure, Go, Java, JavaScript, Python, Rust, Swift]
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: '[C/C++/language with C FFI](./cozo-lib-c)'
+    note: The README table also lists Lisp and Smalltalk, which are maintained by others.
+  command_line:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-bin/README.md
+    quote: 'Run `./cozo repl` to enter a terminal-based REPL.'
+    confirmed_by_run: true
+  visual_interface:
+    value: partial
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo#readme
+    quote: 'open up the [CozoDB in WASM page](https://www.cozodb.org/wasm-demo/)'
+    note: A browser demo with its own in-memory instance, not a tool for exploring an existing database.
+  change_stream:
+    value: yes
+    version: "0.7.6"
+    checked: 2026-12-27
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/nonscript.rst
+    quote: 'register callbacks so that you get notified when requested stored relations change'
+    confirmed_by_run: true
+    note: Callbacks in Rust, Python, NodeJS and the server; the server's event stream endpoint is marked experimental.

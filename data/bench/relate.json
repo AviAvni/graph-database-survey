@@ -1,0 +1,47 @@
+{
+ "name": "Relate",
+ "version": "1.7.0",
+ "kind": "embedded",
+ "client": "Python library, relate-db 1.7.0",
+ "loader": "relate import, which also creates the index",
+ "defaults": "Every commit reaches the disk before it is confirmed.",
+ "sync": "default",
+ "synced": "Durability mode full, which is the default.",
+ "note": "The library allows one connection and one thread, so the eight clients take turns.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

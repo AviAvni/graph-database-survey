@@ -1,0 +1,437 @@
+id: agensgraph
+name: AgensGraph
+repo: skaiworldwide-oss/agensgraph
+
+run_modes:
+  value: [server]
+  checked: 2026-12-27
+  evidence: https://github.com/skaiworldwide-oss/agensgraph#readme
+
+query_languages:
+  value: [Cypher, GQL, SQL]
+  checked: 2026-12-27
+  evidence: https://github.com/skaiworldwide-oss/agensgraph#readme
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: ada97a980ba12a12e3788c55b6e5457237f54f59
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+(\.\d+)?)$'
+
+history:
+  own_commits_from: 2025-07-01
+  note: A fork of PostgreSQL. Gray months are mostly PostgreSQL’s commits.
+
+code:
+  note: A fork of PostgreSQL, so most of this code is PostgreSQL's own.
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/concepts/graph-on-postgresql.html
+    quote: 'A vertex or an edge is a row in that table.'
+    confirmed_by_run: true
+    note: A vertex has exactly one label.
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/querying/typed-columns.html
+    quote: 'The promoted one accepts only what the column can hold, and a write that does not fit aborts'
+    confirmed_by_run: true
+    note: Optional, per property, by promoting it to a typed column.
+  constraints:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/reference/ddl/create-constraint.html
+    quote: 'Requires a property of a label to be unique, or requires every element of the label to satisfy a condition.'
+    confirmed_by_run: true
+  nested_values:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/reference/types.html
+    quote: 'May mix types and nest. object {a: {b: 1}}'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/reference/types.html
+    quote: 'That covers numeric, character, date/time, boolean, enumerated, geometric'
+    confirmed_by_run: true
+    note: From PostgreSQL. Properties are JSON, so a date or point type applies only through a cast.
+  # Querying
+  opencypher:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://github.com/skaiworldwide-oss/agensgraph
+    quote: 'Query with SQL, openCypher and ISO GQL'
+    confirmed_by_run: true
+    note: The manual lists constructs that differ or are missing, such as temporal constructors and LOAD CSV.
+  gql:
+    value: partial
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/appendix/gql-conformance.html
+    quote: 'AgensGraph implements part of ISO/IEC 39075:2024'
+    confirmed_by_run: true
+    note: The project documents support for part of the standard.
+  other_languages:
+    value: [SQL]
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://github.com/skaiworldwide-oss/agensgraph
+    quote: 'SQL, openCypher and ISO GQL in one query.'
+    confirmed_by_run: true
+  variable_length_paths:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/querying/paths.html
+    quote: 'A variable-length edge enumerates every path in a range of lengths.'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/querying/paths.html
+    quote: 'dijkstra finds one path of minimum weight'
+    confirmed_by_run: true
+    note: shortestpath for unweighted and dijkstra for weighted paths.
+  user_functions:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/querying/combining-sql-and-cypher.html
+    quote: 'A user-defined function is an expression as well, so a SQL function can be called from a Cypher RETURN'
+    confirmed_by_run: true
+  graph_algorithms:
+    value: no
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/get_started/what-is-agensgraph.html
+    quote: 'graph-analytics engine for whole-graph algorithms such as PageRank or community detection'
+    confirmed_by_run: true
+    note: The manual says AgensGraph is the wrong tool for whole-graph algorithms at scale.
+  # Search and AI
+  vector_index:
+    value: partial
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/guides/search/vector.html
+    quote: 'the pgvector extension adds vector similarity search to a graph directly'
+    note: Through pgvector, a separate extension by another project that the manual recommends. It gives an HNSW index.
+  full_text_index:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/guides/search/full-text.html
+    quote: 'AgensGraph is built on PostgreSQL and inherits its full-text search engine'
+    confirmed_by_run: true
+    note: From PostgreSQL, with GIN indexes and ts_rank.
+  graph_vector_queries:
+    value: partial
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/guides/search/vector.html
+    quote: 'one database can combine semantic (vector) search with Cypher graph traversal'
+    note: Needs pgvector, a separate extension by another project that the manual recommends.
+  mcp_server:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph-ai/mcp/overview.html
+    quote: 'The AgensGraph Model Context Protocol (MCP) servers expose AgensGraph to MCP clients'
+    note: Installed separately.
+  # Storage
+  on_disk:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/deployment.html
+    quote: 'Random access out of cache is slow. Aim for the working set to fit in the operating system'
+    confirmed_by_run: true
+    note: From PostgreSQL. A graph is stored in tables on disk and need not fit in memory.
+  in_memory:
+    value: no
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/current/non-durability.html
+    quote: 'Place the database cluster''s data directory in a memory-backed file system (i.e., RAM disk).'
+    note: 'From PostgreSQL: the documentation suggests a RAM disk instead.'
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  property_indexes:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/querying/indexes-and-constraints.html
+    quote: 'A range works, because a btree is ordered'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions of a graph.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: No branch feature is described. PostgreSQL 18 can clone a whole database on some file systems, not a single graph.
+  # Transactions
+  acid:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/tutorial-transactions.html
+    quote: 'once a transaction is completed and acknowledged by the database system, it has indeed been permanently recorded'
+    confirmed_by_run: true
+    note: From PostgreSQL. Graph and table writes commit together.
+  isolation_level:
+    value: serializable
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/transaction-iso.html
+    quote: 'The most strict is Serializable, which is defined by the standard'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  concurrent_writers:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/explicit-locking.html
+    quote: 'they block only writers and lockers to the same row'
+    confirmed_by_run: true
+    note: From PostgreSQL, which locks single rows, and a vertex or edge is a row.
+  durability_settings:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/runtime-config-wal.html
+    quote: 'Specifies how much WAL processing must complete before the database server returns'
+    confirmed_by_run: true
+    note: From PostgreSQL, with settings such as synchronous_commit.
+  # Running it
+  embedded:
+    value: no
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/tutorial-arch.html
+    quote: 'A server process, which manages the database files, accepts connections to the database from client applications'
+    note: From PostgreSQL. The database runs in its own server process.
+  server:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/tutorial-arch.html
+    quote: 'A server process, which manages the database files, accepts connections to the database from client applications'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  container_image:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/get_started/install.html
+    quote: 'skaiworldwide/agensgraph:v2.18.6.1-bookworm'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/deployment.html
+    quote: 'AgensGraph builds and runs on Linux and on Windows, and on macOS for development.'
+  macos:
+    value: partial
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/deployment.html
+    quote: 'and on macOS for development'
+    note: By building from source, for development. No macOS builds are published.
+  windows:
+    value: partial
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/deployment.html
+    quote: 'AgensGraph builds and runs on Linux and on Windows'
+    note: The manual says it builds and runs on Windows. Only Linux builds are published, and no Windows build steps are given.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The project documentation does not mention a WebAssembly build.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The project documentation does not mention a hosted service of its own.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/deployment.html
+    quote: 'read-only graph queries run on a hot standby'
+    confirmed_by_run: true
+    note: From PostgreSQL replication.
+  automatic_failover:
+    value: partial
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/deployment.html
+    quote: 'Patroni is the usual choice for automated failover and works with AgensGraph'
+    note: From PostgreSQL. Needs Patroni, another project, which the manual recommends.
+  sharding:
+    value: no
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/get_started/what-is-agensgraph.html
+    quote: 'wrong tool if you need a distributed graph store that shards one graph across machines'
+    note: The manual says it does not shard a graph.
+  distributed_queries:
+    value: no
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/get_started/what-is-agensgraph.html
+    quote: 'AgensGraph scales the way PostgreSQL scales: one primary, read replicas, and vertical growth.'
+    note: The manual describes a single primary and calls it the wrong tool for a distributed graph store.
+  # Operations
+  online_backup:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/app-pgbasebackup.html
+    quote: 'The backup is taken without affecting other clients of the database'
+    confirmed_by_run: true
+    note: From PostgreSQL, with pg_basebackup.
+  bulk_import:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/guides/loading-data.html
+    quote: 'A label is a table , so you can COPY straight into it.'
+    confirmed_by_run: true
+    note: From PostgreSQL COPY. LOAD FROM also turns table rows into graph elements.
+  export:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/backup.html
+    quote: 'Naming the schema is how you dump a single graph, since a graph is a schema.'
+    confirmed_by_run: true
+    note: From PostgreSQL, with pg_dump or COPY.
+  metrics:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/monitoring-stats.html
+    quote: 'cumulative statistics system supports collection and reporting of information about server activity'
+    confirmed_by_run: true
+    note: From PostgreSQL statistics views.
+  query_plans:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/using-explain.html
+    quote: 'You can use the EXPLAIN command to see what query plan the planner creates for any query.'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  slow_query_log:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/runtime-config-logging.html
+    quote: 'Causes the duration of each completed statement to be logged if the statement ran for at least the specified amount of time'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  # Security
+  authentication:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/auth-password.html
+    quote: 'There are several password-based authentication methods.'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  role_based_access:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/security.html
+    quote: 'Roles, pg_hba.conf , TLS, GRANT and row-level security all work exactly as they do there'
+    confirmed_by_run: true
+    note: From PostgreSQL, applied to graph schemas and label tables.
+  encryption_in_transit:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://www.postgresql.org/docs/18/ssl-tcp.html
+    quote: 'PostgreSQL has native support for using SSL connections to encrypt client/server communications'
+    confirmed_by_run: true
+    note: From PostgreSQL.
+  encryption_at_rest:
+    value: no
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/security.html
+    quote: 'AgensGraph does not encrypt data files itself.'
+    confirmed_by_run: true
+    note: The manual points to disk encryption, or to Agens TDE, which it does not describe.
+  audit_log:
+    value: partial
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/configuration.html
+    quote: 'mod now records Cypher writes'
+    note: 'From PostgreSQL: log_statement can record Cypher writes with the user name. There is no separate audit log.'
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  http_api:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  client_languages:
+    value: [Python]
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/drivers/index.html
+    quote: 'For Java, Node.js and Go, use a stock PostgreSQL driver'
+    note: Older Go, Java and Node.js drivers exist, but the project calls them legacy and marks them deprecated.
+  command_line:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/reference/agens.html
+    quote: 'agens is the interactive terminal client.'
+    confirmed_by_run: true
+    note: agens is PostgreSQL's psql under an AgensGraph name, with graph commands added.
+  visual_interface:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://github.com/skaiworldwide-oss/AGViewer
+    quote: 'Web-based user interface that provides visualization of graph data stored in an AgensGraph database.'
+    note: AGViewer, installed separately.
+  change_stream:
+    value: yes
+    version: "2.18.6.1"
+    checked: 2026-12-27
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/operations/deployment.html
+    quote: 'Streaming replication, logical replication and synchronous commit all work on a graph'
+    confirmed_by_run: true
+    note: From PostgreSQL logical replication.

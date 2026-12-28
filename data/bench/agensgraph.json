@@ -1,0 +1,47 @@
+{
+ "name": "AgensGraph",
+ "version": "2.18.6.1",
+ "kind": "server",
+ "client": "PostgreSQL protocol, psycopg 3.3.11 for Python",
+ "loader": "COPY into the label tables, then CREATE PROPERTY INDEX",
+ "defaults": "Every commit reaches the disk before it is confirmed.",
+ "sync": "default",
+ "synced": "PostgreSQL's synchronous_commit and fsync are on by default.",
+ "note": "",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

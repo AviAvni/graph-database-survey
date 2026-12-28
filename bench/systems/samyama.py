@@ -1,0 +1,106 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["redis==8.2.1"]
+# ///
+"""Samyama."""
+
+import json
+from contextlib import contextmanager
+
+from redis import Redis
+
+from bench.system import CYPHER, CypherClient, System, container, port_of, size_beside
+from probes.common import wait_until
+
+IMAGE = (
+    "ghcr.io/samyama-ai/samyama-graph:1.21.0"
+    "@sha256:1b10b4ed88c6eaef5161157f236d3ce41cea7598bff81f2a389be1bad170eb25"
+)
+
+
+def graph_query(connection: Redis, query: str, **parameters) -> list[list]:
+    pairs = [part for key, value in parameters.items() for part in (key, json.dumps(value))]
+    reply = connection.execute_command("GRAPH.QUERY", "default", query, *pairs)
+    return reply[1:]  # the first row names the columns
+
+
+class Graph(CypherClient):
+    # The same write. Written as in the reference, with `WITH $row AS row` in front, the friend is
+    # found by a scan of all people; with the value given directly, the index is used.
+    TEXT = CYPHER | {
+        "write_single": "MATCH (friend:Person {id: $friend}) "
+        "CREATE (:Person {id: $id, name: $name, age: $age, city: $city})"
+        "-[:KNOWS {since: $since}]->(friend)"
+    }
+
+    def __init__(self, port: int):
+        self.connection = Redis(port=port, decode_responses=True, single_connection_client=True)
+
+    def rows(self, query: str, **parameters) -> list[list]:
+        return graph_query(self.connection, query, **parameters)
+
+    def write_one(self, row: dict) -> None:
+        self.rows(self.TEXT["write_single"], **row)
+
+    def close(self) -> None:
+        self.connection.close()
+
+
+class Samyama(System):
+    name = "Samyama"
+    version = "1.21.0"
+    kind = "server"
+    client = "Redis protocol, redis 8.2.1 for Python"
+    loader = "LOAD CSV, after CREATE INDEX"
+    defaults = "A commit is written but not synced to disk, so a power loss can undo it."
+    sync = "option"
+    synced = "SAMYAMA_FSYNC=1"
+
+    def convert(self, people, knows, folder):
+        folder.chmod(0o755)
+        self.files = folder
+        for source in (people, knows):
+            (folder / source.name).write_bytes(source.read_bytes())
+            (folder / source.name).chmod(0o644)
+        return folder / people.name, folder / knows.name
+
+    @contextmanager
+    def running(self, folder, synced):
+        options = ["-v", "/data", "-v", f"{self.files}:/import:ro"]
+        if synced:
+            options += ["-e", "SAMYAMA_FSYNC=1"]
+        command = ("/usr/local/bin/samyama", "--host", "0.0.0.0", "--data-path", "/data")
+        command += ("--import-dir", "/import")
+        with container(IMAGE, *options, ports=(6379,), command=command) as self.box:
+            self.port = port_of(self.box, 6379)
+            wait_until(lambda: Redis(port=self.port).ping(), 60)
+            yield
+
+    def load(self, people, knows):
+        connection = Redis(port=self.port, decode_responses=True)
+        graph_query(connection, "CREATE INDEX ON :Person(id)")
+        graph_query(
+            connection,
+            f"LOAD CSV WITH HEADERS FROM '{people.name}' AS row CREATE (:Person "
+            "{id: toInteger(row.id), name: row.name, age: toInteger(row.age), city: row.city})",
+        )
+        # The values are converted in a WITH, so that both MATCH clauses use the index. With
+        # toInteger() inside the patterns, every pair of people is compared.
+        graph_query(
+            connection,
+            f"LOAD CSV WITH HEADERS FROM '{knows.name}' AS row "
+            "WITH toInteger(row.source) AS s, toInteger(row.target) AS t, "
+            "toInteger(row.since) AS since "
+            "MATCH (a:Person {id: s}) MATCH (b:Person {id: t}) "
+            "CREATE (a)-[:KNOWS {since: since}]->(b)",
+        )
+        connection.close()
+
+    def connect(self):
+        return Graph(self.port)
+
+    def disk(self):
+        return size_beside(self.box, "/data")
+
+
+SYSTEM = Samyama

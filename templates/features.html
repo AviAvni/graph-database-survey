@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Features{% endblock %}
+{% block main %}
+<h1>Features</h1>
+<p class="lead">{% if assessed | length == rows | length %}{{ checklist.features | length }} features of {{ rows | length }} systems, taken from each project’s own documentation.{% else %}{{ assessed | length }} of {{ rows | length }} systems have been assessed so far, on {{ checklist.features | length }} features each.{% endif %} Select an answer to see its source.</p>
+<p class="note">“Partial” means that only part of the definition is met. “Paid” means that only a paid edition or hosted service has it. “Unknown” means that the documentation does not say, which is not a “no”. An underlined answer was confirmed by running that version. Counting answers would not show which system is better: a missing cluster feature, for example, means little for a library that runs inside an application.</p>
+<p class="notice">The projects have not reviewed these answers yet. The maintainer of this survey works on FalkorDB, and nobody outside FalkorDB has checked its answers.</p>
+<form class="filters" data-filters="{% for group in checklist.groups %}{{ group.id }}{{ " " if not loop.last }}{% endfor %}" hidden>
+  <label>Find <input name="text" type="search" placeholder="System or answer"></label>
+  <label>Runs as <select name="mode"><option value="">Any</option><option value="embedded">Embedded</option><option value="server">Server</option><option value="extension">Extension</option></select></label>
+  <label>Licence <select name="open"><option value="">Any</option><option value="yes">Open source</option><option value="no">Restricted</option></select></label>
+  <output></output>
+</form>
+<p class="jump">{% for group in checklist.groups %}<a href="#{{ group.id }}-heading">{{ group.name }}</a>{% endfor %}</p>
+{% for group in checklist.groups %}
+<section>
+<h2 id="{{ group.id }}-heading">{{ group.name }}</h2>
+<div class="scroll">
+<table class="features" id="{{ group.id }}">
+  <thead><tr>
+    {{ m.head("System", first="ascending", sorted=true) }}
+    {% for feature in group.features %}<th scope="col" title="{{ feature.definition }}"><button type="button" data-first="ascending">{{ feature.name }}</button></th>{% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for row in rows | sort(attribute="name", case_sensitive=false) if by_id[row.id].features %}
+  <tr data-mode="{{ row.mode_keys | join(" ") }}" data-open="{{ "yes" if row.open_source else "no" }}">
+    {{ m.name(row) }}
+    {% for feature in group.features %}
+    {% set item = by_id[row.id].features.get(feature.id) %}
+    {% if item %}
+    <td data-sort="{{ {"yes": 1, "partial": 2, "paid": 3, "no": 4, "unknown": 5}.get(item.value, item.value) if item.value is string else (item.value | join(", ") or "~") }}"><a class="value {{ item.value if item.value is string else "list" }}{{ " tested" if item.confirmed_by_run }}" href="systems/{{ row.id }}.html#{{ feature.id }}"{% if item.note %} title="{{ item.note }}"{% endif %}>{{ (item.value | replace("_", " ") | capitalize) if item.value is string else (item.value | join(", ") or "None") }}</a></td>
+    {% else %}
+    <td data-sort="6"><span class="none">Not checked</span></td>
+    {% endif %}
+    {% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<details><summary>What these features mean</summary>
+<dl class="facts">{% for feature in group.features %}<dt>{{ feature.name }}</dt><dd>{{ feature.definition }}{% if feature.partial %} Partial: {{ feature.partial[0] | lower }}{{ feature.partial[1:] }}{% endif %}</dd>{% endfor %}</dl>
+</details>
+</section>
+{% endfor %}
+{% endblock %}

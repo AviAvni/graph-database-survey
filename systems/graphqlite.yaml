@@ -1,0 +1,397 @@
+id: graphqlite
+name: GraphQLite
+repo: colliery-io/graphqlite
+
+run_modes:
+  value: [extension]
+  checked: 2026-12-27
+  evidence: https://github.com/colliery-io/graphqlite#readme
+extends: SQLite
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/colliery-io/graphqlite#readme
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 5ecd48f449da11626d9b4c29cacb0618d28f21a6
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/explanation/storage-model.md
+    quote: 'GraphQLite stores property graphs in SQLite'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/explanation/storage-model.md
+    quote: 'Cypher does not enforce types on property keys.'
+    confirmed_by_run: true
+    note: Property keys have no declared types.
+  constraints:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/reference/cypher-clauses.md
+    quote: 'REQUIRE n.prop IS NOT NULL'
+    confirmed_by_run: true
+    note: Unique and not null constraints, on nodes only.
+  nested_values:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/reference/database-schema.md
+    quote: 'Stores JSON objects and arrays as text.'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/reference/cypher.md
+    quote: '`datetime.fromepochmillis`, `duration.inDays`, `duration.inSeconds`, `date.truncate` | | Spatial | `point`, `distance`'
+    confirmed_by_run: true
+    note: Date, time and point functions and values.
+  # Querying
+  opencypher:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/reference/cypher.md
+    quote: 'GraphQLite implements a substantial subset of openCypher.'
+    note: The project calls it a subset.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention the GQL standard.
+  other_languages:
+    value: []
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/README.md
+    quote: 'adds graph database capabilities using the Cypher query language'
+    note: Cypher is the query language. The underlying SQLite tables can also be queried with SQL.
+  variable_length_paths:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/reference/cypher-clauses.md
+    quote: '| Variable-length | `(a)-[*1..3]->(b)` |'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/reference/rust-api.md
+    quote: 'fn shortest_path(&self, source: &str, target: &str, weight_property: Option<&str>)'
+    confirmed_by_run: true
+    note: Weighted and unweighted.
+  user_functions:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/CHANGELOG.md
+    quote: 'Other procedure names still raise `ProcedureError: ProcedureNotFound`.'
+    confirmed_by_run: true
+    note: Cypher accepts only built-in functions and procedures. SQLite user functions can be called from SQL only.
+  graph_algorithms:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/README.md
+    quote: 'PageRank, Louvain, Dijkstra, BFS/DFS, connected components'
+    confirmed_by_run: true
+  # Search and AI
+  vector_index:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/how-to/other-extensions.md
+    quote: 'including `sqlite-vec` (vector search)'
+    confirmed_by_run: true
+    note: Through sqlite-vec, a separate extension by another project that the documentation recommends. No index of its own.
+  full_text_index:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/fts5.html
+    quote: 'FTS5 is an SQLite virtual table module that provides full-text search functionality'
+    confirmed_by_run: true
+    note: From SQLite FTS5, in a separate table built over the property tables. Cypher does not search it.
+  graph_vector_queries:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/how-to/other-extensions.md
+    quote: 'Combine graph traversal with vector similarity search.'
+    note: Needs sqlite-vec, another project. One SQL query can then run the vector search and the Cypher query together.
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention an MCP server.
+  # Storage
+  on_disk:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/limits.html
+    quote: 'the database file can grow to be as large as about 281 terabytes'
+    confirmed_by_run: true
+    note: From SQLite. Graph algorithms load the graph into memory.
+  in_memory:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/inmemorydb.html
+    quote: 'The most common way to force an SQLite database to exist purely in memory'
+    confirmed_by_run: true
+    note: 'From SQLite, with the :memory: file name.'
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  property_indexes:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/reference/database-schema.md
+    quote: 'order supports equality and range filters without a table scan.'
+    confirmed_by_run: true
+    note: Every node and edge property is indexed automatically. CREATE INDEX only records a name.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions of a graph.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/index.md
+    quote: 'Full SQLite transaction support; reads and writes are ACID'
+    confirmed_by_run: true
+    note: From SQLite.
+  isolation_level:
+    value: serializable
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/isolation.html
+    quote: 'all transactions in SQLite show "serializable" isolation'
+    confirmed_by_run: true
+    note: From SQLite.
+  concurrent_writers:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/isolation.html
+    quote: 'There can only be a single writer at a time to an SQLite database.'
+    confirmed_by_run: true
+    note: From SQLite.
+  durability_settings:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/pragma.html
+    quote: 'When synchronous is FULL (2), the SQLite database engine will use the xSync method'
+    confirmed_by_run: true
+    note: From SQLite, with PRAGMA synchronous.
+  # Running it
+  embedded:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/about.html
+    quote: 'SQLite is an in-process library'
+    confirmed_by_run: true
+    note: From SQLite.
+  server:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/index.md
+    quote: 'Only requires SQLite — no server, no daemon, no Docker'
+    note: It is an extension loaded into the application.
+  container_image:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a container image.
+  linux:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/releases/tag/v1.0.0
+    quote: 'graphqlite-linux-x86_64.so'
+  macos:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/releases/tag/v1.0.0
+    quote: 'graphqlite-macos-arm64.dylib'
+  windows:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/releases/tag/v1.0.0
+    quote: 'graphqlite-windows-x86_64.dll'
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: Not in the documentation, and there is no WebAssembly file in the 1.0.0 release.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/README.md
+    quote: 'single-file, zero-config embedded database'
+    note: The project describes it as an embedded database in one file.
+  automatic_failover:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/README.md
+    quote: 'single-file, zero-config embedded database'
+    note: The project describes it as an embedded database in one file.
+  sharding:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/README.md
+    quote: 'single-file, zero-config embedded database'
+    note: The project describes it as an embedded database in one file.
+  distributed_queries:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/README.md
+    quote: 'single-file, zero-config embedded database'
+    note: The project describes it as an embedded database in one file.
+  # Operations
+  online_backup:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/backup.html
+    quote: 'Online Backup of a Running Database'
+    confirmed_by_run: true
+    note: From SQLite, with its backup API.
+  bulk_import:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/how-to/bulk-import.md
+    quote: 'The bulk API bypasses the Cypher parser and writes directly to the graph tables in a single transaction'
+    confirmed_by_run: true
+    note: Bulk insert methods in Python and Rust. Cypher also has LOAD CSV.
+  export:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/cli.html
+    quote: 'to convert the entire contents of a database into a single UTF-8 text file'
+    confirmed_by_run: true
+    note: From SQLite, with .dump as an SQL script.
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  query_plans:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/CHANGELOG.md
+    quote: 'the SQLite query plan, the row count, the time and the write counts'
+    confirmed_by_run: true
+    note: With PROFILE.
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/omitted.html
+    quote: 'the only access permissions that can be applied are the normal file access permissions'
+    note: 'From SQLite: access is left to file permissions.'
+  role_based_access:
+    value: no
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/omitted.html
+    quote: 'The GRANT and REVOKE commands commonly found on client/server RDBMSes are not implemented'
+    note: 'From SQLite: there is no GRANT or REVOKE.'
+  encryption_in_transit:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  encryption_at_rest:
+    value: paid
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/com/see.html
+    quote: 'allows an application to read and write encrypted database files'
+    note: 'From SQLite: the paid SQLite Encryption Extension.'
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  http_api:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  client_languages:
+    value: [Python, Rust]
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/README.md
+    quote: '**Multiple bindings** — Python, Rust, and raw SQL interfaces'
+  command_line:
+    value: yes
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/how-to/cli.md
+    quote: '`gqlite` is an interactive Cypher shell for querying GraphQLite databases from the command line.'
+    confirmed_by_run: true
+  visual_interface:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  change_stream:
+    value: partial
+    version: "1.0.0"
+    checked: 2026-12-27
+    evidence: https://www.sqlite.org/c3ref/update_hook.html
+    quote: 'registers a callback function with the database connection identified by the first argument to be invoked whenever a row is updated, inserted or deleted'
+    confirmed_by_run: true
+    note: 'From SQLite: an update hook and triggers on the graph tables, seeing only writes on the same connection.'

@@ -1,0 +1,61 @@
+{
+ "name": "ArangoDB",
+ "version": "4.0.0",
+ "kind": "server",
+ "client": "HTTP, python-arango 8.3.8",
+ "loader": "arangoimport, then a persistent index on id",
+ "defaults": "Commits are confirmed before they reach the disk, which follows within 100 ms.",
+ "sync": "option",
+ "synced": "The collections are created with waitForSync.",
+ "note": "",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

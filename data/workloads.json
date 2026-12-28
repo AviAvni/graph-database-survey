@@ -1,0 +1,52 @@
+[
+ {
+  "id": "load",
+  "name": "Bulk load",
+  "question": "Load both files, with an index on Person.id. How many people and relationships are there, and what are the sums of their ages and years?"
+ },
+ {
+  "id": "lookup",
+  "name": "Lookup",
+  "question": "What are the name, age and city of the person with this id?"
+ },
+ {
+  "id": "steps_1",
+  "name": "Traversal, 1 step",
+  "question": "How many other people can this person reach in at most 1 step, and what is the sum of their ids?"
+ },
+ {
+  "id": "steps_2",
+  "name": "Traversal, 2 steps",
+  "question": "How many other people can this person reach in at most 2 steps, and what is the sum of their ids?"
+ },
+ {
+  "id": "steps_3",
+  "name": "Traversal, 3 steps",
+  "question": "How many other people can this person reach in at most 3 steps, and what is the sum of their ids?"
+ },
+ {
+  "id": "aggregate",
+  "name": "Filter and aggregate",
+  "question": "For people in this age range: how many live in each city, and what is the sum of their ages?"
+ },
+ {
+  "id": "shortest_path",
+  "name": "Shortest path",
+  "question": "What is the smallest number of steps from one person to another, following relationships in their direction? Null if there is no path."
+ },
+ {
+  "id": "write_single",
+  "name": "Single writes",
+  "question": "Add one person who knows one existing person, in a transaction of its own."
+ },
+ {
+  "id": "write_batch",
+  "name": "Batched writes",
+  "question": "Add 1,000 people who each know one existing person, in one transaction."
+ },
+ {
+  "id": "mixed",
+  "name": "Mixed reads and writes",
+  "question": "Eight clients at once. Of their requests, 40% are lookups, 40% are one-step traversals and 20% are single writes."
+ }
+]

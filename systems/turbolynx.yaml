@@ -1,0 +1,366 @@
+id: turbolynx
+name: TurboLynx
+repo: turbolynx-dslab/TurboLynx
+
+run_modes:
+  value: [embedded]
+  checked: 2026-12-27
+  evidence: https://github.com/turbolynx-dslab/TurboLynx#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/turbolynx-dslab/TurboLynx#readme
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: c9c4d85783dbacc29d2ab46e831bf750e032ea1a
+  checked: 2026-12-27
+
+# The project has no tags or releases.
+version_source:
+  type: commit
+
+code:
+  # The GPORCA optimizer from Greenplum, listed in THIRD-PARTY-NOTICES.md.
+  vendored: [src/optimizer/orca/gporca/, src/include/optimizer/orca/]
+  note: Parts of the remaining code are adapted from DuckDB.
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/getting-started/overview.md
+    quote: 'Property graph (vertices + directed edges + properties)'
+  rdf:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/data-import/formats.md
+    quote: 'Property keys can be full URIs (RDF data) — TurboLynx treats them as opaque strings.'
+    note: The import formats are CSV and JSON. URI property keys from RDF data are kept as plain strings.
+  typed_schema:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/why-turbolynx.md
+    quote: 'it sacrifices write throughput, transactional isolation, and schema enforcement'
+    note: Schemaless by design. Property types are inferred or taken from import headers, not enforced on writes.
+  constraints:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/why-turbolynx.md
+    quote: 'it sacrifices write throughput, transactional isolation, and schema enforcement'
+    note: The project gives up schema enforcement on purpose. The Cypher reference has no constraint statements.
+  nested_values:
+    value: partial
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/data-import/formats.md
+    quote: 'LIST of the element type'
+    note: Lists can be imported from JSON. Maps or documents as properties are not documented.
+  temporal_spatial:
+    value: partial
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/data-import/formats.md
+    quote: 'Calendar date — see [Date format](#date-format)'
+    note: Has date and timestamp types. No point or geometry types are documented.
+  # Querying
+  opencypher:
+    value: partial
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/cypher/overview.md
+    quote: 'A subset of the specification''s clauses is currently implemented'
+    note: MERGE is limited to single nodes.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  other_languages:
+    value: []
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/cypher/overview.md
+    quote: 'TurboLynx''s query language is Cypher, as defined by the [openCypher](https://opencypher.org/) specification.'
+    note: Only Cypher is documented as a query language.
+  variable_length_paths:
+    value: yes
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/cypher/overview.md
+    quote: 'the upper bound can be omitted for unbounded traversal (`*`)'
+  shortest_paths:
+    value: partial
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/test/query/test_ldbc_crud.cpp
+    quote: 'TEST_CASE("shortestPath keeps passthrough rows aligned"'
+    note: shortestPath and all shortest paths are in the code and tests, not in the Cypher reference. No weighted search was found.
+  user_functions:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  graph_algorithms:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Search and AI
+  vector_index:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  full_text_index:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  graph_vector_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  mcp_server:
+    value: partial
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/client-apis/mcp/overview.md
+    quote: 'The alpha MCP server deliberately omits the following'
+    note: Alpha and read only, installed from the source tree.
+  # Storage
+  on_disk:
+    value: yes
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/internals/storage.md
+    quote: 'Chunks are loaded on first access, pinned in memory, and released when done'
+  in_memory:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  property_indexes:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/client-apis/cli/dot-commands.md
+    quote: 'Show index information. *(Not yet implemented — stub for future use.)*'
+    note: The index command is listed as not yet implemented, and the Cypher reference has no way to create one.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/why-turbolynx.md
+    quote: 'If you need an OLTP graph store, full transactions, or write-heavy workloads'
+    note: Transactions are implicit and begin and commit do nothing in the Python API.
+  isolation_level:
+    value: none
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/why-turbolynx.md
+    quote: 'it sacrifices write throughput, transactional isolation, and schema enforcement'
+    note: The project says it gives up transactional isolation.
+  concurrent_writers:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/internals/storage.md
+    quote: 'one writer or N readers'
+    note: A read-write process locks the workspace.
+  durability_settings:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/src/storage/wal.cpp
+    quote: 'Every Log*() already fdatasync''s on return'
+    note: Every write is synced to disk before it returns. This is fixed in the source.
+  # Running it
+  embedded:
+    value: yes
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/getting-started/overview.md
+    quote: 'TurboLynx embeds directly into the calling process.'
+  server:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/why-turbolynx.md
+    quote: 'There is no separate "client" and "server" concept. There is no port to open.'
+    note: A socket server class is in the source but no tool or document uses it.
+  container_image:
+    value: unknown
+    checked: 2026-12-27
+    note: No Dockerfile or published image was found.
+  linux:
+    value: yes
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/installation/overview.md
+    quote: 'This produces the shared library at `${TURBOLYNX_DIR}/build/src/libturbolynx.so`'
+    note: Built from source. No binaries are published.
+  macos:
+    value: partial
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/installation/overview.md
+    quote: 'Build the native binary on the Mac you plan to run it on.'
+    note: Only by building from source.
+  windows:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/installation/overview.md
+    quote: '**Windows is not supported.**'
+    note: The read-only Node.js and MCP packages install there, but no workspace can be created.
+  webassembly:
+    value: yes
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/tools/nodepkg/README.md
+    quote: 'The package bundles the TurboLynx WASM binary'
+    note: Read only. The binary is committed in the repository.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx#readme
+    quote: 'Single-process embedded architecture — no daemon required.'
+    note: No replication between machines. The project describes a single process embedded library.
+  automatic_failover:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx#readme
+    quote: 'Single-process embedded architecture — no daemon required.'
+    note: No failover. The project describes a single process embedded library.
+  sharding:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx#readme
+    quote: 'Single-process embedded architecture — no daemon required.'
+    note: No sharding. The project describes a single process embedded library.
+  distributed_queries:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx#readme
+    quote: 'Single-process embedded architecture — no daemon required.'
+    note: Queries run in one process. The project describes a single process embedded library.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention backups.
+  bulk_import:
+    value: yes
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/client-apis/cli/overview.md
+    quote: 'Bulk-load graph data from CSV files'
+  export:
+    value: unknown
+    checked: 2026-12-27
+    note: Looked at the command line documentation. It can print query results but no whole graph export is documented.
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  query_plans:
+    value: yes
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/client-apis/cli/overview.md
+    quote: 'Print the selected physical plan (no execution)'
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/client-apis/mcp/overview.md
+    quote: 'The v0 release does not support remote agents or authentication'
+    note: Stated for the first MCP server release. The library itself opens no port.
+  role_based_access:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  encryption_in_transit:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/why-turbolynx.md
+    quote: 'There is no port to open.'
+    note: An embedded library without a network layer.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/why-turbolynx.md
+    quote: 'There is no port to open.'
+    note: An embedded library without a network layer.
+  http_api:
+    value: no
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/why-turbolynx.md
+    quote: 'There is no port to open.'
+    note: An embedded library without a network layer. Only a demo application has a web API.
+  client_languages:
+    value: [C, JavaScript, Python]
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/client-apis/overview.md
+    quote: 'Native clients (CLI, C API, Python) produce platform-specific artifacts'
+    note: C, Python and a read-only Node.js binding over WebAssembly.
+  command_line:
+    value: yes
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/client-apis/cli/overview.md
+    quote: 'The `turbolynx` binary is the all-in-one command-line interface for TurboLynx.'
+  visual_interface:
+    value: partial
+    version: "d54b52a"
+    checked: 2026-12-27
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/index.md
+    quote: '<div class="tl-playground" id="tl-playground">'
+    note: A browser playground over sample data. It cannot open a database of your own.
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

@@ -1,0 +1,424 @@
+id: falkordb
+name: FalkorDB
+repo: FalkorDB/FalkorDB
+affiliation: The survey maintainer works on FalkorDB.
+
+run_modes:
+  value: [server]
+  checked: 2026-12-27
+  evidence: https://github.com/FalkorDB/FalkorDB#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/FalkorDB/FalkorDB#readme
+
+license:
+  spdx: SSPL-1.0 OR AGPL-3.0-only
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: a6de8486f1c7d83824eb80c3ce65403a3dad7522
+  checked: 2026-12-27
+  note: Users choose either licence. AGPL-3.0 is OSI-approved, SSPL-1.0 is not.
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+code:
+  generated: [build/graphblas/PreJIT/, graph/src/graph/graphblas/mod.rs]
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/datatypes
+    quote: 'Nodes are persistent graph elements that can be connected to each other via relationships'
+    confirmed_by_run: true
+  rdf:
+    value: partial
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/integration/jena
+    quote: 'allows applications built on Jena to use FalkorDB as a backend for RDF data storage and querying'
+    note: Only through a separate adapter, which lets Apache Jena run SPARQL over data stored in FalkorDB.
+  typed_schema:
+    value: no
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/commands/graph.constraint-create
+    quote: 'FalkorDB supports two types of constraints'
+    confirmed_by_run: true
+    note: Constraints can require a property or make it unique, but cannot set its type.
+  constraints:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/commands/graph.constraint-create
+    quote: 'FalkorDB supports two types of constraints'
+    confirmed_by_run: true
+  nested_values:
+    value: partial
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/datatypes
+    quote: 'Maps cannot be stored as property values'
+    confirmed_by_run: true
+    note: Lists, including nested lists. Maps cannot be stored.
+  temporal_spatial:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/datatypes
+    quote: 'FalkorDB supports the following temporal types'
+    confirmed_by_run: true
+  # Querying
+  opencypher:
+    value: partial
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/cypher/cypher-support
+    quote: 'FalkorDB implements a subset of the Cypher language, which is growing as development continues'
+    confirmed_by_run: true
+    note: The project describes its support as a growing subset of Cypher.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention GQL.
+  other_languages:
+    value: []
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/cypher/cypher-support
+    quote: 'based on the Cypher Query Language Reference (version 9)'
+    note: Cypher is the only query language. A separate Apache Jena adapter adds SPARQL.
+  variable_length_paths:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/cypher/match
+    quote: 'Nodes that are a variable number of relationship→node hops away can be found using the following syntax'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/algorithms/sppath
+    quote: 'procedure finds the shortest paths between a source and a target node'
+    confirmed_by_run: true
+    note: Weighted and unweighted.
+  user_functions:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/udfs
+    quote: 'extend FalkorDB with custom User Defined Functions (UDFs) written in JavaScript'
+    confirmed_by_run: true
+    note: Written in JavaScript.
+  graph_algorithms:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/algorithms
+    quote: 'FalkorDB offers a suite of graph algorithms'
+    confirmed_by_run: true
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/cypher/indexing/vector-index
+    quote: 'uses the HNSW (Hierarchical Navigable Small World) algorithm with cosine similarity or Euclidean distance'
+    confirmed_by_run: true
+    note: HNSW, with cosine or Euclidean distance.
+  full_text_index:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/cypher/indexing/fulltext-index
+    quote: 'to provide full-text indices'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/cypher/indexing/vector-index
+    quote: 'To query the index use either db.idx.vector.queryNodes for node retrieval or db.idx.vector.queryRelationships for relationships'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/genai-tools/mcpserver
+    quote: 'A Model Context Protocol (MCP) server that allows AI models like Claude to interact with FalkorDB using natural language'
+  # Storage
+  on_disk:
+    value: partial
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/design
+    quote: 'FalkorDB stores all data in RAM'
+    note: The graph is held in memory. Snapshots and a log save it to disk.
+  in_memory:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/durability
+    quote: 'Development/Testing save "" appendonly no'
+    confirmed_by_run: true
+  object_storage:
+    value: partial
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/kubeblocks
+    quote: 'Configure a BackupRepo (e.g., S3)'
+    note: For backups only, through the KubeBlocks operator for Kubernetes.
+  property_indexes:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/cypher/indexing/range-index
+    quote: 'Range indexes accelerate equality, range, and geospatial queries on node and relationship properties'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions of a graph.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes copying a graph with GRAPH.COPY, but not branches.
+  # Transactions
+  acid:
+    value: partial
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/design/concurrency
+    quote: 'FalkorDB does not natively support multi-query transactions'
+    confirmed_by_run: true
+    note: Each query is atomic. MULTI/EXEC keeps several queries together, but does not undo the earlier ones if a later one fails. By default, writes reach the disk only in periodic snapshots.
+  isolation_level:
+    value: snapshot
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/design/concurrency
+    quote: 'similar to snapshot isolation'
+    note: Applies to single queries. The documentation calls it similar to snapshot isolation.
+  concurrent_writers:
+    value: no
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/design/mvcc
+    quote: 'Writes to a single graph are applied one at a time'
+    note: Writes to one graph are applied one at a time. Reads continue meanwhile.
+  durability_settings:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/durability
+    quote: 'appendfsync everysec'
+    confirmed_by_run: true
+    note: From Redis.
+  # Running it
+  embedded:
+    value: no
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://github.com/FalkorDB/falkordblite#readme
+    quote: 'It runs Valkey as a separate process and communicates with it over a socket'
+    note: FalkorDBLite, for Python and TypeScript, starts the database as a separate process and talks to it over a socket.
+  server:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/docker
+    quote: '6379 - FalkorDB server (Valkey or Redis)'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/docker
+    quote: 'docker run -p 6379:6379 -p 3000:3000 -it --rm falkordb/falkordb:latest'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0
+    quote: 'falkordb-x64.so'
+  macos:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://github.com/FalkorDB/FalkorDB/releases/tag/v6.4.0
+    quote: 'falkordb-macos-arm64v8.so'
+    note: Apple silicon only.
+  windows:
+    value: partial
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/falkordblite/falkordblite-ts
+    quote: 'Windows users should run under WSL2'
+    note: Only through WSL2 or a container.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: Not mentioned in the documentation, and there is no WebAssembly file in the 6.4.0 release.
+  managed_cloud:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations
+    quote: 'Use FalkorDB Cloud for a fully managed service'
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/replication
+    quote: 'Replicas serve read-only traffic'
+    note: From Redis replication.
+  automatic_failover:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/k8s-support
+    quote: 'uses Redis Sentinel for automatic failover'
+    note: From Redis. Needs Redis Sentinel or cluster mode.
+  sharding:
+    value: no
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/cluster
+    quote: 'it lives entirely on the shard whose slot range covers'
+    note: A cluster spreads graphs over several machines, but each graph stays on one.
+  distributed_queries:
+    value: no
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/cluster
+    quote: 'The client sends each query to the shard that owns the graph being queried'
+    note: Each query runs on the machine that holds its graph.
+  # Operations
+  online_backup:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/operations/durability
+    quote: 'Create RDB snapshot in background (non-blocking)'
+    confirmed_by_run: true
+    note: From Redis, whose snapshots are written in the background.
+  bulk_import:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/integration/bulk-loader
+    quote: 'Import large graphs from CSV files into FalkorDB using the falkordb-bulk-loader tool'
+  export:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://github.com/FalkorDB/graph-exporter#readme
+    quote: 'exports both nodes and edges to separate CSV files'
+    note: A separate command-line tool writes nodes and relationships to CSV files.
+  metrics:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://redis.io/docs/latest/commands/info/
+    quote: 'returns information and statistics about the server in a format that is simple to parse by computers'
+    note: From Redis, through its INFO command. The Kubernetes setup in the documentation adds an exporter for Prometheus.
+  query_plans:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/commands/graph.explain
+    quote: 'returns the execution plan FalkorDB would use for a query without running it'
+    confirmed_by_run: true
+  slow_query_log:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/commands/graph.slowlog
+    quote: '10 of the slowest queries'
+    confirmed_by_run: true
+    note: The ten slowest queries of each graph.
+  # Security
+  authentication:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/commands/acl
+    quote: 'password:<password>: Sets a password for the user'
+    confirmed_by_run: true
+    note: From Redis.
+  role_based_access:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/commands/acl
+    quote: 'Restricts access to graphs matching the given pattern with fine-grained read/write permissions'
+    confirmed_by_run: true
+    note: From Redis. Rules are set for each user, by command and graph name.
+  encryption_in_transit:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://github.com/FalkorDB/FalkorDB/blob/v6.4.0/build/runtime/Dockerfile
+    quote: 'the server, built with BUILD_TLS=yes'
+    confirmed_by_run: true
+    note: 'From Redis. The container image turns it on with TLS=1.'
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: paid
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/enterprise/operations/query-console.md
+    quote: 'Every query, Explain, and Profile is recorded in the audit log'
+    note: In the Enterprise admin server and the hosted service. It covers admin actions and console queries.
+  # Integration
+  bolt:
+    value: no
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://github.com/FalkorDB/FalkorDB/blob/v6.4.0/src/config.rs#L283
+    quote: 'LoadArg::BoltPort => {}'
+    confirmed_by_run: true
+    note: Version 6.4.0 accepts the BOLT_PORT setting but ignores it, so no port opens. The documentation still describes experimental support.
+  http_api:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/integration/rest
+    quote: 'Execute a Cypher query on the specified graph'
+    confirmed_by_run: true
+    note: Through FalkorDB Browser, which is part of the container image.
+  client_languages:
+    value: [C#, Elixir, Go, Java, JavaScript, PHP, Python, Ruby, Rust]
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/getting-started/clients
+    quote: 'Official FalkorDB client libraries for Python, Node.js, Java, Rust, Go, PHP, C#, Elixir, and Ruby'
+  command_line:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://github.com/FalkorDB/falkordb-cli#readme
+    quote: 'Interactive Mode: Redis-cli-like interactive shell for executing Cypher queries'
+    note: falkordb-cli, a separate project tool that must be downloaded or built.
+  visual_interface:
+    value: yes
+    version: "6.4.0"
+    checked: 2026-12-27
+    evidence: https://docs.falkordb.com/browser
+    quote: 'FalkorDB Browser is a web UI accessible at'
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

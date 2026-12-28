@@ -1,0 +1,47 @@
+{
+ "name": "CozoDB",
+ "version": "0.7.6",
+ "kind": "embedded",
+ "client": "Python library, pycozo 0.7.6",
+ "loader": "its CsvReader, into relations keyed by the ids",
+ "defaults": "A confirmed commit survives a crash of the program, but not a power loss, because it is not synced to disk.",
+ "sync": "none",
+ "synced": "CozoDB has no setting that makes its RocksDB storage engine sync every commit.",
+ "note": "Queries are CozoScript, a form of Datalog. It runs on the RocksDB engine; CozoDB's SQLite engine syncs its commits but is a different storage engine.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "name": "GraphQLite",
+ "version": "1.0.0",
+ "kind": "embedded",
+ "client": "Python library, graphqlite 1.0.0",
+ "loader": "its bulk insert methods for Python, which need no index to be created",
+ "defaults": "Commits are synced, but SQLite says a power loss right after one can still undo it on some file systems.",
+ "sync": "option",
+ "synced": "PRAGMA synchronous = EXTRA, which SQLite advises for its default rollback journal.",
+ "note": "Traversals of two and three steps and shortest paths use its graph algorithms, on a copy of the graph that each connection loads into memory when it opens. A batch is 1,000 CREATE statements in one transaction, because UNWIND does not use the index.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

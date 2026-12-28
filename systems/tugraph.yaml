@@ -1,0 +1,406 @@
+id: tugraph
+name: TuGraph
+repo: TuGraph-family/tugraph-db
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/9.olap&procedure/1.procedure/4.Python-procedure.rst
+
+query_languages:
+  value: [Cypher, GQL]
+  checked: 2026-12-27
+  evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/8.query/2.gql.md
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 067f13f27dcb01e6ba7bd9530c45edd34955fe14
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+code:
+  vendored: [src/core/lmdb/, include/tools/json.hpp, include/tools/date.h]
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/4.schema.md
+    quote: 'Property Graph: vertexs and edges can have properties associated with them, and each property can have a different type.'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  typed_schema:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/4.schema.md
+    quote: 'TuGraph is a strong schema, directed property graph database with multi-graph capability.'
+    confirmed_by_run: true
+  constraints:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/4.schema.md
+    quote: 'If a unique index is created for a node label, when modifying a node for that label, a data integrity check is first performed'
+    confirmed_by_run: true
+    note: Unique indexes, property types, required or optional fields, and allowed edge endpoint types.
+  nested_values:
+    value: partial
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/4.schema.md
+    quote: 'The dynamic vector containing 32-bit float numbers'
+    confirmed_by_run: true
+    note: The only list type is a vector of floats. No general list or map type is listed.
+  temporal_spatial:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/4.schema.md
+    quote: '| POINT | | | EWKB format data of point |'
+    confirmed_by_run: true
+    note: The same type table lists DATE and DATETIME.
+  # Querying
+  opencypher:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'TuGraph provides Cypher graph query language that follows the OpenCypher standard.'
+    confirmed_by_run: true
+  gql:
+    value: partial
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/8.query/2.gql.md
+    quote: 'Not all GQL syntax is fully supported at the moment'
+    confirmed_by_run: true
+    note: The project says it implements part of ISO GQL, with some extensions and changes.
+  other_languages:
+    value: []
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'TuGraph provides Cypher graph query language that follows the OpenCypher standard.'
+    note: Cypher and part of GQL are the only query languages documented.
+  variable_length_paths:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/8.query/1.cypher.md
+    quote: 'MATCH (martin {name: ''Charlie Sheen''})-[:ACTED_IN*1..3]-(movie:Movie)'
+    confirmed_by_run: true
+  shortest_paths:
+    value: partial
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/procedures/algo_cpp/sssp_procedure_v2.cpp
+    quote: 'std::function<bool(OutEdgeIterator &, double &)> edge_filter = edge_convert_default<double>;'
+    confirmed_by_run: true
+    note: Built-in shortest path procedures count every edge as 1. Weighted search needs a user-written procedure.
+  user_functions:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/README.md
+    quote: 'Stored procedure with C++/Python API'
+  graph_algorithms:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/3.what-is-tugraph.md
+    quote: 'Built-in 34 graph analysis algorithm'
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/src/cypher/procedure/procedure.cpp
+    quote: 'Index type should be one of them : hnsw, ivf_flat'
+    confirmed_by_run: true
+    note: HNSW or IVF-Flat on vertex properties. Documented in the Chinese pages.
+  full_text_index:
+    value: partial
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/Options.cmake
+    quote: 'option(ENABLE_FULLTEXT_INDEX "Enable fulltext index." OFF)'
+    confirmed_by_run: true
+    note: Left out of the published server image and Debian package. It has to be built from source with this option, and then uses Apache Lucene and returns scored results.
+  graph_vector_queries:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/zh-CN/source/8.query/3.vector_index.md
+    quote: '根据向量搜索出点，返回age小于30的点，然后再查这些点的一度邻居是谁。'
+    confirmed_by_run: true
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: No MCP server was found in the documentation or in the project's repository list.
+  # Storage
+  on_disk:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'TuGraph is a disk-based graph database, and data is loaded into memory only when it is accessed.'
+    confirmed_by_run: true
+  in_memory:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  property_indexes:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'Primary key indexes and secondary indexes correspond to B+ tables in LMDB, supporting index value addition, deletion, query'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The docs describe restoring backups to a point in time, not queries on earlier data.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/src/server/bolt_handler.cpp
+    quote: 'std::string err = FMA_FMT("receive {}, but explicit transactions are " "not currently supported.", ToString(type));'
+    confirmed_by_run: true
+    note: Over Bolt each query is its own transaction. Grouping needs a stored procedure. The 4.5.2 code leaves durable off by default, although the docs say it is on.
+  isolation_level:
+    value: serializable
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/README.md
+    quote: 'Full ACID support with serializable transactions'
+  concurrent_writers:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'multi-threaded writing is implemented at the KV layer, solving the disadvantage of low write performance of LMDB.'
+    note: For Cypher, optimistic multi-writer transactions are off by default (optimistic_txn).
+  durability_settings:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/5.installation%26running/7.tugraph-running.md
+    quote: 'Turning off persistence can reduce the disk IO overhead when writing, but data may be lost in extreme cases'
+    confirmed_by_run: true
+    note: The durable setting.
+  # Running it
+  embedded:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/9.olap&procedure/1.procedure/4.Python-procedure.rst
+    quote: 'Similar to SQLite and Neo4j, TuGraph can work in embedded mode.'
+    confirmed_by_run: true
+    note: A Python and C++ library that opens the database in the application.
+  server:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/6.utility-tools/6.tugraph-cli.md
+    quote: 'can be used to submit OpenCypher requests to the TuGraph server.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/README.md
+    quote: 'named `tugraph/tugraph-runtime-[os]:[tugraph version]`'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/5.installation%26running/1.environment.md
+    quote: 'TuGraph is compatible with popular operating systems, including Ubuntu, CentOS, SUSE'
+  macos:
+    value: partial
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/5.installation%26running/3.docker-deployment.md
+    quote: 'TuGraph provides arm64 images for M1 machines.'
+    note: Through a Linux container image.
+  windows:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation lists Linux systems and Docker images, and does not mention Windows.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The docs describe deploying the community edition into the user's own Alibaba Cloud account, not a hosted service.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'both master and slave nodes can process read requests.'
+    note: The HA code and docs are in the open repository, but the introduction also lists high availability as an Enterprise Edition feature.
+  automatic_failover:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/5.installation%26running/8.high-availability-mode.md
+    quote: 'If the `leader` server fails, other servers will automatically select a new `leader`.'
+    note: Needs three or more servers. The introduction also lists high availability as an Enterprise Edition feature.
+  sharding:
+    value: no
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/12.contributor-manual/5.roadmap.md
+    quote: 'in the short term, does not consider data sharding'
+    note: The roadmap says sharding is not being considered for now.
+  distributed_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe one query running on several machines.
+  # Operations
+  online_backup:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'TuGraph''s backup function can be divided into active/scheduled, offline/online, and full/incremental backup.'
+    confirmed_by_run: true
+  bulk_import:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/6.utility-tools/1.data-import.md
+    quote: '`lgraph_import` supports importing data from CSV files and JSON data sources.'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'TuGraph can perform data export on graph data already stored in TuGraph using the command-line tool `lgraph_export`.'
+    confirmed_by_run: true
+    note: CSV or JSON.
+  metrics:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/10.permission/4.monitoring.md
+    quote: 'TuGraph Monitor packages the index data received from TuGraph into the format required by Prometheus'
+    note: Through the separate TuGraph Monitor tool.
+  query_plans:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/src/cypher/execution_plan/scheduler.cpp
+    quote: 'if (plan->CommandType() == parser::CmdType::EXPLAIN) { header = "@plan";'
+    confirmed_by_run: true
+    note: EXPLAIN and PROFILE, found in the source. The Cypher documentation does not mention them.
+  slow_query_log:
+    value: no
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/10.permission/5.log.md
+    quote: 'TuGraph keeps two types of logs: server logs and audit logs.'
+    note: There are only server logs and audit logs.
+  # Security
+  authentication:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/5.installation%26running/7.tugraph-running.md
+    quote: 'Disable REST authentication. The default is false.'
+    confirmed_by_run: true
+  role_based_access:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/10.permission/1.privilege.md
+    quote: 'The permissions that define access control are assigned to roles, and the roles are then assigned to users.'
+    confirmed_by_run: true
+    note: Per graph. Property level permissions are in the commercial version only.
+  encryption_in_transit:
+    value: partial
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/5.installation&running/7.tugraph-running.md
+    quote: 'When HTTPS is enabled, only the HTTPS service is enabled on the REST server.'
+    confirmed_by_run: true
+    note: HTTPS covers the REST server. No TLS was found in the source of the Bolt server.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation says audit logs are encrypted, but does not mention encryption of graph data.
+  audit_log:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/10.permission/5.log.md
+    quote: 'audit logs maintain encrypted information for every operation performed on the server.'
+    confirmed_by_run: true
+    note: Off by default (enable_audit_log).
+  # Integration
+  bolt:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/7.client-tools/5.bolt-client.md
+    quote: 'TuGraph implements Neo4j''s bolt protocol, you can use Neo4j''s client to access TuGraph.'
+    confirmed_by_run: true
+    note: Explicit transactions are not supported.
+  http_api:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/7.client-tools/7.restful-api.md
+    quote: 'TuGraph provides HTTP RESTful APIs, which allow users to access TuGraph servers through HTTP requests remotely.'
+    confirmed_by_run: true
+  client_languages:
+    value: [C++, Java, Python]
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'TuGraph uses brpc, which supports rpc clients in Java, Python, and C++.'
+    note: The Java SDK is documented as no longer maintained. Other languages use Neo4j's Bolt drivers.
+  command_line:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'The command-line tool `lgraph_cypher` is a query client that can be used to submit OpenCypher requests to the TuGraph server.'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "4.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'TuGraph Browser is a visual interface for direct users of graph databases'
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

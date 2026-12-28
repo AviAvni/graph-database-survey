@@ -1,0 +1,401 @@
+id: sparrowdb
+name: SparrowDB
+repo: ryaker/SparrowDB
+
+run_modes:
+  value: [embedded]
+  checked: 2026-12-27
+  evidence: https://github.com/ryaker/SparrowDB#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/ryaker/SparrowDB#readme
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 8071f879ad6e1a7a005982936b0d3ffb4bb379a2
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'It stores property graphs with labeled nodes and typed directed edges'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF in the database itself. The separate SparrowOntology library imports and exports Turtle.
+  typed_schema:
+    value: partial
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowOntology#readme
+    quote: 'Err if unknown property, type mismatch, or required field missing'
+    note: Only through the separate SparrowOntology library by the same author. Writes made directly to the database are not checked.
+  constraints:
+    value: partial
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb-cypher/src/parser.rs
+    quote: '"expected UNIQUE, got {:?}"'
+    confirmed_by_run: true
+    note: The database enforces uniqueness only. The separate SparrowOntology library can require properties on its own writes.
+  nested_values:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb/src/helpers.rs
+    quote: 'which has no scalar storage representation \ and cannot be written as a property value'
+    confirmed_by_run: true
+    note: Lists and maps cannot be stored as properties.
+  temporal_spatial:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb-execution/src/functions.rs
+    quote: 'Returns `Value::Int64` with the number of milliseconds since the Unix epoch'
+    confirmed_by_run: true
+    note: Stored values are integers, byte strings and floats only. datetime() returns an integer, and there is no point type.
+  # Querying
+  opencypher:
+    value: partial
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/cypher-reference.md
+    quote: 'SparrowDB supports a substantial subset of openCypher.'
+    confirmed_by_run: true
+    note: The project calls it a subset.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention GQL.
+  other_languages:
+    value: []
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB#readme
+    quote: 'gives you a real Cypher query interface'
+    note: Cypher is the only query language described.
+  variable_length_paths:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/cypher-reference.md
+    quote: 'MATCH (a:Person {name: ''Alice''})-[:KNOWS*1..3]->(b:Person)'
+    confirmed_by_run: true
+  shortest_paths:
+    value: partial
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/cypher-reference.md
+    quote: 'Returns the path length (as an integer) between two nodes'
+    confirmed_by_run: true
+    note: Unweighted, and returns only the length.
+  user_functions:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb-execution/src/engine/procedure.rs
+    quote: 'other => Err(sparrowdb_common::Error::InvalidArgument(format!( "unknown procedure: {other}"'
+    note: Procedures are a fixed list in the source, and any other name is refused.
+  graph_algorithms:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb-execution/src/engine/procedure.rs
+    quote: 'Currently implemented procedures: /// - `db.index.fulltext.queryNodes(indexName, query)`'
+    confirmed_by_run: true
+    note: The procedure list has full-text search and schema calls only, with no graph algorithms.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/FUTURE-vector-bridge.md
+    quote: 'HNSW index (pure Rust, no deps; cosine / euclidean / dot)'
+    confirmed_by_run: true
+    note: HNSW. Not in the README or user guides; the project has deferred further vector work.
+  full_text_index:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB#readme
+    quote: '**Full-text search** — relevance-scored `queryNodes` without Elasticsearch'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: partial
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/FUTURE-vector-bridge.md
+    quote: '**The graph join is undemonstrated.**'
+    note: hybrid_search() can be called from Cypher, but the project says joining its results to the graph is not yet shown to work.
+  mcp_server:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB#readme
+    quote: 'SparrowDB ships with a first-class **MCP server** (`sparrowdb-mcp`)'
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb-storage/src/csr.rs
+    quote: 'The OS pages data in on first access and evicts cold pages under //! memory pressure.'
+    confirmed_by_run: true
+    note: Stated in the source for the edge files, which are memory-mapped.
+  in_memory:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'All state lives in a directory on the local filesystem.'
+    confirmed_by_run: true
+    note: A database is always a directory on disk.
+  object_storage:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'All state lives in a directory on the local filesystem.'
+    note: Local disk only.
+  property_indexes:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'The property index supports equality and range queries on inline strings (≤ 7 bytes) and integers.'
+    note: Longer strings are not indexed and are scanned.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes snapshot read transactions, but not reading earlier versions.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb/src/db.rs
+    quote: '**Atomicity** — if any query in the batch fails, the entire batch is'
+    note: Through execute_batch or the Rust write transaction. Cypher and Bolt have no BEGIN or COMMIT. Label creation is not atomic.
+  isolation_level:
+    value: snapshot
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: '**Snapshot isolation for property updates.**'
+    note: Documented for property updates seen by the Rust read transaction.
+  concurrent_writers:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'If the flag is already `true`, `Error::WriterBusy` is returned immediately'
+    confirmed_by_run: true
+    note: One writer at a time.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe a setting. Commits are described as synced to disk.
+  # Running it
+  embedded:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'SparrowDB is an embedded, single-process graph database written in Rust.'
+    confirmed_by_run: true
+  server:
+    value: partial
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'and an HTTP REST server (`sparrowdb-server`, port 7480 by default)'
+    note: The project describes an embedded library. HTTP and Bolt servers are in the repository but are not published, so they are built from source.
+  container_image:
+    value: unknown
+    checked: 2026-12-27
+    note: No image or Dockerfile is described.
+  linux:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB#readme
+    quote: '| Linux x64 (glibc) | Yes |'
+  macos:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB#readme
+    quote: '| macOS arm64 (Apple Silicon) | Yes |'
+    note: Prebuilt for Apple silicon, in the Node.js package.
+  windows:
+    value: partial
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB#readme
+    quote: '| Windows x64 | No — build from source |'
+    note: Built from source only.
+  webassembly:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/design-decisions.md
+    quote: 'WASM (not started)'
+    note: Listed as not started.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'There is no replication, no sharding, and no network protocol.'
+    note: No replication.
+  automatic_failover:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'There is no replication, no sharding, and no network protocol.'
+    note: Without replication there is no failover.
+  sharding:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'There is no replication, no sharding, and no network protocol.'
+    note: No sharding.
+  distributed_queries:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'SparrowDB is a single-process, single-machine embedded store.'
+    note: Runs on one machine.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  bulk_import:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB#readme
+    quote: '`sparrowdb bulk-import` ingests node and edge CSVs'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb/src/export.rs
+    quote: 'full contents of a [`super::GraphDb`] to JSON'
+    note: GraphDb::export_json in Rust. The DOT export is for drawing and leaves out most properties.
+  metrics:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb-metrics/Cargo.toml
+    quote: 'Prometheus metrics exporter for SparrowDB runtime'
+    note: A separate Rust crate that is not published; queries must run through it to be counted.
+  query_plans:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/api-reference.md
+    quote: 'Authorization: Bearer <token>'
+    note: HTTP server only, with one bearer token. The Bolt server has none.
+  role_based_access:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb-server/src/auth.rs
+    quote: 'Phase A supports a single bearer token (or no auth, gated to loopback).'
+    note: One shared token, without roles.
+  encryption_in_transit:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/specs/291-http-sse-transport.md
+    quote: 'Phase 1: rely on reverse proxy (nginx, caddy). Phase 4: native TLS option.'
+    note: Planned for a later phase. The design relies on a reverse proxy.
+  encryption_at_rest:
+    value: partial
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb/src/db.rs
+    quote: 'derived from column files which are also unencrypted on disk'
+    confirmed_by_run: true
+    note: Optional, and covers the write-ahead log. The source says column files are not encrypted.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/bolt-server.md
+    quote: 'SparrowDB ships a standalone Bolt v4.x server'
+    note: Built from source. No transactions, query parameters or authentication over Bolt.
+  http_api:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/api-reference.md
+    quote: 'Auth required. Executes a single Cypher statement.'
+    note: Built from source.
+  client_languages:
+    value: [JavaScript, Python, Ruby, Rust]
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB#readme
+    quote: 'It links directly into your process — Rust, Python, Node.js, or Ruby'
+    note: The Python and Ruby bindings are in the repository but are not published as packages.
+  command_line:
+    value: yes
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB#readme
+    quote: 'sparrowdb query --db my.db "MATCH (n:Person) RETURN n.name LIMIT 10"'
+    confirmed_by_run: true
+  visual_interface:
+    value: no
+    version: "0.1.27"
+    checked: 2026-12-27
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/bolt-server.md
+    quote: '[gdotv](https://gdotv.app) is a graph visualization client for Neo4j-compatible'
+    note: No tool of its own. The documentation points to gdotv and Neo4j Browser.
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

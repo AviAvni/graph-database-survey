@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Method and data{% endblock %}
+{% block main %}
+<h1>Method and data</h1>
+<div class="prose">
+<h2>Download</h2>
+<p><a href="survey.csv">survey.csv</a> has one row per system. <a href="survey.json">survey.json</a> has everything, including sources and dates.</p>
+
+<h2>Where the numbers come from</h2>
+<p>A program collects stars, commits, issues, versions and code from each project’s GitHub repository. People record licences, query languages and how each system runs, with a link to the source.</p>
+<dl>
+  <dt>Version</dt><dd>The highest version among the project’s release tags, or the version in the file it releases from if it does not use tags. Pre-releases count only if there is nothing else.</dd>
+  <dt>Own code</dt><dd>Counted with scc at the latest commit. Tests, documentation, examples, scripts, formal proofs, bundled libraries and generated files are sorted out by folder and file name, with corrections for each project.</dd>
+  <dt>Trends</dt><dd>Commits on the default branch in each of the last 36 full months, and the dates of version tags. Months from before a repository was created are gray, and so are months we know belong to the project it was forked from.</dd>
+  <dt>Star growth</dt><dd>The difference between our own weekly counts. GitHub shows when each star was given only to people with access to a repository, so those dates are not used.</dd>
+</dl>
+
+<h2>Features</h2>
+<p>The checklist is filled in from each project’s documentation, and sometimes from its source code. Every answer except “unknown” has a link to the page and the passage it rests on. Once a week, a program checks that the passages are still there. The same rules apply to every system.</p>
+<p>AI assistants did most of the reading. The projects themselves have not reviewed their entries, and nobody outside FalkorDB has reviewed FalkorDB’s.</p>
+
+<h2>How the answers were checked</h2>
+<p>In December 2026, AI assistants that had not seen our answers answered every question a second time. We settled each difference by going back to the source.</p>
+<dl>
+  <dt>First sample</dt><dd>Of 306 answers chosen at random, 18 were wrong (5.9%, or between 4% and 9% allowing for chance). In 12 of them we had written “unknown” although a source had the answer.</dd>
+  <dt>All answers</dt><dd>Because that was more than the 5% we had set as the limit, all 1,904 answers were compared. Of the 1,445 that were not “unknown”, 20 changed. Of the 459 that were, 89 got an answer.</dd>
+  <dt>Running the systems</dt><dd>Small programs run {{ probed.systems }} of the {{ rows | length }} systems and confirm {{ "{:,}".format(probed.answers) }} answers, including things that are missing. This corrected five answers that both rounds of reading had missed. The programs run again when an answer or a program changes. {% if probed.missing %}Not run: {{ probed.missing | join(", ") }}, because no build of the version we describe has been published.{% endif %}</dd>
+</dl>
+<p>Both rounds were done by the same kind of AI assistant, so they can share a mistake. If you find one, please report it.</p>
+
+<h2>Benchmarks</h2>
+<p>Every system gets the same generated graph, the same questions, two processors and 4 GB of memory, and runs with its documented defaults. Each one is asked in its own query language and loaded with its own bulk loader. An answer has to be equal to the right one, which is worked out without a database.</p>
+<p>{{ measured | length }} of the {{ rows | length }} systems have been measured. Every run on GitHub is compared with the answers in this report, and fails if they differ.</p>
+{% if times %}<p>GitHub gives every run another machine, so the times come only from those with an AMD EPYC 7763 processor. At least {{ times.values() | map(attribute="passes") | min }} of them each ran every system, one after another. We show the middle one and how far they differed, and mark a result as uneven if the highest was more than 10% above the lowest.</p>{% endif %}
+
+<h2>What is missing</h2>
+<p>{% if assessed | length < rows | length %}Features have been assessed for {{ assessed | length }} of the {{ rows | length }} systems. {% endif %}{% if not times %}No benchmark times are published. {% endif %}Larger graphs have not been tried.</p>
+
+<h2>Problems in this collection</h2>
+{% if failures %}
+<p>These sources could not be read, so the report shows the last good value:</p>
+<ul>{% for failure in failures %}<li>{{ failure.system }}, {{ failure.source }}: {{ failure.error }}</li>{% endfor %}</ul>
+{% else %}
+<p>None. Every source answered on {{ as_of | date }}.</p>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{
+ "name": "OverGraph",
+ "version": "0.18.2",
+ "kind": "embedded",
+ "client": "Python library, overgraph 0.18.2, queries in GQL",
+ "loader": "batch_upsert_nodes and batch_upsert_edges in ingest mode, 10,000 at a time",
+ "defaults": "Commits are synced to disk in groups, every 50 ms, so a crash can lose the latest ones.",
+ "sync": "option",
+ "synced": "wal_sync_mode=\"immediate\"",
+ "note": "Traversals and the totals raise the query limits on paths and rows, which are passed with each request. A batch of writes uses a write transaction of the library, because there is no UNWIND. Shortest paths look at most 16 steps far, the default limit.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

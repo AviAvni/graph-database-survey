@@ -1,0 +1,400 @@
+id: orientdb
+name: OrientDB
+repo: orientechnologies/orientdb
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://orientdb.dev/docs/3.2.x/java/Document-API-Database.html
+
+query_languages:
+  value: [SQL (OrientDB dialect), Gremlin]
+  checked: 2026-12-27
+  evidence: https://orientdb.dev/docs/3.2.x/tinkerpop3/OrientDB-TinkerPop3.html
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: license.txt
+  reviewed_blob: 8dada3edaf50dbc082c9a125058f25def75e625a
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/datamodeling/Tutorial-Document-and-graph-model.html
+    quote: 'OrientDB''s graph model is represented by the concept of a property graph'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: Only an old TinkerPop 2 Java page mentions an RDF adapter. SPARQL is not documented.
+  typed_schema:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/general/Schema.html
+    quote: 'Bear in mind that each field must belong to one of the supported types'
+    confirmed_by_run: true
+  constraints:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/general/Schema.html
+    quote: 'This field cannot be null.'
+    confirmed_by_run: true
+    note: Mandatory, not null, minimum, maximum and unique indexes.
+  nested_values:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/general/Types.html
+    quote: 'The Records are contained inside the owner as values of the entries'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/indexing/Spatial-Index.html
+    quote: 'OrientDB supports the following Geometry objects'
+    confirmed_by_run: true
+    note: Also Date and Datetime property types.
+  # Querying
+  opencypher:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention running Cypher. It only compares Cypher with SQL for Neo4j users.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  other_languages:
+    value: [Gremlin, SQL (OrientDB dialect)]
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/tinkerpop3/OrientDB-TinkerPop3.html
+    quote: 'OrientDB adheres to the Apache TinkerPop standard and implements TinkerPop Stack interfaces.'
+    note: Gremlin comes through the orientdb-gremlin package.
+  variable_length_paths:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/sql/SQL-Match.html
+    quote: 'Defines the maximum depth for this single path.'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/sql/SQL-Functions.html
+    quote: 'Returns the cheapest path between two vertices using the'
+    confirmed_by_run: true
+  user_functions:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/admin/Functions.html
+    quote: 'A Function is an executable unit of code that can take parameters and return a result.'
+    confirmed_by_run: true
+  graph_algorithms:
+    value: unknown
+    checked: 2026-12-27
+    note: The function reference lists path finding only. No whole graph algorithms are documented.
+  # Search and AI
+  vector_index:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  full_text_index:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/indexing/Full-Text-Index.html
+    quote: 'you can also create FullText indexes using the'
+    confirmed_by_run: true
+    note: Lucene index.
+  graph_vector_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention vector search.
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation and the GitHub organisation show none.
+  # Storage
+  on_disk:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/internals/plocal-storage-engine.html
+    quote: 'disk cache which contains disk data that are split by fixed size portions (pages)'
+    confirmed_by_run: true
+  in_memory:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/internals/Memory-storage.html
+    quote: 'A database using memory storage is designated by a URL of the form'
+    confirmed_by_run: true
+  object_storage:
+    value: no
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/orientdb-docs/blob/fb69cc36a1b5047047ae2f85bfd516a2f3b1f8c7/src/java/Graph-Database-Tinkerpop.md
+    quote: 'OrientDB supports three different kinds of storages'
+    confirmed_by_run: true
+    note: The kinds of storage are local files, memory and a remote server.
+  property_indexes:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/indexing/Indexes.html
+    quote: 'It is durable, transactional and supports range queries. It is the default index type.'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/internals/Write-Ahead-Log.html
+    quote: 'Flush is performed every second in background thread (it is trade off between performance and durability).'
+    confirmed_by_run: true
+    note: Atomic multi statement transactions. By default the write-ahead log is flushed about once a second, not on each commit.
+  isolation_level:
+    value: repeatable_read
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/internals/Transactions.html
+    quote: 'REPEATABLE READS, allowed only with plocal and memory protocols.'
+    note: READ COMMITTED is the default and the only level over the remote protocol.
+  concurrent_writers:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/general/Concurrency.html
+    quote: 'OrientDB uses an optimistic approach to concurrency.'
+    confirmed_by_run: true
+    note: Conflicts fail at commit and must be retried.
+  durability_settings:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/orientdb/blob/3.2.59/core/src/main/java/com/orientechnologies/orient/core/config/OGlobalConfiguration.java
+    quote: 'Indicates whether a force sync should be performed during WAL page flush'
+    confirmed_by_run: true
+    note: Settings such as storage.wal.syncOnPageFlush and storage.wal.commitTimeout.
+  # Running it
+  embedded:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/java/Document-API-Database.html
+    quote: 'refers to a database that is in the current system'
+    confirmed_by_run: true
+  server:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/internals/DB-Server.html
+    quote: 'is a multi-threaded Java application that listens to remote commands'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/admin/Docker-Home.html
+    quote: 'docker run -d --name orientdb -p 2424:2424 -p 2480:2480'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/orientdb#readme
+    quote: 'can run on any platform without configuration and installation'
+    note: Runs on the Java virtual machine.
+  macos:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/orientdb#readme
+    quote: 'can run on any platform without configuration and installation'
+    note: Runs on the Java virtual machine.
+  windows:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/orientdb#readme
+    quote: 'can run on any platform without configuration and installation'
+    note: Runs on the Java virtual machine.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service from the project.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/distributed/Distributed-Architecture.html
+    quote: 'where the server is in read-only mode, accepting only idempotent commands, like Reads and Query'
+  automatic_failover:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/distributed/Distributed-Sharding.html
+    quote: 'When a node goes down, the clusters where the node was master are reassigned to other servers.'
+    note: 'Multi-master: every full node accepts writes.'
+  sharding:
+    value: partial
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/distributed/Distributed-Sharding.html
+    quote: 'OrientDB supports sharding of data at class level by using multiple clusters'
+    note: Set up by hand, and the application picks the shard. In 3.2.59 queries read only the local server, because the check for sharding is switched off in the source.
+  distributed_queries:
+    value: no
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/orientdb/blob/3.2.59/distributed/src/main/java/com/orientechnologies/orient/server/distributed/impl/ODatabaseDocumentDistributed.java
+    quote: 'return true; } } */ return false; }'
+    note: The documentation describes it, but in 3.2.59 the check that starts such queries, isSharded(), always answers false.
+  # Operations
+  online_backup:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/enterprise-agent#readme
+    quote: 'Non-Stop Incremental Backups and Delta Synchronization'
+    note: Needs the free Enterprise agent plugin for non-stop backup. The built-in BACKUP command blocks writes.
+  bulk_import:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/etl/ETL-Introduction.html
+    quote: 'provides support for moving data to and from OrientDB databases using ETL processes'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/admin/Export-to-and-Import-from-JSON.html
+    quote: 'command exports the current opened database into a file.'
+    confirmed_by_run: true
+    note: To JSON. This version writes extra commas between records, so other JSON readers reject the file. OrientDB can read it back.
+  metrics:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/ee/Profiler.html
+    quote: 'comes with a profiler that collects all the metrics about the engine and the system'
+    note: From the Enterprise agent plugin, now free and open source. Basic cache figures are also exposed over JMX.
+  query_plans:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/sql/SQL-Explain.html
+    quote: 'EXPLAIN SQL command returns information about query execution planning'
+    confirmed_by_run: true
+  slow_query_log:
+    value: partial
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/orientdb-docs/blob/fb69cc36a1b5047047ae2f85bfd516a2f3b1f8c7/src/ee/Server-Profiler.md
+    quote: '`Max`, the maximum execution time of the query'
+    note: The query profiler of the Enterprise Agent, now open source, shows timings per query. There is no log or time limit.
+  # Security
+  authentication:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/security/Database-Security.html
+    quote: 'you need to specify the user name and the password to use'
+    confirmed_by_run: true
+  role_based_access:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/security/Database-Security.html
+    quote: 'OrientDB uses a security model based on the concepts of users and roles.'
+    confirmed_by_run: true
+  encryption_in_transit:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/security/Using-SSL-with-OrientDB.html
+    quote: 'OrientDB provides support for securing its HTTP and BINARY protocols through SSL.'
+  encryption_at_rest:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/security/Database-Encryption.html
+    quote: 'OrientDB can encrypt records on disk.'
+  audit_log:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/enterprise-agent#readme
+    quote: 'professional enterprise tools such as support forAuditing Tools, Metrics recording'
+    note: Needs the Enterprise agent plugin, open source under Apache 2.0. Some older pages still ask for a commercial licence.
+  # Integration
+  bolt:
+    value: no
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://github.com/orientechnologies/orientdb-docs/blob/fb69cc36a1b5047047ae2f85bfd516a2f3b1f8c7/src/apis-and-drivers/README.md
+    quote: 'OrientDB supports 3 kinds of drivers:'
+    confirmed_by_run: true
+    note: The drivers use OrientDB's binary protocol, HTTP or Java.
+  http_api:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/misc/OrientDB-REST.html
+    quote: 'OrientDB RESTful HTTP protocol allows to talk with a OrientDB Server instance'
+    confirmed_by_run: true
+  client_languages:
+    value: [C#, Java, JavaScript, PHP]
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/apis-and-drivers/index.html
+    quote: 'This is the list of the known drivers to use OrientDB through different languages'
+    note: Those the documentation marks as official or hosts itself. The .NET and PHP drivers look unmaintained. PyOrient is described as a community driver.
+  command_line:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/console/index.html
+    quote: 'which is a Java application that connects to and operates on OrientDB databases'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/studio/index.html
+    quote: 'When you start the OrientDB Server, the JVM also runs Studio on port 2480.'
+  change_stream:
+    value: yes
+    version: "3.2.59"
+    checked: 2026-12-27
+    evidence: https://orientdb.dev/docs/3.2.x/java/Live-Query.html
+    quote: 'Whenever changes are made on those records, OrientDB pushes them to your application.'
+    confirmed_by_run: true

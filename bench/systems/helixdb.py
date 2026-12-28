@@ -1,0 +1,202 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["httpx==0.28.1"]
+# ///
+"""HelixDB. Release 3.10.1 is the server image v0.0.23."""
+
+import csv
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+import httpx
+
+from bench.system import CYPHER, CypherClient, Retry, System, container, port_of, size_beside
+from probes.common import wait_until
+
+IMAGE = (
+    "ghcr.io/helixdb/helixdb:v0.0.23"
+    "@sha256:9c1678ad89746689eac5da74927476267737a26345a08313db27c674afe553ac"
+)
+DATA = "/var/lib/helix"
+BATCH = 5000
+# The index is only used for a value that UNWIND gives by itself: with {id: row.friend} in the
+# pattern, all people are read for every row. So the values are named in a WITH first.
+ADD_PEOPLE = (
+    "UNWIND $rows AS row "
+    "CREATE (:Person {id: row.id, name: row.name, age: row.age, city: row.city})"
+)
+ADD_KNOWS = (
+    "UNWIND $rows AS row WITH row.source AS s, row.target AS t, row.since AS since "
+    "MATCH (a:Person {id: s}) MATCH (b:Person {id: t}) CREATE (a)-[:KNOWS {since: since}]->(b)"
+)
+ADD_ONE = (
+    "MATCH (friend:Person {id: $friend}) "
+    "CREATE (:Person {id: $id, name: $name, age: $age, city: $city})"
+    "-[:KNOWS {since: $since}]->(friend)"
+)
+ADD_MANY = (
+    "UNWIND $rows AS row WITH row.id AS id, row.name AS name, row.age AS age, row.city AS city, "
+    "row.since AS since, row.friend AS other "
+    "MATCH (friend:Person {id: other}) "
+    "CREATE (:Person {id: id, name: name, age: age, city: city})"
+    "-[:KNOWS {since: since}]->(friend)"
+)
+
+
+def request(kind: str, returns: list[str], **entries: dict) -> dict:
+    """A request of the query API: named operation trees, run in one transaction."""
+    queries = [{"query": {"name": name, "root": root}} for name, root in entries.items()]
+    return {"request_type": kind, "query": {kind: {"entries": queries, "returns": returns}}}
+
+
+def equals(property: str, kind: str, value) -> dict:
+    return {"eq": {"left": {"property": property}, "right": {"constant": {kind: value}}}}
+
+
+def person(id: int) -> dict:
+    both = [equals("$label", "string", "Person"), equals("id", "i64", id)]
+    return {"nodes_where": {"predicate": {"and": {"predicates": both}}}}
+
+
+def reachable(id: int, steps: int) -> dict:
+    """How many other people can be reached, and their ids' sum. Cypher here has no
+    variable-length patterns, so this is an operation tree with a repeat."""
+    step = {"root": {"out": {"input": "context", "label": "KNOWS"}}}
+    config = {"traversal": step, "times": steps, "emit": "after", "max_depth": 100}
+    found = {"dedup": {"input": {"repeat": {"input": person(id), "config": config}}}}
+    not_self = {"neq": {"left": {"property": "id"}, "right": {"constant": {"i64": id}}}}
+    others = {"where": {"input": found, "predicate": not_self}}
+    named = {"nodes": {"reference": {"var": "others"}}}
+    return request(
+        "read",
+        ["count", "sum"],
+        others=others,
+        count={"count": {"input": named}},
+        sum={"aggregate_by": {"input": named, "function": "sum", "property": "id"}},
+    )
+
+
+def shortest(source: int, target: int) -> dict:
+    path = {
+        "source": {"var": "source"},
+        "target": {"var": "target"},
+        "label": "KNOWS",
+        "direction": "out",
+        "max_depth": 30,
+    }
+    return request(
+        "read",
+        ["path"],
+        source=person(source),
+        target=person(target),
+        path={"shortest_path": path},
+    )
+
+
+class Graph(CypherClient):
+    TEXT = CYPHER
+
+    def __init__(self, url: str):
+        self.http = httpx.Client(base_url=url, timeout=1200)
+
+    def post(self, path: str, body: dict) -> dict:
+        reply = self.http.post(path, json=body)
+        if reply.status_code == 409 and reply.json().get("retryable"):
+            raise Retry(reply.text)
+        if reply.status_code != 200:
+            raise RuntimeError(f"{reply.status_code} {reply.text[:600]}")
+        return reply.json()
+
+    def rows(self, query: str, **parameters) -> list[list]:
+        return self.post("/v2/cypher", {"query": query, "parameters": parameters})["rows"]
+
+    def within(self, id: int, steps: int) -> list[int]:
+        found = self.post("/v2/query", reachable(id, steps))
+        total = found["sum"][0]["id_Sum"] if found["sum"] else 0
+        return [found["count"], total]
+
+    def distance(self, source: int, target: int) -> int | None:
+        """The built-in shortest path gives the nodes of one path."""
+        path = self.post("/v2/query", shortest(source, target))["path"]
+        return len(path) - 1 if path else None
+
+    def write_one(self, row: dict) -> None:
+        self.rows(ADD_ONE, **row)
+
+    def write_many(self, rows: list[dict]) -> None:
+        self.rows(ADD_MANY, rows=rows)
+
+    def close(self) -> None:
+        self.http.close()
+
+
+def read(path: Path, texts: tuple[str, ...] = ()):
+    with path.open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            yield {k: v if k in texts else int(v) for k, v in row.items()}
+
+
+def batches(rows):
+    batch = []
+    for row in rows:
+        batch.append(row)
+        if len(batch) == BATCH:
+            yield batch
+            batch = []
+    if batch:
+        yield batch
+
+
+class HelixDB(System):
+    name = "HelixDB"
+    version = "3.10.1"
+    kind = "server"
+    client = "HTTP API, httpx 0.28.1"
+    loader = "Cypher UNWIND in batches of 5,000 over HTTP, with an equality index on the id"
+    defaults = "Data is kept in memory only, so every write is lost when the server stops."
+    sync = "option"
+    synced = "HELIX_DATA_DIR, which keeps the data in a local folder and syncs every write"
+    note = (
+        "A write is confirmed at the next upload of its log, every 100 ms by default, in memory "
+        "too. Without HELIX_DATA_DIR nothing is on disk. Traversals and shortest paths, of at most "
+        "30 steps, use its query API, because its Cypher has no patterns of variable length."
+    )
+
+    @contextmanager
+    def running(self, folder, synced):
+        options = ["-e", "DO_NOT_TRACK=1", "-e", "HELIX_TELEMETRY_LEVEL=off", "-v", DATA]
+        if synced:
+            options += ["-e", f"HELIX_DATA_DIR={DATA}"]
+        with container(IMAGE, *options, ports=(8080,)) as self.box:
+            self.url = f"http://127.0.0.1:{port_of(self.box, 8080)}"
+            wait_until(lambda: httpx.get(f"{self.url}/readyz").status_code == 200, 90)
+            checks = httpx.get(f"{self.url}/v2/diagnostics").json()["checks"]
+            [durability] = [c for c in checks if c["id"] == "storage.durability"]
+            assert ("in memory" in durability["summary"]) != synced, durability
+            yield
+
+    def load(self, people, knows):
+        client = Graph(self.url)
+        spec = {"node_equality": {"label": "Person", "property": "id", "unique": False}}
+        create = {"create_index": {"spec": spec, "if_not_exists": True}}
+        made = client.post("/v2/query", request("write", ["i"], i=create))["i"]
+        status = {"get_index_operation": {"operation_id": made["operation_id"]}}
+        deadline = time.monotonic() + 60
+        while "succeeded" not in str(client.post("/v2/query", request("read", ["s"], s=status))):
+            assert time.monotonic() < deadline, "the index was not built"
+            time.sleep(0.05)
+        for rows in batches(read(people, ("name", "city"))):
+            client.rows(ADD_PEOPLE, rows=rows)
+        for rows in batches(read(knows)):
+            client.rows(ADD_KNOWS, rows=rows)
+        client.close()
+
+    def connect(self):
+        return Graph(self.url)
+
+    def disk(self):
+        return size_beside(self.box, DATA)
+
+
+SYSTEM = HelixDB

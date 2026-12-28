@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} | Graph database survey</title>
+<link rel="stylesheet" href="{{ base }}style.css">
+<script src="{{ base }}table.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{ base }}index.html">Graph database survey</a>
+  <nav aria-label="Pages">
+  {% for id, label in [("index", "Overview"), ("popularity", "Popularity"), ("activity", "Activity"), ("trends", "Trends"), ("code", "Code size"), ("licences", "Licences"), ("features", "Features"), ("benchmarks", "Benchmarks"), ("timings", "Timings"), ("method", "Method and data")] %}
+    <a href="{{ base }}{{ id }}.html"{% if page == id %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  </nav>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer>
+  <p>Data as of {{ as_of | date }}. The maintainer of this survey works on FalkorDB, one of the systems compared. <a href="{{ base }}method.html">How the numbers are made</a></p>
+</footer>
+</body>
+</html>

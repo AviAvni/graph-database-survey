@@ -1,0 +1,414 @@
+id: relate
+name: Relate
+repo: relatedb/relate
+affiliation: Made by Neo4j, which also makes Neo4j, another system compared here.
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/relatedb/relate#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/relatedb/relate#readme
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: f11041a00c52b6f85d2324905924fba5106d9a78
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/get-started/first-graph/
+    quote: 'The graph has two labels and three relationship types'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/docs/reference/cypher-syntax.md#graph-types
+    quote: 'Declare and inspect a schema (graph type)'
+    confirmed_by_run: true
+    note: Optional. Declared as a graph type.
+  constraints:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/guides/cypher/indexes-and-constraints/
+    quote: 'A rule the store enforces on every write, such as a unique property, a required property, a property type or a node key'
+    confirmed_by_run: true
+  nested_values:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cypher/types-and-values/
+    quote: 'a list can be stored as a property when every element has the same storable type'
+    confirmed_by_run: true
+    note: Lists of a single type. Maps and nested lists cannot be stored.
+  temporal_spatial:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cypher/types-and-values/
+    quote: 'scalars, temporal and spatial values, vectors'
+    confirmed_by_run: true
+  # Querying
+  opencypher:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/concepts/cypher-dialect/
+    quote: 'the openCypher Technology Compatibility Kit (TCK) is the language contract'
+    confirmed_by_run: true
+  gql:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/concepts/cypher-dialect/
+    quote: 'Cypher 25 and its GQL-aligned syntax sit on top and are on by default'
+    confirmed_by_run: true
+    note: Supports Cypher 25, which follows parts of the GQL standard.
+  other_languages:
+    value: []
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/concepts/cypher-dialect/
+    quote: 'Which Cypher relate speaks'
+    note: Cypher is the only query language.
+  variable_length_paths:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cypher/patterns/
+    quote: 'variable-length and quantified paths, path selectors and modes, and the hop bound limit in relate'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cypher/patterns/
+    quote: 'Selector: ANY SHORTEST | ALL SHORTEST | SHORTEST <k>'
+    confirmed_by_run: true
+    note: Weighted paths use the procedure apoc.algo.dijkstra.
+  user_functions:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/docs/api/rust/spec.md
+    quote: 'Register a TCK / user procedure visible to later'
+    note: Procedures can be added only from Rust. Functions defined inside a query are a preview feature.
+  graph_algorithms:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cypher/procedures/
+    quote: 'relate has 23 callable procedures'
+    confirmed_by_run: true
+    note: The only algorithm in the procedure list is weighted shortest path.
+  # Search and AI
+  vector_index:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/docs/guides/vector-similarity.md
+    quote: 'A vector index is schema metadata, not an ANN structure'
+    note: Searches scan every indexed vector. The project says the index is not an approximate nearest-neighbour structure.
+  full_text_index:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cypher/search/
+    quote: 'CREATE FULLTEXT INDEX <name>'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cypher/search/
+    quote: 'the search procedures and vector functions, and hybrid search'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/server/mcp/
+    quote: 'with three tools: get_schema , read_cypher and write_cypher'
+  # Storage
+  on_disk:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/storage/limits-and-sizing/
+    quote: 'relate holds the whole graph of an open store'
+    note: The whole graph is held in memory. A log and snapshots save it to disk.
+  in_memory:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/storage/formats/
+    quote: ':memory: (the default) In memory'
+    confirmed_by_run: true
+  object_storage:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/docs/guides/storage-engine.md
+    quote: 'are withdrawn for this product'
+    note: Support for S3 addresses was withdrawn. Data is stored on a local disk.
+  property_indexes:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/guides/cypher/indexes-and-constraints/
+    quote: 'Equality and range comparisons on the property, IN a list, and STARTS WITH'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions of a graph.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes copying a store with relate clone, but not branches.
+  # Transactions
+  acid:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/concepts/transactions-and-concurrency/
+    quote: 'begin … commit groups several'
+    confirmed_by_run: true
+  isolation_level:
+    value: snapshot
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/concepts/transactions-and-concurrency/
+    quote: 'each statement reads the graph as of the last commit before it started'
+  concurrent_writers:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/concepts/transactions-and-concurrency/
+    quote: 'Writers run side by side but commit one at a time'
+    confirmed_by_run: true
+    note: Within one process. Transactions run side by side and commit one at a time. A conflict must be retried.
+  durability_settings:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/guides/operate/durability-modes/
+    quote: 'full (the default) syncs the WAL first, everysecond about once a second, and snapshot only at checkpoints'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/get-started/python/
+    quote: 'relate runs inside your Python process, so there is no server to start'
+    confirmed_by_run: true
+  server:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cli/serve/
+    quote: 'The relate serve command that hosts the HTTP Query API, MCP and Bolt on one store'
+    confirmed_by_run: true
+  container_image:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/guides/serve/docker/
+    quote: 'No prebuilt image is published'
+    note: The project provides a Dockerfile but publishes no image.
+  linux:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/get-started/install/
+    quote: 'Install the relate CLI on macOS, Linux or Windows'
+  macos:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/get-started/install/
+    quote: 'Install the relate CLI on macOS, Linux or Windows'
+  windows:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/get-started/install/
+    quote: 'Install the relate CLI on macOS, Linux or Windows'
+  webassembly:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/get-started/browser/
+    quote: 'relate''s WebAssembly (WASM) build is the database, and the page serves it as static files'
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/concepts/where-relate-fits/
+    quote: 'There is no replication, failover, or sharding'
+    note: The project says there is no replication. Other processes can read the store on the same machine.
+  automatic_failover:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/concepts/where-relate-fits/
+    quote: 'There is no replication, failover, or sharding'
+    note: The project says there is no failover.
+  sharding:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/concepts/where-relate-fits/
+    quote: 'There is no replication, failover, or sharding'
+    note: The project says there is no sharding.
+  distributed_queries:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/limitations/
+    quote: 'relate is an embedded graph database for one process on one machine'
+    note: Relate runs in a single process.
+  # Operations
+  online_backup:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/guides/storage/backup-and-restore/
+    quote: 'the copy is consistent even if a writer keeps going'
+    confirmed_by_run: true
+    note: For stores kept in a folder. Single-file stores must be closed first.
+  bulk_import:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cli/import/
+    quote: 'builds a new store from CSV or Parquet files in one pass'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/storage/formats/
+    quote: 'parquet, json and markdown codecs'
+    confirmed_by_run: true
+    note: relate clone can write the whole graph as JSON or Parquet files.
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention operating metrics.
+  query_plans:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cypher/explain-and-profile/
+    quote: 'EXPLAIN and PROFILE The plan relate builds for a statement, every operator in it, what PROFILE measures'
+    confirmed_by_run: true
+  slow_query_log:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/docs/reference/cypher-syntax.md
+    quote: 'no query log to insert it into'
+    note: The language reference says there is no query log.
+  # Security
+  authentication:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/guides/serve/auth-and-tls/
+    quote: 'Set the one credential relate serve checks'
+    confirmed_by_run: true
+    note: One shared user name and password for the server.
+  role_based_access:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/guides/serve/auth-and-tls/
+    quote: 'There is one credential, not users or roles'
+    note: The project says there are no users or roles.
+  encryption_in_transit:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/guides/serve/auth-and-tls/
+    quote: 'has no TLS of its own'
+    note: The server has no TLS. The project recommends a proxy in front of it.
+  encryption_at_rest:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/SECURITY.md
+    quote: 'Store files are not encrypted'
+    note: The security policy says store files are not encrypted.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/server/bolt/
+    quote: 'relate serve --bolt <port> speaks it'
+    confirmed_by_run: true
+    note: The official Python and Java drivers need the server option --bolt-identity.
+  http_api:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/server/http/
+    quote: 'in the request and response shape of Neo4j''s Query API v2'
+    confirmed_by_run: true
+  client_languages:
+    value: [C, C#, Go, Java, JavaScript, Python, Rust, Swift]
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/api/
+    quote: 'Python Node.js WebAssembly (browser) Rust C Java .NET Go Swift'
+  command_line:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/docs/reference/cli/
+    quote: 'The relate command line on one page, with its invocation forms, every command and its usage line'
+    confirmed_by_run: true
+  visual_interface:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://relatedb.ai/playground/
+    quote: 'Relate Playground'
+    note: A playground with its own database in the browser. It cannot open a saved database or connect to a server.
+  change_stream:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/docs/adr/0574-withdraw-cdc-replication-slots.md
+    quote: 'Withdraw CDC replication slots'
+    note: An earlier change-data feature was withdrawn.

@@ -1,0 +1,47 @@
+{
+ "name": "Apache AGE",
+ "version": "1.8.0",
+ "kind": "server",
+ "client": "PostgreSQL protocol, psycopg 3.3.11 for Python",
+ "loader": "AGE's load_labels_from_file and load_edges_from_file, then CREATE INDEX on the id",
+ "defaults": "Every commit reaches the disk before it is confirmed.",
+ "sync": "default",
+ "synced": "PostgreSQL's synchronous_commit and fsync are on by default.",
+ "note": "Cypher runs inside SQL. Shortest paths use the SQL function age_shortest_path.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

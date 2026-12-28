@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Code size{% endblock %}
+{% block main %}
+<h1>Code size</h1>
+<p class="lead">Size is not quality. It hints at scope, and at how much there is to maintain. Only the first column compares projects fairly: the others show what was set aside.</p>
+{% set most = rows | map(attribute="product_lines") | max %}
+<div class="scroll">
+<table>
+  <thead><tr>
+    {{ m.head("System", first="ascending") }}
+    {{ m.head("Own code", "barhead", sorted=true) }}
+    {{ m.head("Main language", first="ascending") }}
+    {{ m.head("Tests, docs and tools", "num") }}
+    {{ m.head("Bundled libraries", "num") }}
+    {{ m.head("Generated", "num") }}
+  </tr></thead>
+  <tbody>
+  {% for row in rows | sort(attribute="product_lines", reverse=true) %}
+  <tr>
+    {{ m.name(row) }}
+    {{ m.bar(row.product_lines, most) }}
+    <td>{% if row.code_languages %}{{ row.code_languages[0][0] }} {{ (row.code_languages[0][1] / row.product_lines * 100) | round | int }}%{% else %}–{% endif %}</td>
+    {{ m.num(row.support_lines) }}
+    {{ m.num(row.vendored_lines) }}
+    {{ m.num(row.generated_lines) }}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Lines of code without blanks and comments. AgensGraph is a fork of PostgreSQL, and LadybugDB a fork of Kuzu, so much of their code comes from there. Rust projects often keep unit tests beside the code, which makes them look larger. Code kept in other repositories is not counted.</p>
+{% endblock %}

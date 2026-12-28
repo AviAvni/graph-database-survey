@@ -1,0 +1,388 @@
+id: frogql
+name: froGQL
+repo: pleiad/frogql
+
+run_modes:
+  value: [embedded]
+  checked: 2026-12-27
+  evidence: https://github.com/pleiad/frogql#readme
+
+query_languages:
+  value: [GQL]
+  checked: 2026-12-27
+  evidence: https://github.com/pleiad/frogql#readme
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 2be1eabadaa3b6ff8fbc208ec908896572564de2
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/internals/storage-architecture.md
+    quote: 'This document explains how a property graph is stored in frogql'
+    confirmed_by_run: true
+  rdf:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: 'import_ttl db.gdb dump.nt # streaming N-Triples / Turtle'
+    note: RDF files can be imported into the property graph. There is no SPARQL.
+  typed_schema:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/data-modification.md
+    quote: 'When a non-DEFAULT GRAPH TYPE is active, every inserted or mutated element is validated against it'
+    confirmed_by_run: true
+  constraints:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: 'A property typed `T` is required.'
+    note: Graph types can require properties and set their types. There is no uniqueness rule.
+  nested_values:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/graph-types.md
+    quote: 'LIST<{ ts INT, msg STRING }> list of records'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/src/model/value.rs
+    quote: 'Query-time /// value only in this phase: like `Path`, it is never a property /// value'
+    confirmed_by_run: true
+    note: Date and local datetime values exist in queries but cannot be stored. No point or geometry types.
+  # Querying
+  opencypher:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: '**ISO/IEC 39075:2024 GQL** — not Cypher, not SPARQL, not SQL.'
+    confirmed_by_run: true
+    note: GQL only. Cypher statements are parse errors.
+  gql:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/internals/iso-gql-gaps.md
+    quote: 'Este documento lista lo que falta en froGQL respecto al estándar ISO/IEC 39075:2024'
+    confirmed_by_run: true
+    note: The project tracks missing parts of the standard, such as query pipelines and UNWIND.
+  other_languages:
+    value: []
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: '**ISO/IEC 39075:2024 GQL** — not Cypher, not SPARQL, not SQL.'
+    note: GQL is the only query language.
+  variable_length_paths:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: '-[:FOLLOWS]->{1,2} one or two hops'
+    confirmed_by_run: true
+  shortest_paths:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: '| `SHORTEST n [PATHS]` | the n shortest per endpoint pair |'
+    confirmed_by_run: true
+    note: Shortest by number of hops. The documentation shows no weighted form.
+  user_functions:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: 'Also absent: `NEXT` / linear composition, percentile aggregates, and user-defined functions.'
+    confirmed_by_run: true
+    note: The documentation lists them as absent.
+  graph_algorithms:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: '| `CALL`, `YIELD`, procedures | none |'
+    confirmed_by_run: true
+    note: No procedures. The function list has no graph algorithms beyond path searches in queries.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql#readme
+    quote: 'Vectors are per-node side data in a sidecar file per attribute (`<db>.vec.<attr>`), built offline by `vec_build` together with an HNSW graph, and read-only at query time.'
+    note: The HNSW index is built with a separate tool and is not updated by writes.
+  full_text_index:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: '| `STARTS WITH`, `CONTAINS`, `=~` | no string operators at all |'
+    confirmed_by_run: true
+    note: No text matching of any kind.
+  graph_vector_queries:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql#readme
+    quote: '`NEAREST k x.attr TO <vector>` — nodes that satisfy the pattern **and** are among the k nearest.'
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Storage
+  on_disk:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql#readme
+    quote: '`LazyGraphStore` (topology in RAM, labels/props from disk via LRU page cache)'
+    confirmed_by_run: true
+    note: Labels and properties are read from disk, but the graph topology must fit in memory.
+  in_memory:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/wasm/README.md
+    quote: 'froGQL compiled to WebAssembly: an in-browser, in-RAM graph engine.'
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  property_indexes:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: '`HASH` serves `=`; `BTREE` serves ranges and `ORDER BY`.'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/data-modification.md
+    quote: '`save` is the only transaction boundary until a per-statement undo or a WAL exists'
+    confirmed_by_run: true
+    note: Changes stay in memory until save, which replaces the file atomically. There is no WAL.
+  isolation_level:
+    value: none
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/rust-embedding.md
+    quote: 'There is no lock and no WAL yet.'
+    note: No lock and no write-ahead log yet, so processes can overwrite each other. A single connection runs one statement at a time.
+  concurrent_writers:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/rust-embedding.md
+    quote: '**One writer per file.** Two processes writing the same `.gdb` overwrite'
+    confirmed_by_run: true
+    note: A connection is used from one thread.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Running it
+  embedded:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql#readme
+    quote: '**Rust library (embedded, like SQLite)**'
+    confirmed_by_run: true
+  server:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/explorer/README.md
+    quote: 'A static file server for localhost is small enough that writing it costs less than gating it.'
+    confirmed_by_run: true
+    note: Embedded only. The --serve option serves the browser explorer files, not queries.
+  container_image:
+    value: unknown
+    checked: 2026-12-27
+    note: The repository and release workflows show no container image.
+  linux:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql#readme
+    quote: 'Linux (x86_64, aarch64), and Windows (x86_64).'
+  macos:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql#readme
+    quote: '[GitHub release](https://github.com/pleiad/frogql/releases) for macOS (x86_64, arm64)'
+  windows:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql#readme
+    quote: 'Linux (x86_64, aarch64), and Windows (x86_64).'
+  webassembly:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/wasm/README.md
+    quote: 'Published to npm as **`frogql-wasm`** (unscoped).'
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The README and website do not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/internals/iso-gql-gaps.md
+    quote: 'la implementación es single-threaded por design'
+    note: An embedded, single-threaded library.
+  automatic_failover:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/internals/iso-gql-gaps.md
+    quote: 'la implementación es single-threaded por design'
+    note: An embedded, single-threaded library.
+  sharding:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/internals/iso-gql-gaps.md
+    quote: 'la implementación es single-threaded por design'
+    note: An embedded, single-threaded library.
+  distributed_queries:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/internals/iso-gql-gaps.md
+    quote: 'la implementación es single-threaded por design'
+    note: An embedded, single-threaded library.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  bulk_import:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/data-import.md
+    quote: 'frogql mydb.gdb --import-csv path/to/Spanner_Instance/'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: '`.dump-json` round-trips through `--import-json`.'
+    confirmed_by_run: true
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  query_plans:
+    value: partial
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/frogql-for-agents.md
+    quote: '`FROGQL_DEBUG_VEO=1` | the executed variable order'
+    note: Debug variables print the join order. There is no EXPLAIN command.
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: unknown
+    checked: 2026-12-27
+    note: An embedded library. The documentation does not mention it.
+  role_based_access:
+    value: unknown
+    checked: 2026-12-27
+    note: An embedded library. The documentation does not mention roles.
+  encryption_in_transit:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/rust-embedding.md
+    quote: 'GQL against it in-process, with no server, like SQLite.'
+    note: An embedded library without a server.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/rust-embedding.md
+    quote: 'GQL against it in-process, with no server, like SQLite.'
+    note: An embedded library without a server.
+  http_api:
+    value: no
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/explorer/README.md
+    quote: 'A static file server for localhost is small enough that writing it costs less than gating it.'
+    confirmed_by_run: true
+    note: The only HTTP server hands out files for the browser explorer.
+  client_languages:
+    value: [JavaScript, Python, Rust]
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/node/README.md
+    quote: 'Embedded GQL graph database for Node.js.'
+    note: Python and Rust packages are also published by the project.
+  command_line:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql#readme
+    quote: 'The installer drops the `frogql` binary in `~/.local/bin`'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "0.6.0"
+    checked: 2026-12-27
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/explorer/README.md
+    quote: 'A `.gdb` opened in a browser tab: schema, queries, results as a table or as a drawing.'
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

@@ -1,0 +1,410 @@
+id: arcadedb
+name: ArcadeDB
+repo: ArcadeData/arcadedb
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/ArcadeData/arcadedb#readme
+
+query_languages:
+  value: [SQL (ArcadeDB dialect), Cypher, Gremlin, GraphQL]
+  checked: 2026-12-27
+  evidence: https://github.com/ArcadeData/arcadedb#readme
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 9fc149e56196a584f13605b2cf2f655a45d8d43b
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/schema
+    quote: 'documents that participate in the graph as nodes; carry edges-in / edges-out adjacency lists.'
+    confirmed_by_run: true
+  rdf:
+    value: partial
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/migration/chapter
+    quote: 'The general importer loads CSV, JSON, JSONL, XML, RDF, GraphML and GraphSON files'
+    confirmed_by_run: true
+    note: RDF files can be imported. No SPARQL is documented.
+  typed_schema:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/schema
+    quote: 'For declared properties, all writes are validated against the property''s type and constraints'
+    confirmed_by_run: true
+    note: Schema can be full, mixed or absent.
+  constraints:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/sql/sql-properties
+    quote: 'If true, the property, must be present and cannot be null.'
+    confirmed_by_run: true
+    note: Also mandatory, min, max, regexp and unique indexes.
+  nested_values:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/datatypes
+    quote: 'The Records are contained inside the owner as values of the entries'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: partial
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/data-modeling/geospatial
+    quote: 'no special column type is required'
+    confirmed_by_run: true
+    note: Has date and time types. Geometries are WKT text in string properties, with spatial functions and a geospatial index.
+  # Querying
+  opencypher:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/cypher/cypher-introduction
+    quote: 'Full Read/Write Support: MATCH, CREATE, MERGE, SET, DELETE with automatic transaction handling'
+    confirmed_by_run: true
+    note: The project reports 97.8% of openCypher TCK scenarios passing.
+  gql:
+    value: partial
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/cypher/cypher-gql-conformance
+    quote: 'ArcadeDB supports, supports in part, or does not support.'
+    confirmed_by_run: true
+    note: No separate GQL engine. Parts of GQL run in the openCypher engine.
+  other_languages:
+    value: [GraphQL, Gremlin, MongoDB Query Language, Redis commands, SQL]
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ArcadeData/arcadedb-docs/blob/06ceb4c00faf035a0c4bac3860c2da9423df5e04/src/main/asciidoc/concepts/multi-model.adoc
+    quote: 'All data models are accessible through multiple query languages that operate on the same underlying records'
+    confirmed_by_run: true
+    note: The SQL is ArcadeDB's own dialect.
+  variable_length_paths:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/cypher/cypher-introduction
+    quote: 'Advanced Pattern Matching: Variable-length paths with'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/graph-algorithms/path-finding
+    quote: 'Edge property name to use as weight'
+    confirmed_by_run: true
+    note: Weighted paths with algo.dijkstra and A*.
+  user_functions:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/sql/sql-custom-functions
+    quote: 'can be extended with user-defined functions written in SQL, JavaScript, OpenCypher, or Java.'
+    confirmed_by_run: true
+  graph_algorithms:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/graph-algorithms/chapter
+    quote: 'ArcadeDB provides a comprehensive library of graph algorithms available as Cypher procedures and SQL functions.'
+    confirmed_by_run: true
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/vector-search
+    quote: 'implements both HNSW (Hierarchical Navigable Small World) and Vamana (DiskANN) graph algorithms'
+    confirmed_by_run: true
+  full_text_index:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/data-modeling/full-text-index
+    quote: 'BM25 is the default ranking for every newly created'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/multi-model
+    quote: 'A SQL statement can traverse graph edges, filter on document properties, aggregate time series data, and rank results by vector similarity'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/mcp/mcp
+    quote: 'ArcadeDB includes a built-in Model Context Protocol (MCP) server'
+  # Storage
+  on_disk:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/operations/performance-tuning
+    quote: 'When the database is larger than the cache, pages are evicted and read again from disk'
+    confirmed_by_run: true
+  in_memory:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation was searched and describes no mode without disk storage.
+  object_storage:
+    value: no
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ArcadeData/arcadedb-docs/blob/06ceb4c00faf035a0c4bac3860c2da9423df5e04/src/main/asciidoc/how-to/operations/backup.adoc
+    quote: 'Currently, ArcadeDB does not support writing a backup to S3 directly'
+    confirmed_by_run: true
+    note: Not even for backups. A database is a local directory.
+  property_indexes:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/indexes
+    quote: 'An index is a secondary data structure that speeds up a specific lookup pattern (equality, range'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/transactions
+    quote: 'Not safe against power loss or OS crash - committed transactions may be lost.'
+    confirmed_by_run: true
+    note: Multi statement transactions. The default development mode does not flush the log at commit; production mode does.
+  isolation_level:
+    value: repeatable_read
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/transactions
+    quote: 'The SQL SERIALIZABLE level is not supported by ArcadeDB.'
+    confirmed_by_run: true
+    note: READ_COMMITTED is the default. REPEATABLE_READ can be chosen.
+  concurrent_writers:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/transactions
+    quote: 'by allowing multiple reads and writes on the same records'
+    confirmed_by_run: true
+    note: 'Optimistic: conflicts fail at commit and are retried.'
+  durability_settings:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/transactions
+    quote: 'setting controls whether the WAL is flushed (fsynced) to disk at commit time'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/databases
+    quote: 'In an embedded scenario you open it directly from Java'
+    confirmed_by_run: true
+  server:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/databases
+    quote: 'whether an embedded JVM or a standalone server'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/operations/docker
+    quote: 'To run the ArcadeDB server with Docker'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ArcadeData/arcadedb/releases/tag/26.12.1
+    quote: 'arcadedb-26.12.1-linux-x86_64.tar.gz'
+  macos:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ArcadeData/arcadedb/releases/tag/26.12.1
+    quote: 'arcadedb-26.12.1-osx-aarch_64.tar.gz'
+  windows:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ArcadeData/arcadedb/releases/tag/26.12.1
+    quote: 'arcadedb-26.12.1-windows-x86_64.zip'
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The project publishes a self-run AWS Marketplace image. No hosted service is documented.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/high-availability
+    quote: 'Replicas serve read requests (queries) independently'
+  automatic_failover:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/high-availability
+    quote: 'clients reconnect (or are proxied) to the new leader and continue operating without manual intervention.'
+  sharding:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes replicas holding a full copy and does not mention splitting a graph.
+  distributed_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe running one query on several machines.
+  # Operations
+  online_backup:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/operations/backup
+    quote: 'execute a non-stop backup of a database while it is used without blocking writes'
+  bulk_import:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/migration/chapter
+    quote: 'The general importer loads CSV, JSON, JSONL, XML, RDF, GraphML and GraphSON files'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/sql/sql-database-admin
+    quote: 'exports in the popular GraphML format'
+    confirmed_by_run: true
+    note: JSONL, GraphML and GraphSON.
+  metrics:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/operations/server
+    quote: 'To publish the metrics as Prometheus via HTTP, add the plugin'
+    confirmed_by_run: true
+  query_plans:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/cypher/cypher-introduction
+    quote: 'PROFILE for performance analysis'
+    confirmed_by_run: true
+  slow_query_log:
+    value: partial
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ArcadeData/arcadedb-docs/blob/06ceb4c00faf035a0c4bac3860c2da9423df5e04/src/main/asciidoc/tools/studio/chapter.adoc
+    quote: 'profile slow queries'
+    confirmed_by_run: true
+    note: A query profiler in Studio shows timings while it is switched on. There is no log or time limit.
+  # Security
+  authentication:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/operations/users
+    quote: 'When the server starts always checks if there are any users configured.'
+    confirmed_by_run: true
+  role_based_access:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/operations/groups
+    quote: 'the array containing the allowed permissions for the group.'
+    confirmed_by_run: true
+    note: Users are put in groups, with rights per database and type.
+  encryption_in_transit:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/settings
+    quote: 'Use SSL for client connections'
+  encryption_at_rest:
+    value: partial
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ArcadeData/arcadedb/blob/26.12.1/engine/src/main/java/com/arcadedb/database/DataEncryption.java
+    quote: 'Provides methods to intercept serialization of data allowing encryption and decryption.'
+    note: Record data only, switched on through the Java API, with an AES implementation included. No server setting is documented.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation and server source were searched and show no audit log.
+  # Integration
+  bolt:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/how-to/connectivity/bolt
+    quote: 'ArcadeDB Server supports the Neo4j BOLT protocol'
+    confirmed_by_run: true
+  http_api:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/http-api/http
+    quote: 'The ArcadeDB Server is accessible from the remote through the HTTP/JSON protocol.'
+    confirmed_by_run: true
+  client_languages:
+    value: [Go, Java, JavaScript, Python]
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ArcadeData/arcadedb-drivers#readme
+    quote: 'Six clients: an HTTP and a gRPC client each for TypeScript, Python and Go.'
+    note: Java is the database itself, with embedded and remote APIs. Python also has embedded bindings.
+  command_line:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/tools/console
+    quote: 'Run the console by executing'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/tools/studio/chapter
+    quote: 'ArcadeDB Studio is the web workbench bundled with every server'
+  change_stream:
+    value: yes
+    version: "26.12.1"
+    checked: 2026-12-27
+    evidence: https://docs.arcadedb.com/arcadedb/reference/http-api/http
+    quote: 'The Java API supports real-time change notifications, which the HTTP API implements via a websocket.'
+    note: Only on the server where the changes are executed.

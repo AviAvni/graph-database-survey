@@ -1,0 +1,61 @@
+{
+ "name": "Dgraph",
+ "version": "25.5.2",
+ "kind": "server",
+ "client": "gRPC, pydgraph 25.2.0",
+ "loader": "dgraph bulk, run before the data server starts",
+ "defaults": "Commits reach the operating system but are not synced to disk before confirmation.",
+ "sync": "option",
+ "synced": "--survive filesystem",
+ "note": "DQL cannot order groups by their key, so the client sorts the cities.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

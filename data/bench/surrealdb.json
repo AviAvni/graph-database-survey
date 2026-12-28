@@ -1,0 +1,47 @@
+{
+ "name": "SurrealDB",
+ "version": "4.0.2",
+ "kind": "server",
+ "client": "WebSocket, surrealdb 3.0.0 for Python",
+ "loader": "surreal import of INSERT and INSERT RELATION statements, 1,000 records each",
+ "defaults": "Every commit reaches the disk before it is confirmed.",
+ "sync": "default",
+ "synced": "The default sync mode of the SurrealKV engine is every commit.",
+ "note": "Queries are in SurrealQL. The id of a person is its record id, which needs no index of its own. Shortest paths look at most 256 steps far.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

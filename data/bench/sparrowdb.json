@@ -1,0 +1,50 @@
+{
+ "name": "SparrowDB",
+ "version": "0.1.27",
+ "kind": "embedded",
+ "client": "Node.js library, sparrowdb 0.1.27, called from Python over a pipe, queries in Cypher",
+ "loader": "sparrowdb bulk-import for people, CREATE INDEX, one MATCH ... CREATE statement for each relationship, then checkpoint",
+ "defaults": "Every commit is written to a log that is synced to disk before it is confirmed.",
+ "sync": "default",
+ "synced": "This is the default: each commit syncs the write-ahead log.",
+ "note": "The released library for this system is the one for Node.js, so each request also crosses a pipe from Python. Numbers are part of the query text, because the library's documentation lists parameters as planned. Ids reached in a traversal and the years of relationships are added up outside the database, which gives no result for those sums. The bulk importer drops properties of relationships, so relationships are created one by one. Its shortestPath gives no result for paths of more than ten steps; the longest one here has six.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "unsupported",
+    "detail": "No Cypher statement adds a person together with a relationship to an existing person, and queries inside a transaction are not available yet in the Node.js library."
+   },
+   "write_batch": {
+    "status": "unsupported",
+    "detail": "No statement adds many people who each know an existing person, and queries inside a transaction are not available yet in the Node.js library."
+   },
+   "mixed": {
+    "status": "unsupported",
+    "detail": "No Cypher statement adds a person together with a relationship to an existing person, and queries inside a transaction are not available yet in the Node.js library."
+   }
+  }
+ }
+}

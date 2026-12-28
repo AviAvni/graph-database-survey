@@ -1,0 +1,241 @@
+"""What a system has to offer to be measured, and helpers for the adapters in bench/systems/."""
+
+import os
+import subprocess
+from abc import ABC, abstractmethod
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from pathlib import Path
+
+from .workloads import WORKLOADS
+
+CYPHER = {workload.id: workload.cypher for workload in WORKLOADS}
+COUNT_PEOPLE, COUNT_KNOWS = CYPHER["load"].split("; ")
+DU = "debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c"
+CPUS, MEMORY = "2", "4g"  # the same limits for every system
+# Marks the containers of one run, so that runs side by side do not remove each other's.
+LABEL = os.environ.setdefault("BENCH_LABEL", f"graph-survey-bench-{os.getpid()}")
+
+
+class Unsupported(Exception):
+    """The system cannot do this. The message says why, for readers of the report."""
+
+
+class Retry(Exception):
+    """A write was refused because of another one, and the client is expected to try again."""
+
+
+class Client(ABC):
+    """One connection. Several clients can be in use at once, each in its own thread."""
+
+    @abstractmethod
+    def totals(self) -> list[int]:
+        """People, the sum of their ages, relationships, and the sum of their years."""
+
+    @abstractmethod
+    def lookup(self, id: int) -> list:
+        """Name, age and city."""
+
+    @abstractmethod
+    def within(self, id: int, steps: int) -> list[int]:
+        """How many other people can be reached in at most `steps` steps, and their ids' sum."""
+
+    @abstractmethod
+    def by_city(self, low: int, high: int) -> list[list]:
+        """City, people and total age, sorted by city, for low <= age < high."""
+
+    @abstractmethod
+    def distance(self, source: int, target: int) -> int | None:
+        """The fewest steps from one person to the other, or None."""
+
+    @abstractmethod
+    def write_one(self, row: dict) -> None:
+        """Adds one person who knows row["friend"], in its own transaction."""
+
+    @abstractmethod
+    def write_many(self, rows: list[dict]) -> None:
+        """Adds these people in one transaction."""
+
+    def close(self) -> None:  # noqa: B027
+        pass
+
+
+class System(ABC):
+    name: str
+    version: str
+    kind: str  # "server" or "embedded"
+    client: str  # how requests are sent, e.g. "Bolt, neo4j 6.4.1 for Python"
+    loader: str  # how the files are loaded
+    defaults: str  # what a confirmed write survives with the default settings
+    synced: str  # how every commit is made to reach the disk, or why it cannot
+    sync: str  # "default", "option" or "none": whether that can be done
+
+    note = ""  # what else a reader has to know to understand the times
+
+    def convert(self, people: Path, knows: Path, folder: Path) -> tuple[Path, Path]:
+        """Rewrites the files the way the loader wants them. This is not timed."""
+        return people, knows
+
+    @abstractmethod
+    def running(self, folder: Path, synced: bool):
+        """A context manager that starts the system with an empty database in `folder`. With
+        `synced`, every commit reaches the disk before it is confirmed. That is only asked for if
+        `sync` is "option". What the context manager gives is ignored."""
+
+    @abstractmethod
+    def load(self, people: Path, knows: Path) -> None:
+        """Loads both files and creates an index on the id. Afterwards, queries can run."""
+
+    @abstractmethod
+    def connect(self) -> Client:
+        """A new connection."""
+
+    @contextmanager
+    def many_clients(self):
+        """Gives the function that each of several threads calls for its own client."""
+        yield self.connect
+
+    @abstractmethod
+    def disk(self) -> int:
+        """The bytes that the database takes on disk."""
+
+
+class Turns(Client):
+    """For libraries that allow one connection, used by one thread. Several threads take turns on
+    it, as they would have to in a real program. The time spent waiting counts."""
+
+    def __init__(self, open_client: Callable[[], Client]):
+        self.thread = ThreadPoolExecutor(1)
+        self.client = self.thread.submit(open_client).result()
+
+    def ask(self, method: str, *arguments):
+        return self.thread.submit(getattr(self.client, method), *arguments).result()
+
+    def totals(self):
+        return self.ask("totals")
+
+    def lookup(self, id):
+        return self.ask("lookup", id)
+
+    def within(self, id, steps):
+        return self.ask("within", id, steps)
+
+    def by_city(self, low, high):
+        return self.ask("by_city", low, high)
+
+    def distance(self, source, target):
+        return self.ask("distance", source, target)
+
+    def write_one(self, row):
+        self.ask("write_one", row)
+
+    def write_many(self, rows):
+        self.ask("write_many", rows)
+
+
+class CypherClient(Client):
+    """For systems that understand the reference wording. Override what differs."""
+
+    TEXT = CYPHER
+
+    @abstractmethod
+    def rows(self, query: str, **parameters) -> list[list]:
+        pass
+
+    def totals(self) -> list[int]:
+        return [*self.rows(COUNT_PEOPLE)[0], *self.rows(COUNT_KNOWS)[0]]
+
+    def lookup(self, id: int) -> list:
+        [row] = self.rows(self.TEXT["lookup"], id=id)
+        return row
+
+    def within(self, id: int, steps: int) -> list[int]:
+        [[count, total]] = self.rows(self.TEXT[f"steps_{steps}"], id=id)
+        return [count, total or 0]
+
+    def by_city(self, low: int, high: int) -> list[list]:
+        return self.rows(self.TEXT["aggregate"], low=low, high=high)
+
+    def distance(self, source: int, target: int) -> int | None:
+        found = self.rows(self.TEXT["shortest_path"], source=source, target=target)
+        return found[0][0] if found else None
+
+    def write_one(self, row: dict) -> None:
+        self.rows(self.TEXT["write_single"], row=row)
+
+    def write_many(self, rows: list[dict]) -> None:
+        self.rows(self.TEXT["write_batch"], rows=rows)
+
+
+def run(*command: object, **options) -> str:
+    """Runs a program and gives its output. Its error text is in the exception."""
+    done = subprocess.run([*map(str, command)], capture_output=True, text=True, **options)
+    if done.returncode:
+        raise RuntimeError(f"{command[0]}: {(done.stderr or done.stdout).strip()[-2000:]}")
+    return done.stdout
+
+
+def docker(*arguments: object) -> str:
+    return run("docker", *arguments)
+
+
+def port_of(container: str, port: int) -> int:
+    return int(docker("port", container, port).split()[0].rsplit(":", 1)[1])
+
+
+@contextmanager
+def container(
+    image: str, *options: str, ports: tuple[int, ...] = (), command=(), memory: str = MEMORY
+) -> Iterator[str]:
+    """A throwaway container with the benchmark's limits. Gives its id."""
+    publish = [option for port in ports for option in ("-p", f"127.0.0.1::{port}")]
+    limits = ["--cpus", CPUS, "--memory", memory, "--memory-swap", memory, "--label", LABEL]
+    name = docker("run", "-d", *limits, *publish, *options, image, *command).strip()
+    try:
+        yield name
+    finally:
+        subprocess.run(["docker", "rm", "-f", "-v", name], capture_output=True)
+
+
+def with_header(source: Path, target: Path, header: str) -> Path:
+    """A copy of a CSV file with another first line."""
+    with source.open("rb") as old, target.open("wb") as new:
+        old.readline()
+        new.write(header.encode() + b"\n")
+        while block := old.read(2**20):
+            new.write(block)
+    target.chmod(0o644)
+    return target
+
+
+def folder_size(folder: Path) -> int:
+    return sum(file.stat().st_blocks * 512 for file in folder.rglob("*") if file.is_file())
+
+
+def size_inside(container: str, path: str) -> int:
+    """Bytes on disk of a folder in a container that has `du`."""
+    return int(docker("exec", container, "du", "-sk", path).split()[0]) * 1024
+
+
+def size_beside(container: str, path: str) -> int:
+    """The same for a volume of a container that has no `du`."""
+    found = docker("run", "--rm", "--volumes-from", f"{container}:ro", DU, "du", "-sk", path)
+    return int(found.split()[0]) * 1024
+
+
+def memory_used() -> int:
+    """Bytes in use by the benchmark's containers, without file caches that can be dropped. For an
+    embedded system this is the container that this program itself runs in."""
+    own = Path("/sys/fs/cgroup/memory.current")
+    if Path("/.dockerenv").exists():
+        stat = dict(line.split() for line in own.with_name("memory.stat").read_text().splitlines())
+        return int(own.read_text()) - int(stat["inactive_file"])
+    names = docker("ps", "-q", "--filter", f"label={LABEL}").split()
+    units = {"B": 1, "KiB": 2**10, "MiB": 2**20, "GiB": 2**30}
+    total = 0
+    for line in docker("stats", "--no-stream", "--format", "{{.MemUsage}}", *names).splitlines():
+        used = line.split("/")[0].strip()
+        unit = next(u for u in ("KiB", "MiB", "GiB", "B") if used.endswith(u))
+        total += int(float(used.removesuffix(unit)) * units[unit])
+    return total

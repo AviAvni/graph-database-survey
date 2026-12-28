@@ -1,0 +1,422 @@
+id: arangodb
+name: ArangoDB
+repo: arangodb/arangodb
+
+run_modes:
+  value: [server]
+  checked: 2026-12-27
+  evidence: https://github.com/arangodb/arangodb#readme
+
+query_languages:
+  value: [AQL]
+  checked: 2026-12-27
+  evidence: https://github.com/arangodb/arangodb#readme
+
+license:
+  spdx: BUSL-1.1
+  osi_approved: false
+  file: LICENSE
+  reviewed_blob: 957c35f013045012f52484713862f93d17edaed5
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+(\.\d+)?)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'both nodes and edges are fully-fledged'
+    confirmed_by_run: true
+    note: Node and edge collections serve as the labels and types.
+  rdf:
+    value: no
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/arangodb/docs-hugo/blob/b1a76ecac5b7494b6688f978d7f667bdb0270c82/site/content/arangodb/4.x/graphs/_index.md
+    quote: 'This is different to the RDF graph model, where information is broken down into'
+    confirmed_by_run: true
+    note: The documentation contrasts its property graphs with the RDF model.
+  typed_schema:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/concepts/data-structure/documents/schema-validation/
+    quote: 'it allows you to enforce certain document structures on the collection level'
+    confirmed_by_run: true
+    note: Optional JSON Schema rules per collection, including data types.
+  constraints:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/concepts/data-structure/documents/schema-validation/
+    quote: 'How to enforce attributes and their data types for documents of individual collections using JSON Schema'
+    confirmed_by_run: true
+    note: Also unique persistent indexes.
+  nested_values:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/concepts/data-structure/documents/
+    quote: 'Documents can store primitive values, lists of values, and nested objects'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: partial
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/aql/functions/date/
+    quote: 'it does not have a special data type for dates'
+    confirmed_by_run: true
+    note: No date type; dates are numbers or strings. Points and geometries are GeoJSON values with geo indexes, counted here as the spatial side.
+  # Querying
+  opencypher:
+    value: no
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/arangodb/docs-hugo/blob/b1a76ecac5b7494b6688f978d7f667bdb0270c82/site/content/contextual-data-platform/cypher-to-aql.md
+    quote: 'It does not execute the query; you run the returned'
+    confirmed_by_run: true
+    note: An experimental service translates Cypher to AQL without running it. AQL has its own MATCH clause, also experimental.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: AQL has an experimental MATCH clause borrowing a subset of GQL patterns. No support for the standard is documented.
+  other_languages:
+    value: [AQL]
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'Powerful query language (AQL) to retrieve and modify data.'
+  variable_length_paths:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'to retrieve direct and indirect neighbor nodes using a fixed or variable depth'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/release-notes/version-4.x/whats-new-in-4-x/
+    quote: 'specify an array of strings that describes the path to the attribute to read the edge weight from'
+    confirmed_by_run: true
+    note: SHORTEST_PATH supports edge weights.
+  user_functions:
+    value: no
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/release-notes/version-4.x/incompatible-changes-in-4-x/
+    quote: 'The ability to register custom functions for the AQL query language written in JavaScript has been removed.'
+    confirmed_by_run: true
+    note: Removed in 4.0, along with Foxx and JavaScript transactions.
+  graph_algorithms:
+    value: paid
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/contextual-data-platform/features-and-licensing/
+    quote: 'The Agentic AI Suite requires a separate license on top of the Platform Suite.'
+    confirmed_by_run: true
+    note: Graph Analytics (PageRank, components and others) is part of the Agentic AI Suite. Pregel was removed in 3.12.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/indexes-and-search/indexing/working-with-indexes/vector-indexes/
+    quote: 'The vector index implementation uses the Faiss library'
+    confirmed_by_run: true
+    note: Approximate search with trained inverted lists.
+  full_text_index:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'Result ranking using Okapi BM25 and TF-IDF.'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/
+    quote: 'vector indexes, and a variety of data access patterns via a single, composable query language'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/ecosystem/arangodb-mcp-server/
+    quote: 'The ArangoDB MCP Server is a focused Model Context Protocol (MCP) implementation'
+    note: Installed separately as the arangodb/mcp-arangodb container image.
+  # Storage
+  on_disk:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'RocksDB storage engine to persist data and indexes on disk, with a hot set in memory.'
+    confirmed_by_run: true
+  in_memory:
+    value: no
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/arangodb/docs-hugo/blob/b1a76ecac5b7494b6688f978d7f667bdb0270c82/site/content/arangodb/4.x/components/arangodb-server/storage-engine.md
+    quote: 'and the only storage engine available in ArangoDB 3.7 and above.'
+    confirmed_by_run: true
+    note: RocksDB, which stores data on disk, is the only storage engine.
+  object_storage:
+    value: partial
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/operations/backup-and-restore/
+    quote: 'sync facility, which opens up a vast field of transport protocols and remote syncing APIs from Amazon''s S3'
+    note: Only for uploading and downloading hot backups.
+  property_indexes:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'You can create secondary indexes over one or multiple fields'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe querying earlier versions.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/develop/transactions/
+    quote: 'introduces the risk of losing the last committed transactions in the case of a crash'
+    confirmed_by_run: true
+    note: Multi-statement transactions, but waitForSync is off by default. In clusters, ACID only within one shard or with OneShard.
+  isolation_level:
+    value: snapshot
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/develop/transactions/
+    quote: 'The RocksDB storage-engine provides snapshot isolation.'
+    confirmed_by_run: true
+    note: Another page calls the guarantee repeatable read in a snapshot sense. Clusters without OneShard do not give it.
+  concurrent_writers:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/develop/transactions/
+    quote: 'many writers can modify data in the same collection in parallel'
+    confirmed_by_run: true
+  durability_settings:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/develop/transactions/
+    quote: 'ArangoDB gives you the choice of whether or not you want full durability'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: no
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/get-started/how-to-interact-with-arangodb/
+    quote: 'stores data and handles requests. You have different options for talking to the server'
+    note: Documented only as a server.
+  server:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/get-started/how-to-interact-with-arangodb/
+    quote: 'stores data and handles requests. You have different options for talking to the server'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/operations/installation/docker/
+    quote: 'ArangoDB provides the following images'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/operations/installation/
+    quote: 'You can run ArangoDB on Linux directly (bare metal) or in containers.'
+  macos:
+    value: partial
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/operations/installation/
+    quote: 'ArangoDB packages for Windows and macOS are not provided anymore.'
+    note: Only through the Docker images.
+  windows:
+    value: partial
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/operations/installation/
+    quote: 'ArangoDB packages for Windows and macOS are not provided anymore.'
+    note: Only through the Docker images.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/amp/
+    quote: 'provides ArangoDB databases as a Service (DBaaS).'
+    note: Arango Managed Platform. The page does not say which server versions it runs.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'Allow dirty reads so that Coordinators can read from any shard replica'
+  automatic_failover:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'If a cluster node goes down, another node takes over to avoid downtime.'
+  sharding:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'Spread bigger datasets across multiple servers using consistent hashing'
+  distributed_queries:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'Cluster-distributed aggregation queries.'
+  # Operations
+  online_backup:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'Consistent, incremental data backups without downtime for single servers and clusters.'
+    note: Community Edition is limited to 100 GiB and bars commercial production use.
+  bulk_import:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'You can import from JSON, JSONL, CSV, and TSV files'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'export to JSON, JSONL, CSV, TSV, XML, and XGMML files.'
+    confirmed_by_run: true
+  metrics:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'exported in the Prometheus format.'
+    confirmed_by_run: true
+  query_plans:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'Show detailed runtime information for AQL queries.'
+    confirmed_by_run: true
+  slow_query_log:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/develop/http-api/queries/aql-queries/
+    quote: 'You can also list slow queries and clear this'
+    confirmed_by_run: true
+  # Security
+  authentication:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'Built-in user management with password- and token-based authentication.'
+    confirmed_by_run: true
+  role_based_access:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/operations/administration/user-management/
+    quote: 'the access levels that govern which databases and collections the user may access'
+    confirmed_by_run: true
+    note: Per user, by database and collection. Roles (RBAC) need the commercial data platform.
+  encryption_in_transit:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/features/list/
+    quote: 'Internal and external communication over encrypted network connections with TLS'
+  encryption_at_rest:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/operations/security/encryption-at-rest/
+    quote: 'Encryption at rest encrypts all data that ArangoDB is storing in your database before it is written to disk.'
+  audit_log:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/operations/security/audit-logging/
+    quote: 'check who accessed it, what actions were performed, and how the system responded'
+  # Integration
+  bolt:
+    value: no
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://github.com/arangodb/docs-hugo/blob/b1a76ecac5b7494b6688f978d7f667bdb0270c82/site/content/arangodb/4.x/develop/http-api/general-request-handling.md
+    quote: 'Other HTTP versions or protocols are not supported by ArangoDB.'
+    confirmed_by_run: true
+    note: Only HTTP is supported.
+  http_api:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/get-started/how-to-interact-with-arangodb/
+    quote: 'all interactions with the server make use of its HTTP API'
+    confirmed_by_run: true
+  client_languages:
+    value: [Go, Java, JavaScript, Python]
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/ecosystem/drivers/
+    quote: 'The drivers listed below are officially maintained and supported by ArangoDB.'
+  command_line:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/get-started/how-to-interact-with-arangodb/
+    quote: 'You can use arangosh, an interactive shell that ships with ArangoDB'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/release-notes/version-4.x/incompatible-changes-in-4-x/
+    quote: 'there is a new web interface you can run alongside the server also known as the core UI'
+    note: No longer built into the server. The documentation does not say how to get the standalone UI.
+  change_stream:
+    value: yes
+    version: "4.0.0"
+    checked: 2026-12-27
+    evidence: https://docs.arango.ai/arangodb/4.x/develop/http-api/replication/write-ahead-log/
+    quote: 'Clients can call this method repeatedly to incrementally fetch all changes from the server.'
+    confirmed_by_run: true
+    note: By polling the write-ahead log tail API. There is no push stream.

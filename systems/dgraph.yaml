@@ -1,0 +1,410 @@
+id: dgraph
+name: Dgraph
+repo: dgraph-io/dgraph
+
+run_modes:
+  value: [server]
+  checked: 2026-12-27
+  evidence: https://github.com/dgraph-io/dgraph#readme
+
+query_languages:
+  value: [DQL, GraphQL]
+  checked: 2026-12-27
+  evidence: https://docs.dgraph.io/dql/
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE.txt
+  reviewed_blob: 8f71f43fee3f78649d238238cbde51e6d7055c82
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/dql-schema/
+    quote: 'They add properties to attributes and relationships.'
+    confirmed_by_run: true
+    note: Relationship properties are called facets. The relationship type is the predicate name.
+  rdf:
+    value: partial
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/dql-rdf/
+    quote: 'Dgraph natively supports Resource Description Framework (RDF) when creating, importing and exporting data.'
+    confirmed_by_run: true
+    note: Imports and exports RDF. Queries are DQL or GraphQL, not SPARQL.
+  typed_schema:
+    value: partial
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/dql-schema/
+    quote: 'DQL types are declarative only — Dgraph doesn''t enforce them.'
+    confirmed_by_run: true
+    note: Each predicate has an enforced value type, but node types are not enforced.
+  constraints:
+    value: partial
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/dql-schema/
+    quote: 'Ensures all values of a predicate are distinct. Requires an index.'
+    confirmed_by_run: true
+    note: Uniqueness only, with @unique.
+  nested_values:
+    value: unknown
+    checked: 2026-12-27
+    note: Predicates can hold lists of scalar values; a clear statement about maps or documents was not found.
+  temporal_spatial:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dgraph-overview/
+    quote: 'including strings, integers, floats, dates, and geographic coordinates.'
+    confirmed_by_run: true
+  # Querying
+  opencypher:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention openCypher.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  other_languages:
+    value: [DQL, GraphQL]
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/design-concepts/dql-graphql-layering-concept/
+    quote: 'the sense that a GraphQL query is converted internally into a DQL query'
+  variable_length_paths:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/query/directive/recurse-query/
+    quote: 'traverse a set of predicates (with filter, facets, etc.) until we reach all leaf nodes or we reach the maximum depth'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/query/kshortest-path-queries/
+    quote: 'Dijkstra''s algorithm is used to calculate the shortest paths.'
+    confirmed_by_run: true
+    note: Weighted through facets.
+  user_functions:
+    value: partial
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/installation/lambda-server/
+    quote: 'enables you to extend the auto-generated GraphQL API with custom resolvers.'
+    note: GraphQL only, through a separate Lambda server whose repository was archived in 2025.
+  graph_algorithms:
+    value: unknown
+    checked: 2026-12-27
+    note: Shortest path queries are documented; no other built-in graph algorithms were found.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/predicate-indexing/
+    quote: 'float32vector supports hnsw index.'
+    confirmed_by_run: true
+  full_text_index:
+    value: partial
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/query/functions/
+    quote: 'Apply full-text search with stemming and stop words to find strings matching all or any of the given text.'
+    confirmed_by_run: true
+    note: No relevance ranking is documented.
+  graph_vector_queries:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/query/functions/
+    quote: 'This function finds the nodes that have predicate close to the provided vector.'
+    confirmed_by_run: true
+    note: similar_to selects nodes and the same query block can follow their edges.
+  mcp_server:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/CHANGELOG.md
+    quote: 'feat(core): Add mcp server'
+    note: Built into Dgraph Alpha.
+  # Storage
+  on_disk:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/design-concepts/consistency-model/
+    quote: 'many versions of data are written (but never modified) on disk'
+    confirmed_by_run: true
+  in_memory:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  object_storage:
+    value: partial
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/admin/admin-tasks/binary-backups/
+    quote: 'written directly to cloud storage (such as Amazon S3 or MinIO)'
+    note: For backups, exports and bulk loading only.
+  property_indexes:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dql/predicate-indexing/
+    quote: 'All scalar types can be indexed.'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation describes reading at the current timestamp; no query of earlier versions was found.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/x/flags.go
+    quote: 'the behavior would be indeterministic in case of filesystem crash.'
+    confirmed_by_run: true
+    note: Transactions are atomic. The default, --survive=process, does not sync commits to disk; --survive=filesystem syncs every write.
+  isolation_level:
+    value: snapshot
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/design-concepts/transactions-concept/
+    quote: 'Dgraph supports distributed ACID transactions through snapshot isolation and the RAFT consensus protocol.'
+    confirmed_by_run: true
+  concurrent_writers:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/clients/
+    quote: 'changes to [uid] predicates can be concurrently written'
+    confirmed_by_run: true
+  durability_settings:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/x/flags.go
+    quote: 'Choose between "process" or "filesystem".'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: no
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/installation/dgraph-architecture/
+    quote: 'A Dgraph cluster consists of two types of nodes working together'
+    note: Documented only as a server.
+  server:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/installation/dgraph-architecture/
+    quote: 'A Dgraph cluster consists of two types of nodes working together'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/README.md
+    quote: 'official Dgraph image'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/README.md
+    quote: 'Dgraph officially supports the Linux/amd64 and Linux/arm64 architectures.'
+  macos:
+    value: partial
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/README.md
+    quote: 'official support for Mac and Windows in 2021'
+    note: No native support. Runs in Docker.
+  windows:
+    value: partial
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/README.md
+    quote: 'official support for Mac and Windows in 2021'
+    note: No native support. Runs in Docker.
+  webassembly:
+    value: no
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/README.md
+    quote: 'support for platforms other than Linux/amd64 and Linux/arm64 is not available.'
+    note: Only Linux on amd64 and arm64 is supported.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: Some sample pages still name Dgraph Cloud, but dgraph.io/cloud now redirects to the documentation and cloud.dgraph.io did not respond.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/design-concepts/replication-concept/
+    quote: 'this replication is to support read replicas'
+    note: Learner nodes are free since 25.0.0, which removed the enterprise licence, although the documentation still mentions one.
+  automatic_failover:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/dgraph-overview/
+    quote: 'Automatic failover maintains service continuity without manual intervention.'
+  sharding:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/installation/dgraph-architecture/
+    quote: 'Dgraph shards by predicates (relationship types)'
+  distributed_queries:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/installation/dgraph-architecture/
+    quote: 'Cross-predicate queries are distributed across groups'
+  # Operations
+  online_backup:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/worker/backup.go
+    quote: 'ReadTs is the timestamp at which this backup was taken.'
+    note: Binary backups read at one timestamp. Free since 25.0.0.
+  bulk_import:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/migration/bulk-loader/
+    quote: 'Bulk Loader only accepts RDF N-Quad/Triple data'
+    confirmed_by_run: true
+    note: RDF or JSON.
+  export:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/migration/export-data/
+    quote: 'By default, Dgraph exports data in RDF format.'
+    confirmed_by_run: true
+  metrics:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/admin/observability/metrics/
+    quote: 'Dgraph metrics follow the metric and label conventions for the Prometheus monitoring and alerting toolkit.'
+    confirmed_by_run: true
+  query_plans:
+    value: unknown
+    checked: 2026-12-27
+    note: debug=true returns server latency and there is tracing; no query plan output was found.
+  slow_query_log:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/dgraph/cmd/alpha/run.go
+    quote: 'Queries that take longer than this threshold will be logged'
+    confirmed_by_run: true
+    note: Off by default.
+  # Security
+  authentication:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/installation/configuration/enable-acl/
+    quote: 'a client must authenticate with a username and password before executing any transactions'
+    confirmed_by_run: true
+    note: Free since 25.0.0, which removed the enterprise licence, although the documentation still mentions one.
+  role_based_access:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/installation/configuration/enable-acl/
+    quote: 'is only allowed to access the data permitted by the ACL rules.'
+    confirmed_by_run: true
+    note: Users, groups and predicate rules. Free since 25.0.0.
+  encryption_in_transit:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/admin/security/tls-configuration/
+    quote: 'Connections between Dgraph database and its clients can be secured using TLS.'
+  encryption_at_rest:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/x/acl_enc_keys.go
+    quote: 'Encryption At Rest options'
+    note: Free since 25.0.0, which removed the enterprise licence, although the documentation still mentions one.
+  audit_log:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/admin/observability/audit-logs/
+    quote: 'Audit logging tracks all requests (queries and mutations) sent to your Dgraph cluster.'
+    confirmed_by_run: true
+    note: Free since 25.0.0, which removed the enterprise licence, although the documentation still mentions one.
+  # Integration
+  bolt:
+    value: no
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/README.md
+    quote: '| Protocols | Grpc / HTTP + JSON / RDF'
+    confirmed_by_run: true
+    note: The documented protocols are gRPC and HTTP.
+  http_api:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/clients/
+    quote: 'It''s possible to interface with Dgraph directly via gRPC or HTTP.'
+    confirmed_by_run: true
+  client_languages:
+    value: [C#, Go, Java, JavaScript, Python]
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/clients/
+    quote: 'Go, python, Java, C# and JavaScript clients'
+  command_line:
+    value: no
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://github.com/dgraph-io/dgraph-docs/blob/968cb5c7a653b1def3b22b38518fd6129fc540c1/docusaurus-docs/docs_versioned_docs/version-v25.5/cli/index.md
+    quote: 'provides comprehensive tools for deploying and managing Dgraph in self-managed environments.'
+    confirmed_by_run: true
+    note: The listed dgraph commands run nodes, load data, and handle security and debugging. None runs queries.
+  visual_interface:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/installation/single-host-setup/
+    quote: 'Web UI for interacting with Dgraph'
+    note: Ratel.
+  change_stream:
+    value: yes
+    version: "25.5.2"
+    checked: 2026-12-27
+    evidence: https://docs.dgraph.io/installation/configuration/change-data-capture/
+    quote: 'Change Data Capture (CDC) streams database mutations and drop events to external sinks (Kafka or local files).'
+    confirmed_by_run: true
+    note: Free since 25.0.0, which removed the enterprise licence, although the documentation still mentions one.

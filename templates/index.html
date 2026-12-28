@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Overview{% endblock %}
+{% block main %}
+<h1>{{ new_count }} of these {{ rows | length }} graph databases appeared on GitHub in the last two years</h1>
+<p class="lead">Each line runs from the day a project’s repository was created to its latest commit. {{ stopped | map(attribute="name") | join(" and ") }} {{ "has" if stopped | length == 1 else "have" }} had no commits for over a year{% if stopped | selectattr("status", "equalto", "Archived") | list %} or {{ "is" if stopped | length == 1 else "are" }} archived{% endif %}. Sort by any column; nothing here is a ranking of quality.</p>
+
+{% if missing %}<p class="notice">No data collected yet for {{ missing | join(", ") }}.</p>{% endif %}
+
+<form class="filters" data-filters="systems" hidden>
+  <label>Find <input type="search" name="text" placeholder="Name, language or licence"></label>
+  <label>Runs as <select name="mode"><option value="">Any</option><option value="embedded">Embedded</option><option value="server">Server</option><option value="extension">Extension</option></select></label>
+  <label>Licence <select name="open"><option value="">Any</option><option value="yes">Open source</option><option value="no">Restricted</option></select></label>
+  <output></output>
+</form>
+
+<div class="scroll">
+<table id="systems" class="overview">
+  <thead><tr>
+    {{ m.head("System", first="ascending") }}
+    <th scope="col" class="life"><button type="button" data-first="descending">Repository created to latest commit</button>
+      <span class="axis" aria-hidden="true">{% for year in timeline.years %}<i style="left:{{ timeline.year(year) }}%">{{ year }}</i>{% endfor %}</span></th>
+    {{ m.head("Status", first="ascending") }}
+    {{ m.head("Stars", "num", sorted=true) }}
+    {{ m.head("Version", first="ascending") }}
+    {{ m.head("Runs as", first="ascending") }}
+    {{ m.head("Query languages", first="ascending") }}
+    {{ m.head("Licence", first="ascending") }}
+    {{ m.head("Own code", "num") }}
+  </tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr data-mode="{{ row.mode_keys | join(' ') }}" data-open="{{ 'yes' if row.open_source else 'no' }}">
+    {{ m.name(row) }}
+    <td class="life" data-sort="{{ row.created }}">
+      {% set from = timeline.at(row.created) %}{% set to = timeline.at(row.last_commit) %}
+      <span class="track" title="{{ row.name }}: created {{ row.created | date }}, latest commit {{ row.last_commit | date }}">
+        {% for year in timeline.years %}<i class="tick" style="left:{{ timeline.year(year) }}%"></i>{% endfor %}
+        <b class="line {{ row.status | lower }}" style="left:{{ from }}%;width:{{ (to - from) | round(2) }}%"></b>
+      </span>
+      <span class="sr">Created {{ row.created | date }}, latest commit {{ row.last_commit | date }}</span>
+    </td>
+    {{ m.status(row) }}
+    {{ m.num(row.stars) }}
+    <td>{{ row.version or "No releases" }}</td>
+    <td>{{ row.modes }}</td>
+    <td>{{ row.languages | join(", ") }}</td>
+    <td>{{ row.license }}</td>
+    <td class="num" data-sort="{{ row.product_lines }}">{{ row.product_lines | compact }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Active: a commit in the last 90 days. Quiet: none in 90 days. Dormant: none in a year. Archived: closed by its owners. Own code counts lines without comments, tests, bundled libraries and generated files.</p>
+{% endblock %}

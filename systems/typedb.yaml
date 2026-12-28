@@ -1,0 +1,409 @@
+id: typedb
+name: TypeDB
+repo: typedb/typedb
+
+run_modes:
+  value: [server]
+  checked: 2026-12-27
+  evidence: https://github.com/typedb/typedb#readme
+
+query_languages:
+  value: [TypeQL]
+  checked: 2026-12-27
+  evidence: https://github.com/typedb/typedb#readme
+
+license:
+  spdx: MPL-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: d0a1fa1482eea82e19510e7920cbe3a03e41f691
+  checked: 2026-12-27
+
+# Older v-prefixed tags are ignored.
+version_source:
+  type: tag
+  pattern: '^(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb/blob/3.15.0/README.md
+    quote: 'Attributes* are properties with a value that can be *owned* by entities or relations.'
+    confirmed_by_run: true
+    note: Typed entities and relations own attributes. Relations have named roles and can link more than two players.
+  rdf:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb#readme
+    quote: 'The query language of TypeDB is [TypeQL](https://typedb.com/docs/core-concepts/typeql/).'
+    note: TypeQL is the only query language.
+  typed_schema:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/typeql-reference/modules/ROOT/pages/value-types/index.adoc
+    quote: 'Every attribute type is defined with an associated value type using the'
+    confirmed_by_run: true
+  constraints:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/typeql-reference/modules/ROOT/pages/annotations/unique.adoc
+    quote: 'no two instances of the owner type (owners) can have instances of the attribute type (attributes) with the same _value._'
+    confirmed_by_run: true
+    note: Also key, cardinality, range, regex and values annotations.
+  nested_values:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/typeql-reference/modules/ROOT/pages/expressions/lists.adoc
+    quote: 'Lists are a planned feature and not yet available in TypeDB.'
+    confirmed_by_run: true
+    note: Lists and structs are both documented as planned and not yet available.
+  temporal_spatial:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/typeql-reference/modules/ROOT/pages/value-types/index.adoc
+    quote: 'An ISO 8601 compliant date and time type with time zone information.'
+    confirmed_by_run: true
+    note: Has date, datetime and duration types. The value type list has no point or geometry type.
+  # Querying
+  opencypher:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb#readme
+    quote: 'The query language of TypeDB is [TypeQL](https://typedb.com/docs/core-concepts/typeql/).'
+    note: TypeQL is the only query language.
+  gql:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb#readme
+    quote: 'The query language of TypeDB is [TypeQL](https://typedb.com/docs/core-concepts/typeql/).'
+    note: TypeQL is the only query language.
+  other_languages:
+    value: [TypeQL]
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb/blob/3.15.0/README.md
+    quote: 'The query language of TypeDB is [TypeQL](https://typedb.com/docs/core-concepts/typeql/).'
+  variable_length_paths:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/guides/modules/ROOT/pages/schema-modeling.adoc
+    quote: 'recursive traversal of structures of unknown depth'
+    confirmed_by_run: true
+    note: Written as recursive functions. There is no hop range syntax in a pattern.
+  shortest_paths:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/109fbfc0478dd43aedb5db3bb69d3ff708737c52/use-cases/modules/ROOT/pages/graph.adoc
+    quote: 'TypeDB does not currently ship with graph analytics.'
+    note: The project names shortest paths among the algorithms Neo4j has and TypeDB does not ship.
+  user_functions:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/typeql-reference/modules/ROOT/pages/functions/index.adoc
+    quote: 'Functions provide powerful abstractions of query logic.'
+    confirmed_by_run: true
+    note: Written in TypeQL.
+  graph_algorithms:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/use-cases/modules/ROOT/pages/graph.adoc
+    quote: 'TypeDB does not currently ship with graph analytics.'
+    confirmed_by_run: true
+    note: The docs name PageRank and community detection as things TypeDB lacks.
+  # Search and AI
+  vector_index:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/109fbfc0478dd43aedb5db3bb69d3ff708737c52/typeql-reference/modules/ROOT/pages/value-types/index.adoc
+    quote: 'TypeQL provides the following value types.'
+    note: The list of value types has no vector type.
+  full_text_index:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/109fbfc0478dd43aedb5db3bb69d3ff708737c52/typeql-reference/modules/ROOT/pages/statements/comparisons.adoc
+    quote: 'contains substring'
+    note: The operators contains and like match text without ranking.
+  graph_vector_queries:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/109fbfc0478dd43aedb5db3bb69d3ff708737c52/typeql-reference/modules/ROOT/pages/value-types/index.adoc
+    quote: 'TypeQL provides the following value types.'
+    note: The list of value types has no vector type.
+  mcp_server:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/tools/modules/ROOT/pages/mcp-server.adoc
+    quote: 'TypeDB MCP Server is an MCP (Model Context Protocol) server that enables AI assistant tools and autonomous agents to interact with TypeDB databases.'
+  # Storage
+  on_disk:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/maintenance-operation/modules/ROOT/pages/typedb-configuration.adoc
+    quote: 'Size of the shared RocksDB block cache, the in-memory cache of data blocks read from disk.'
+    confirmed_by_run: true
+  in_memory:
+    value: unknown
+    checked: 2026-12-27
+    note: The configuration page lists only a data directory and RocksDB settings, with no in-memory mode.
+  object_storage:
+    value: unknown
+    checked: 2026-12-27
+    note: The configuration and backup pages do not mention object storage.
+  property_indexes:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/109fbfc0478dd43aedb5db3bb69d3ff708737c52/core-concepts/modules/ROOT/pages/typedb/vertical-scaling.adoc
+    quote: 'TypeDB automatically builds additional indexes according to the user''s schema.'
+    note: Indexes are built automatically from the schema. Users cannot create one.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The transaction docs do not describe reading an earlier version of the data.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe database branches.
+  # Transactions
+  acid:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/transactions.adoc
+    quote: 'TypeDB transactions provide *ACID guarantees* up to snapshot isolation.'
+    confirmed_by_run: true
+  isolation_level:
+    value: snapshot
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/transactions.adoc
+    quote: 'TypeDB transactions provide *ACID guarantees* up to snapshot isolation.'
+    confirmed_by_run: true
+  concurrent_writers:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/transactions.adoc
+    quote: 'Write transactions can be opened concurrently to other write transactions and read transactions.'
+    confirmed_by_run: true
+    note: A write can fail at commit on conflict. Schema transactions are exclusive.
+  durability_settings:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb/blob/3.15.0/resource/constants.rs
+    quote: 'pub const COMMIT_WAIT_FOR_FSYNC: bool = true;'
+    note: Every commit waits for the disk. This is fixed in the source and is not a server setting.
+  # Running it
+  embedded:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/home/modules/ROOT/pages/install/ce.adoc
+    quote: 'You can run TypeDB Community Edition (CE) locally or inside a Docker container.'
+    note: Documented only as a server.
+  server:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/home/modules/ROOT/pages/install/ce.adoc
+    quote: 'You can run TypeDB Community Edition (CE) locally or inside a Docker container.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/home/modules/ROOT/partials/ce_docker.adoc
+    quote: 'To pull the latest TypeDB CE Docker image:'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/home/modules/ROOT/partials/ce_distributions.adoc
+    quote: '|Release notes |macOS |Linux |Windows'
+    note: The download table has a column for each system.
+  macos:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/home/modules/ROOT/partials/ce_distributions.adoc
+    quote: '|Release notes |macOS |Linux |Windows'
+    note: The download table has a column for each system.
+  windows:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/home/modules/ROOT/partials/ce_distributions.adoc
+    quote: '|Release notes |macOS |Linux |Windows'
+    note: The download table has a column for each system.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The download and install pages list no WebAssembly build.
+  managed_cloud:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/home/modules/ROOT/pages/install/cloud.adoc
+    quote: 'TypeDB Cloud is our platform for automatically deploying TypeDB onto the cloud provider of your choice.'
+  # Scaling
+  read_replicas:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/horizontal-scaling.adoc
+    quote: 'In the current version, read transactions are served by the primary as well; the secondaries do not serve client transactions.'
+    note: Enterprise and Cloud clusters replicate data, but replicas do not serve reads.
+  automatic_failover:
+    value: paid
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/reference/modules/ROOT/pages/typedb-enterprise/index.adoc
+    quote: 'take over through an automatic election when the primary fails.'
+    note: Clustering needs TypeDB Enterprise or TypeDB Cloud. Community Edition is single server.
+  sharding:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/horizontal-scaling.adoc
+    quote: 'Every server holds a complete copy of all the data'
+    note: Clusters replicate the whole data. They do not split it.
+  distributed_queries:
+    value: no
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/reference/modules/ROOT/pages/typedb-enterprise/index.adoc
+    quote: 'the primary serves all client operations: transactions, database and user management, export and import;'
+    note: Applies to clusters too. Queries are not spread across servers.
+  # Operations
+  online_backup:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/maintenance-operation/modules/ROOT/pages/database-export-import.adoc
+    quote: 'While the database data is being exported, parallel transactions are allowed, but none of them will affect the exported data'
+    confirmed_by_run: true
+    note: Through database export. It is not incremental. Cloud also has scheduled backups.
+  bulk_import:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/tools/modules/ROOT/pages/loader/quickstart.adoc
+    quote: 'A CSV-driven bulk loader for TypeDB.'
+    note: TypeDB Loader, a separate command line tool.
+  export:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/maintenance-operation/modules/ROOT/pages/database-export-import.adoc
+    quote: 'export a database as a complete TypeQL schema file and a binary containing the instances in the database.'
+    confirmed_by_run: true
+  metrics:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/maintenance-operation/modules/ROOT/pages/diagnostics-endpoint.adoc
+    quote: 'TypeDB exposes a diagnostics HTTP endpoint that serves server and per-database metrics in Prometheus text format or JSON.'
+    confirmed_by_run: true
+  query_plans:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb/blob/3.15.0/query/query_manager.rs
+    quote: 'QueryProfile::new(enable_profiling.unwrap_or(tracing::enabled!(Level::TRACE)))'
+    note: Query profiles appear only in the server log at trace level. There is no documented command.
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The configuration and audit logging pages do not describe a time limit for logging slow queries.
+  # Security
+  authentication:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/users.adoc
+    quote: 'TypeDB authenticates via login with a username and password.'
+    confirmed_by_run: true
+  role_based_access:
+    value: partial
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/users.adoc
+    quote: 'TypeDB''s permission model is currently comprised of two roles.'
+    confirmed_by_run: true
+    note: Only the admin user differs from other users, who can read and write all databases.
+  encryption_in_transit:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/maintenance-operation/modules/ROOT/pages/typedb-in-flight-encryption.adoc
+    quote: 'Communication with a TypeDB server can be secured using TLS.'
+    confirmed_by_run: true
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The configuration page covers encryption in transit only and says nothing about stored data.
+  audit_log:
+    value: paid
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/reference/modules/ROOT/pages/typedb-enterprise/audit-logging.adoc
+    quote: 'Audit logging is available in TypeDB Enterprise only.'
+    note: Community Edition does not have it.
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The docs describe gRPC and HTTP endpoints and do not mention Bolt.
+  http_api:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/drivers/overview.adoc
+    quote: 'TypeDB servers expose two different endpoints for client communication:'
+    confirmed_by_run: true
+    note: A gRPC endpoint and an HTTP API.
+  client_languages:
+    value: [C, C#, Java, JavaScript, Python, Rust]
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-driver#readme
+    quote: 'This repository stores all TypeDB Drivers built and supported by TypeDB.'
+    note: JavaScript through the TypeScript driver, which uses HTTP. The Node.js and C++ drivers support only TypeDB 2.x.
+  command_line:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/tools/modules/ROOT/pages/console.adoc
+    quote: 'TypeDB Console is a standalone TypeDB client with a command line interface (CLI).'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "3.15.0"
+    checked: 2026-12-27
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/tools/modules/ROOT/pages/studio.adoc
+    quote: 'TypeDB Studio is an interactive visual environment for managing and querying TypeDB databases.'
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe triggers or subscribing to committed changes.

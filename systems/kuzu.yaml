@@ -1,0 +1,379 @@
+id: kuzu
+name: Kuzu
+repo: kuzudb/kuzu
+
+run_modes:
+  value: [embedded]
+  checked: 2026-12-27
+  evidence: https://github.com/kuzudb/kuzu#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/kuzudb/kuzu#readme
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 3939a23adf44d208993b9b722e7f11ae3acb0bf7
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/data-definition/create-table.md
+    quote: 'every node or relationship can have only **one** label. Nodes and relationships, and their properties, are'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation for 0.11.3 does not mention RDF or SPARQL.
+  typed_schema:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'Kuzu requires a schema to be defined before any data can be inserted into the database'
+    confirmed_by_run: true
+  constraints:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'Kuzu creates a primary key index (which also guarantees non-null and uniqueness)'
+    confirmed_by_run: true
+    note: Only on the primary key, plus relationship multiplicity. Other properties cannot have constraints.
+  nested_values:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'For `LIST` type, all elements should be of the same type. For `MAP` type, all keys should be of the same type'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: partial
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'spatial functions are not supported.'
+    confirmed_by_run: true
+    note: Has date, timestamp and interval types. No point or geometry types are documented.
+  # Querying
+  opencypher:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/get-started/cypher-intro.mdx
+    quote: 'Kuzu''s implementation of Cypher is based on the [openCypher standard](https://opencypher.org/).'
+    confirmed_by_run: true
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation only mentions GQL to say that the FINISH clause is not supported.
+  other_languages:
+    value: []
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu#readme
+    quote: 'Flexible Property Graph Data Model and Cypher query language'
+    note: Cypher is the only query language.
+  variable_length_paths:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'a variable length relationship needs to have a upper bound to guarantee the query will terminate'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/extensions/algo/path.mdx
+    quote: 'Kuzu supports shortest path and weighted shortest path through'
+    confirmed_by_run: true
+  user_functions:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/client-apis/cpp.mdx
+    quote: 'This API allows user to register ordinary scalar functions which are defined in c++'
+    confirmed_by_run: true
+  graph_algorithms:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/extensions/algo/index.mdx
+    quote: 'The `algo` extension allows you to run common graph algorithms such as PageRank, Connected Components, and Louvain'
+    confirmed_by_run: true
+    note: The algo extension is preinstalled in 0.11.3.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/extensions/vector.mdx
+    quote: 'The `vector` extension provides a *native disk-based* [HNSW](https://en.wikipedia.org/wiki/Hierarchical_navigable_small_world) vector index'
+    confirmed_by_run: true
+  full_text_index:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/extensions/index.mdx
+    quote: 'Perform full-text search using BM25'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/extensions/vector.mdx
+    quote: 'To run filtered search with arbitrary cypher queries, you can create a projected graph using `project_graph_cypher`.'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/installation.mdx
+    quote: 'server allows you to expose your Kuzu database as a tool that can be used by LLMs and agents.'
+    note: The separate MCP server repository is archived.
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu#readme
+    quote: 'Columnar disk-based storage'
+    confirmed_by_run: true
+  in_memory:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Kuzu supports both **on-disk** and **in-memory** modes of operation.'
+    confirmed_by_run: true
+  object_storage:
+    value: partial
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/extensions/attach/kuzu.md
+    quote: 'We only allow **read-only** queries to execute on external Kuzu databases'
+    note: A database stored on S3 or GCS can be attached for reading only.
+  property_indexes:
+    value: no
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/difference.md
+    quote: 'Kuzu does not currently support manually creating indexes or constraints on custom properties.'
+    confirmed_by_run: true
+    note: Only the primary key index, plus the separate full-text and vector indexes.
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/transaction.md
+    quote: 'Kuzu implements a transaction management subsystem that is atomic, durable and supports serializability.'
+    confirmed_by_run: true
+  isolation_level:
+    value: serializable
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/transaction.md
+    quote: 'Kuzu implements a transaction management subsystem that is atomic, durable and supports serializability.'
+  concurrent_writers:
+    value: no
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/cypher/transaction.md
+    quote: 'At any point in time, there can be multiple read transactions but only **one** write transaction'
+    confirmed_by_run: true
+    note: One write transaction at a time.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: The configuration page lists checkpoint settings, but no choice about how commits are flushed.
+  # Running it
+  embedded:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Kuzu is an embedded database, i.e., it is a library you embed inside an application process'
+    confirmed_by_run: true
+  server:
+    value: partial
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/api-server#readme
+    quote: 'REST-style API server for the Kùzu graph database powered by Express.js.'
+    note: The database is a library. The project's separate API server wraps it, and that repository is archived.
+  container_image:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/api-server#readme
+    quote: '--rm kuzudb/api-server:latest'
+    note: Images are published for the API server and Explorer tools. Their repositories are archived.
+  linux:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/system-requirements.md
+    quote: '**Linux**, as a universal binary that supports both x86-64 and aarch64 architectures'
+  macos:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/system-requirements.md
+    quote: '**macOS >= 11.0**, as a universal binary that supports both Intel-based and ARM-based Macs.'
+  windows:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/system-requirements.md
+    quote: '**Windows**, as a universal binary that supports both x86-64 and aarch64 architectures'
+  webassembly:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu#readme
+    quote: 'Wasm (WebAssembly) bindings for fast, secure execution in the browser'
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Kuzu is an embedded database, i.e., it is a library you embed inside an application process'
+    note: No replication between machines. A library that runs inside one application process, with no server.
+  automatic_failover:
+    value: no
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Kuzu is an embedded database, i.e., it is a library you embed inside an application process'
+    note: No failover. A library that runs inside one application process, with no server.
+  sharding:
+    value: no
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Kuzu is an embedded database, i.e., it is a library you embed inside an application process'
+    note: No sharding. A library that runs inside one application process, with no server.
+  distributed_queries:
+    value: no
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/concurrency.md
+    quote: 'Kuzu is an embedded database, i.e., it is a library you embed inside an application process'
+    note: Queries run in one process. A library that runs inside one application process, with no server.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention backups.
+  bulk_import:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/import/index.mdx
+    quote: 'This is the fastest way to bulk insert data into Kuzu.'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/migrate/index.md
+    quote: 'command exports all the contents of a Kuzu database to the specified directory.'
+    confirmed_by_run: true
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  query_plans:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/developer-guide/performance-debugging.md
+    quote: 'only shows the plan Kuzu''s query compiler/optimizer produced'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  role_based_access:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  encryption_in_transit:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention the Bolt protocol.
+  http_api:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/api-server#readme
+    quote: 'REST-style API server for the Kùzu graph database powered by Express.js.'
+    note: Through the separate API server tool, whose repository is archived.
+  client_languages:
+    value: [C, C++, Go, Java, JavaScript, Python, Rust, Swift]
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/client-apis/index.mdx
+    quote: 'The following client libraries are officially supported.'
+  command_line:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/client-apis/cli.mdx
+    quote: 'Kuzu provides a CLI shell through which you can issue Cypher queries'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "0.11.3"
+    checked: 2026-12-27
+    evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/visualization/kuzu-explorer/index.mdx
+    quote: 'Kuzu Explorer is a browser-based frontend to visualize and explore Kuzu database schemas'
+    note: The Explorer repository is archived.
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

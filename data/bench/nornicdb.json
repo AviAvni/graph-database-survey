@@ -1,0 +1,61 @@
+{
+ "name": "NornicDB",
+ "version": "1.5.6",
+ "kind": "server",
+ "client": "Bolt, neo4j 6.4.1 for Python",
+ "loader": "batches of 1,000 rows with UNWIND over Bolt, after CREATE INDEX",
+ "defaults": "Commits are confirmed before the log is synced to disk, every 100 ms.",
+ "sync": "option",
+ "synced": "NORNICDB_STRICT_DURABILITY=true",
+ "note": "Its offline CSV importer is not part of the released images, so it is loaded over Bolt. A query result cache is on by default, so repeated reads are mostly answered from it.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

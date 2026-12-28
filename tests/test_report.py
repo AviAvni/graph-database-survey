@@ -1,0 +1,308 @@
+import json
+import re
+import shutil
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from graphsurvey.collect import full_months
+from graphsurvey.report import build, count_probed, growth_start
+from graphsurvey.trends import compare_years, trend_view
+from graphsurvey.validate import load_survey
+
+ROOT = Path(__file__).parent.parent
+
+
+@pytest.fixture
+def copy(tmp_path):
+    for name in ("data", "systems", "templates"):
+        shutil.copytree(ROOT / name, tmp_path / name)
+    shutil.copy(ROOT / "features.yaml", tmp_path)
+    return tmp_path
+
+
+def site(root, name="site"):
+    checklist, systems, problems = load_survey(root)
+    assert not problems
+    missing = build(root, checklist, systems, root / name)
+    pages = {
+        str(p.relative_to(root / name)): p.read_text()
+        for p in sorted((root / name).rglob("*"))
+        if p.is_file()
+    }
+    return pages, missing
+
+
+def edit(path, change):
+    data = json.loads(path.read_text())
+    change(data)
+    path.write_text(json.dumps(data))
+
+
+def test_same_data_gives_an_identical_site(copy):
+    assert site(copy, "one") == site(copy, "two")
+
+
+def test_every_system_is_listed_and_every_link_works(copy):
+    pages, missing = site(copy)
+    assert missing == []
+    systems = load_survey(copy)[1]
+    for page in (
+        "index.html",
+        "popularity.html",
+        "activity.html",
+        "trends.html",
+        "code.html",
+        "licences.html",
+    ):
+        for system in systems:
+            assert f'href="systems/{system.id}.html"' in pages[page], (page, system.id)
+    for name, html in pages.items():
+        if name.endswith(".html"):
+            for link in re.findall(r'(?:href|src)="(?!https?:)([^"#]+)"', html):
+                target = (copy / "site" / name).parent / link
+                assert target.exists(), (name, link)
+
+
+def test_numbers_match_the_facts(copy):
+    pages, _ = site(copy)
+    facts = json.loads((copy / "data/facts/neo4j.json").read_text())
+    for number in (facts["github"]["stars"], facts["code"]["lines"]["product"]):
+        assert f"{number:,}" in pages["systems/neo4j.html"]
+    row = next(line for line in pages["survey.csv"].splitlines() if line.startswith("neo4j,"))
+    assert f",{facts['github']['stars']}," in row
+
+
+def test_old_values_are_marked(copy):
+    edit(copy / "data/facts/kuzu.json", lambda d: d["version"].update(as_of="2026-01-05"))
+    pages, _ = site(copy)
+    text = "Version could not be updated. Shown as of 5 Jan 2026."
+    assert text in pages["systems/kuzu.html"]
+    assert text not in pages["systems/neo4j.html"]
+
+
+# These tests bring their own numbers: CI also runs them on every new collection.
+AS_OF = date(2026, 12, 27)
+MONTHS = [f"{month:%Y-%m}" for month in full_months(AS_OF)]
+
+
+def trend_of(system_id, commits, releases=None, created="2016-04-29"):
+    system = next(s for s in load_survey(ROOT)[1] if s.id == system_id)
+    trend = {"commits": commits, "releases": releases or {}}
+    return trend_view(system, {"github": {"created": created}, "trend": trend}, AS_OF)
+
+
+def test_months_missing_after_an_outage_are_unknown_not_zero(copy):
+    trend = trend_of("neo4j", {month: 10 for month in MONTHS[:-1]})
+    last = {"classes": "unknown", "text": "Nov 2026: not collected", "height": 0}
+    assert trend["cells"][-1] == last
+    assert [year["commits"]["count"] for year in trend["years"]] == [None, 120, 120]
+    for facts in (copy / "data/facts").glob("*.json"):
+        edit(facts, lambda d: d["trend"]["commits"].pop(max(d["trend"]["commits"])))
+    assert "not collected" in site(copy)[0]["trends.html"]
+
+
+def test_work_from_a_forked_project_is_not_credited():
+    # AgensGraph: commits before July 2025 are mostly PostgreSQL's, its releases are its own.
+    commits = {month: 300 if month < "2025-07" else 2 for month in MONTHS}
+    trend = trend_of("agensgraph", commits, {"2.15.0": "2024-12-05"})
+    assert trend["summary"] == "Busiest month: Jul 2025, 2 commits"
+    assert [cell["classes"] for cell in trend["cells"][11:20]] == (
+        ["other", "other release"] + ["other"] * 6 + ["own"]
+    )
+    assert [year["commits"] for year in trend["years"]] == [
+        {"count": 24, "partial": False},
+        {"count": 10, "partial": True},
+        {"count": None, "partial": False},
+    ]
+    assert [year["releases"]["count"] for year in trend["years"]] == [0, 1, 0]
+
+
+def test_history_older_than_the_repository_is_not_credited():
+    releases = {"0.11.0": "2025-07-13", "0.12.0": "2025-11-04"}
+    trend = trend_of("ladybugdb", dict.fromkeys(MONTHS, 5), releases, created="2025-10-05")
+    assert trend["cells"][19]["classes"] == "other release before"
+    assert trend["cells"][23]["classes"] == "own release"
+    assert trend["years"][1]["releases"] == {"count": 1, "partial": True}
+
+
+def test_projects_without_release_tags_have_no_release_count():
+    trend = trend_of("turbolynx", dict.fromkeys(MONTHS, 5))
+    assert {year["releases"]["count"] for year in trend["years"]} == {None}
+
+
+def test_partial_years_are_not_compared():
+    def view(last, before, partial=False):
+        years = [{"count": last, "partial": False}, {"count": before, "partial": partial}]
+        return {"years": [{"commits": year} for year in years]}
+
+    views = [view(5, 1), view(1, 5), view(5, 1, partial=True), view(5, None), view(None, 5)]
+    assert compare_years(views) == {"more": 1, "total": 2}
+
+
+def test_failures_are_listed(copy):
+    failure = {"system": "kuzu", "source": "code", "error": "git clone: <gone>"}
+    edit(copy / "data/collection.json", lambda d: d["failures"].append(failure))
+    assert "kuzu, code: git clone: &lt;gone&gt;" in site(copy)[0]["method.html"]
+
+
+def test_system_without_facts_is_named_not_shown_as_zero(copy):
+    (copy / "data/facts/kuzu.json").unlink()
+    pages, missing = site(copy)
+    assert missing == ["Kuzu"]
+    assert "No data collected yet for Kuzu." in pages["index.html"]
+    assert "systems/kuzu.html" not in pages
+
+
+def test_maintainer_is_disclosed_on_every_page(copy):
+    for name, html in site(copy)[0].items():
+        if name.endswith(".html"):
+            assert "works on FalkorDB" in html, name
+
+
+@pytest.mark.parametrize(
+    ("dates", "start"),
+    [
+        (["2026-12-27"], None),
+        (["2026-12-06", "2026-12-27"], None),
+        (["2026-11-29", "2026-12-06", "2026-12-27"], "2026-11-29"),
+        (["2026-09-01", "2026-09-28", "2026-10-05", "2026-12-27"], "2026-09-28"),
+    ],
+)
+def test_growth_start(dates, start):
+    assert growth_start(dates, date(2026, 12, 27)) == start
+
+
+def test_star_growth_uses_our_own_counts(copy):
+    stars = json.loads((copy / "data/facts/kuzu.json").read_text())["github"]["stars"]
+    edit(copy / "data/collection.json", lambda d: d.update(as_of=str(AS_OF)))
+    counts = f"date,system,stars\n2026-12-27,kuzu,{stars}\n"
+    (copy / "data/stars.csv").write_text(counts)
+    assert "Change since" not in site(copy)[0]["popularity.html"]
+    (copy / "data/stars.csv").write_text(counts + f"2026-09-01,kuzu,{stars - 1234}\n")
+    pages, _ = site(copy)
+    assert "Change since 1 Sep 2026" in pages["popularity.html"]
+    assert "+1,234" in pages["popularity.html"]
+
+
+def test_feature_entries_are_shown_with_their_source(copy):
+    pages, _ = site(copy)
+    entry = next(s for s in load_survey(copy)[1] if s.id == "relate").features["vector_index"]
+    assert entry.note in pages["systems/relate.html"]
+    assert f'href="{entry.evidence}"' in pages["systems/relate.html"]
+    assert 'href="systems/relate.html#vector_index"' in pages["features.html"]
+    assert 'id="vector_index"' in pages["systems/relate.html"]
+
+
+def test_systems_without_entries_are_not_shown_as_no(copy):
+    path = copy / "systems/relate.yaml"
+    path.write_text(path.read_text().split("features:")[0] + "features: {}\n")
+    pages, _ = site(copy)
+    assert "features have been assessed yet" in pages["systems/relate.html"]
+    assert "systems/relate.html#" not in pages["features.html"]
+
+
+def test_method_page_counts_answers_confirmed_by_running(copy):
+    systems = load_survey(copy)[1]
+    probed = count_probed(systems)
+    assert probed["systems"] + len(probed["missing"]) == len(systems)
+    entries = [entry for system in systems for entry in system.features.values()]
+    assert probed["answers"] == sum(entry.confirmed_by_run for entry in entries)
+    pages, _ = site(copy)
+    assert f"run {probed['systems']} of the {len(systems)} systems" in pages["method.html"]
+
+
+def test_benchmark_problems_are_shown_with_their_reason(copy):
+    def change(kept):
+        kept["outcomes"]["default"]["steps_3"] = {"status": "wrong", "detail": "expected 5"}
+        del kept["outcomes"]["default"]["mixed"]
+
+    edit(copy / "data" / "bench" / "neo4j.json", change)
+    pages, _ = site(copy)
+    [row] = re.findall(
+        r'<tr[^>]*>\s*<th scope="row"><a href="systems/neo4j.*?</tr>',
+        pages["benchmarks.html"],
+        re.S,
+    )
+    assert row.count(">Right<") == 8 and ">Wrong<" in row and ">Not reached<" in row
+    assert "expected 5" in pages["systems/neo4j.html"]
+    assert "1 system gave a wrong answer" in pages["benchmarks.html"]
+
+
+def test_a_failure_only_with_synced_commits_is_not_hidden(copy):
+    def change(kept):
+        kept["outcomes"]["synced"]["mixed"] = {"status": "crash", "detail": "gone"}
+
+    edit(copy / "data" / "bench" / "falkordb.json", change)
+    assert "Crashed when synced" in site(copy)[0]["benchmarks.html"]
+
+
+def test_systems_that_are_not_measured_say_why(copy):
+    pages, _ = site(copy)
+    assert "forbids competitive analysis" in pages["systems/memgraph.html"]
+    (copy / "data" / "bench" / "neo4j.json").unlink()
+    assert "Not measured yet." in site(copy, "without")[0]["systems/neo4j.html"]
+
+
+def timed(copy, system, workloads, mode="default"):
+    """Keeps made-up times for one system: the middle, the lowest and the highest pass."""
+    about = json.loads((copy / "data/bench" / f"{system}.json").read_text())
+    path = copy / "data/times" / f"{system}.json"
+    path.parent.mkdir(exist_ok=True)
+    kept = json.loads(path.read_text()) if path.exists() else {"times": {}}
+    kept |= {"version": about["version"], "size": "small", "measured": "2026-12-27", "passes": 10}
+    kept["cpus"] = 4
+    kept["times"][mode] = {
+        id: {"median": a, "high": 2 * a, "from": b, "to": c} for id, (a, b, c) in workloads.items()
+    }
+    path.write_text(json.dumps(kept))
+
+
+def section(html, id):
+    return html.split(f'<h2 id="{id}">')[1].split("</section>")[0]
+
+
+@pytest.fixture
+def untimed(copy):
+    shutil.rmtree(copy / "data/times", ignore_errors=True)
+    return copy
+
+
+def test_times_are_shown_apart_and_uneven_ones_are_marked(untimed):
+    timed(untimed, "falkordb", {"lookup": (0.24, 0.23, 0.25)})
+    timed(untimed, "kuzu", {"lookup": (0.9, 0.8, 1.2)})
+    lookup = section(site(untimed)[0]["timings.html"], "lookup")
+    servers, embedded = lookup.split("<caption>Embedded</caption>")
+    assert "FalkorDB" in servers and "Kuzu" in embedded and "Kuzu" not in servers
+    assert "Uneven, 50%" in embedded and "Uneven" not in servers
+    assert "1 of the 2 results" in site(untimed)[0]["timings.html"]
+
+
+def test_synced_and_unsynced_writes_are_never_in_one_table(untimed):
+    timed(untimed, "falkordb", {"write_single": (0.35, 0.34, 0.36)})  # has a setting for it
+    timed(untimed, "falkordb", {"write_single": (0.61, 0.6, 0.62)}, mode="synced")
+    timed(untimed, "neo4j", {"write_single": (2.6, 2.5, 2.7)})  # always syncs
+    timed(untimed, "orientdb", {"write_single": (1.9, 1.8, 1.95)})  # never syncs
+    page = site(untimed)[0]["timings.html"]
+    synced, not_synced = (
+        section(page, "write_single_synced"),
+        section(page, "write_single_not_synced"),
+    )
+    assert "0.61" in synced and "Neo4j" in synced and "OrientDB" not in synced
+    assert "0.35" in not_synced and "OrientDB" in not_synced and "Neo4j" not in not_synced
+
+
+def test_times_of_another_version_are_not_shown(untimed):
+    timed(untimed, "falkordb", {"lookup": (0.24, 0.23, 0.25)})
+    timed(untimed, "kuzu", {"lookup": (0.9, 0.8, 1.2)})
+    edit(untimed / "data/times/kuzu.json", lambda d: d.update(version="0.1"))
+    page = site(untimed)[0]["timings.html"]
+    assert "Kuzu" not in section(page, "lookup")
+    assert "Kuzu" in page.split("<h2>Not timed yet</h2>")[1].split("</p>")[0]
+
+
+def test_without_times_the_pages_say_so(untimed):
+    pages, _ = site(untimed)
+    assert "No system has been timed yet" in pages["timings.html"]
+    assert "No system has been timed yet" in pages["benchmarks.html"]

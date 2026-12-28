@@ -1,0 +1,228 @@
+import json
+import sys
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+
+from bench import record, run
+from bench.measure import Log, Run, plain
+from bench.system import Client, Retry, System, Unsupported
+from bench.workloads import READS, WRITES
+from graphsurvey.loader import load_yaml
+
+PEOPLE = {1: ["Person 1", 30, "City 00"], 2: ["Person 2", 40, "City 01"]}
+NEW = {"id": 3, "name": "Person 3", "age": 20, "city": "City 00", "friend": 1, "since": 2000}
+CASES = {
+    "load": {"people": 2, "ages": 70, "relationships": 1, "years": 1990},
+    "lookup": [[{"id": 1}, PEOPLE[1]], [{"id": 2}, PEOPLE[2]]],
+    "steps_1": [[{"id": 1}, [1, 2]]],
+    "shortest_path": [[{"source": 2, "target": 1}, None]],
+    "write_single": [NEW],
+}
+
+
+class Fake(Client):
+    """Two people. The first knows the second."""
+
+    def __init__(self, system):
+        self.system = system
+
+    def totals(self):
+        return self.system.numbers
+
+    def lookup(self, id):
+        return tuple(PEOPLE[id])
+
+    def within(self, id, steps):
+        raise Unsupported("It has no traversals.")
+
+    def by_city(self, low, high):
+        raise NotImplementedError
+
+    def distance(self, source, target):
+        return 1
+
+    def write_one(self, row):
+        if self.system.refusals:
+            self.system.refusals -= 1
+            raise Retry
+        self.system.numbers = [3, 90, 2, 3990]
+
+    def write_many(self, rows):
+        raise ConnectionError("the server went away")
+
+
+class FakeSystem(System):
+    refusals = 2
+
+    def __init__(self):
+        self.numbers = [2, 70, 1, 1990]
+
+    @contextmanager
+    def running(self, folder, synced):
+        yield
+
+    def load(self, people, knows): ...
+
+    def connect(self):
+        return Fake(self)
+
+    def disk(self):
+        return 0
+
+
+@pytest.fixture
+def outcome(tmp_path, monkeypatch):
+    monkeypatch.setattr("bench.measure.WARM_UP", 0)
+    fake = Run(FakeSystem(), CASES | {"write_batch": [[NEW]]}, Log(tmp_path / "events.jsonl"))
+
+    def one(workload):
+        usable = fake.workload(workload)
+        lines = (tmp_path / "events.jsonl").read_text().splitlines()
+        return json.loads(lines[-1]) | {"usable": usable}
+
+    return one
+
+
+def test_right_answers_are_timed(outcome):
+    found = outcome("lookup")
+    assert found["status"] == "ok" and len(found["first"]) == 2 and len(found["later"]) == 3
+
+
+def test_a_wrong_answer_has_no_time(outcome):
+    found = outcome("shortest_path")
+    assert found["status"] == "wrong" and "expected None, got 1" in found["detail"]
+    assert "first" not in found and found["usable"]
+
+
+def test_unsupported_says_why(outcome):
+    assert outcome("steps_1")["detail"] == "It has no traversals."
+
+
+def test_refused_writes_are_tried_again(outcome):
+    assert outcome("write_single")["status"] == "ok"
+
+
+def test_a_failed_write_needs_a_fresh_database(outcome):
+    found = outcome("write_batch")
+    assert found["status"] == "error" and not found["usable"]
+
+
+def test_lost_writes_are_wrong(outcome, monkeypatch):
+    monkeypatch.setattr(Fake, "write_one", lambda self, row: None)
+    found = outcome("write_single")
+    assert found["status"] == "wrong" and not found["usable"]
+
+
+def test_only_the_form_of_an_answer_is_forgiven():
+    assert plain((12.0, [("a", 1.5)])) == [12, [["a", 1.5]]]
+
+
+SCRIPT = """
+import json, os, sys, time
+log = open(sys.argv[1] + "/events.jsonl", "a", buffering=1)
+def say(**event): log.write(json.dumps(event) + chr(10))
+say(start="load"); say(done="load", status="ok", seconds=1, disk=1)
+for workload in sys.argv[sys.argv.index("--workloads") + 1:]:
+    say(start=workload)
+    if workload == "steps_2": os.abort()
+    if workload == "aggregate": time.sleep(60)
+    say(done=workload, status="ok")
+"""
+
+
+def test_a_crash_or_a_hang_does_not_stop_the_rest(monkeypatch):
+    def command(system, about, data, out, *options):
+        return [sys.executable, "-c", SCRIPT, str(out), *options]
+
+    monkeypatch.setattr(run, "command", command)
+    monkeypatch.setattr(run, "remove_containers", lambda: None)
+    monkeypatch.setitem(run.LIMITS, "request", 1)
+    found = run.measure("fake", {}, Path(), synced=False, show=False)
+    assert set(found) == {"load", *READS, *WRITES}
+    status = {workload: result["status"] for workload, result in found.items()}
+    assert status.pop("steps_2") == "crash" and status.pop("aggregate") == "timeout"
+    assert set(status.values()) == {"ok"}
+
+
+def test_a_system_that_does_not_start_is_reported_once(monkeypatch):
+    def command(*_):
+        return [sys.executable, "-c", "raise SystemExit('no such image')"]
+
+    monkeypatch.setattr(run, "command", command)
+    monkeypatch.setattr(run, "remove_containers", lambda: None)
+    found = run.measure("fake", {}, Path(), synced=False, show=False)
+    assert found["load"]["stage"] == "start" and "no such image" in found["load"]["detail"]
+    assert set(found) == {"load"}
+
+
+@pytest.mark.parametrize("path", sorted(run.ADAPTERS.glob("[a-z]*.py")), ids=lambda p: p.stem)
+def test_every_adapter_describes_itself(path):
+    about = run.facts(path.stem)
+    probe = Path("probes", f"probe_{path.stem}.py").read_text()
+    assert about["kind"] in ("server", "embedded") and about["sync"] in (
+        "default",
+        "option",
+        "none",
+    )
+    assert f'VERSION = "{about["version"]}"' in probe
+
+
+def result(status="ok", version="1.0", detail=""):
+    outcome = {"status": status, "seconds": 1.5} | ({"detail": detail} if detail else {})
+    about = dict.fromkeys(record.ABOUT, "") | {"version": version, "platform": ""}
+    return {
+        "system": "fake",
+        "size": "small",
+        "started": "2026-12-27T10:00:00+00:00",
+        "about": about,
+        "default": {"load": outcome},
+    }
+
+
+@pytest.fixture
+def recorded(tmp_path, monkeypatch):
+    monkeypatch.setattr(record, "DATA", tmp_path)
+    monkeypatch.setattr(record, "KEPT", tmp_path / "bench")
+
+    def go(result, *options):
+        (tmp_path / "results").mkdir(exist_ok=True)
+        (tmp_path / "results" / "fake-small-1.json").write_text(json.dumps(result))
+        monkeypatch.setattr(sys, "argv", ["record", str(tmp_path / "results"), *options])
+        record.main()
+        return (tmp_path / "bench" / "fake.json").read_text()
+
+    return go
+
+
+def test_no_times_are_kept(recorded):
+    assert "1.5" not in recorded(result())
+
+
+@pytest.mark.parametrize(
+    "now",
+    [result(status="wrong"), result(version="1.1"), result(status="unsupported", detail="No")],
+)
+def test_a_run_that_differs_from_the_report_fails(recorded, now):
+    recorded(result())
+    recorded(result(), "--check")
+    with pytest.raises(SystemExit):
+        recorded(now, "--check")
+
+
+def test_error_messages_may_differ(recorded):
+    recorded(result(status="error", detail="port 1234"))
+    recorded(result(status="error", detail="port 5678"), "--check")
+
+
+def test_kept_questions_are_the_ones_that_are_asked():
+    assert Path("data/workloads.json").read_text() == record.questions()
+
+
+def test_every_system_is_measured_or_has_a_reason():
+    systems = {path.stem for path in Path("systems").glob("*.yaml")}
+    adapters = {path.stem for path in run.ADAPTERS.glob("[a-z]*.py")}
+    reasons = set(load_yaml(Path("data/not_measured.yaml")))
+    assert adapters | reasons == systems and not adapters & reasons
+    assert {path.stem for path in Path("data/bench").glob("*.json")} == adapters

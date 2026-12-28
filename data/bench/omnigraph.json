@@ -1,0 +1,48 @@
+{
+ "name": "Omnigraph",
+ "version": "0.18.1",
+ "kind": "server",
+ "client": "HTTP API, httpx 0.28.1",
+ "loader": "load csv in overwrite mode from the command line, then optimize, which indexes",
+ "defaults": "A confirmed commit survives a crash of the process, not necessarily a power loss.",
+ "sync": "none",
+ "synced": "The local folder is written without fsync, and no setting changes that.",
+ "note": "The files are loaded before the server starts, so its start is part of the load time. Batched writes are sent as one load request. Every write slows down later requests until optimize runs, which has to be asked for. It runs once, after loading, so the single writes and the mixed workload include this slowdown.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "unsupported",
+    "detail": "Omnigraph has no shortest path query, and a query cannot return how many steps a traversal took."
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

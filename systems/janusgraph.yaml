@@ -1,0 +1,397 @@
+id: janusgraph
+name: JanusGraph
+repo: JanusGraph/janusgraph
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://docs.janusgraph.org/operations/deployment/
+
+query_languages:
+  value: [Gremlin]
+  checked: 2026-12-27
+  evidence: https://docs.janusgraph.org/getting-started/architecture/
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE.txt
+  reviewed_blob: 7b5cfb820dd0a109d98a79871188ff8a3df87a47
+  checked: 2026-12-27
+  note: Covers the code. Newer documentation is under CC-BY-4.0.
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/index.md
+    quote: 'Native support for the popular property graph data model exposed by'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: JanusGraph docs mention SPARQL only as something TinkerPop language translators from other projects can turn into Gremlin.
+  typed_schema:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/schema/index.md
+    quote: 'JanusGraph will enforce that all values associated with the key have the configured data type'
+    confirmed_by_run: true
+    note: Property keys have types. Binding keys to vertex and edge labels is enforced only with schema.constraints=true and schema.default=none.
+  constraints:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/schema/index-management/index-performance.md
+    quote: 'If a composite graph index is defined as `unique()` there can be at most one vertex or edge for any given concatenation of property values'
+    confirmed_by_run: true
+    note: Also edge multiplicity, property types and connection rules. Uniqueness under concurrent writes may need locking.
+  nested_values:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/advanced-topics/serializer.md
+    quote: 'arrays and `Geoshape`, `UUID`, `Date`, `ObjectNode` and `ArrayNode`.'
+    confirmed_by_run: true
+    note: Lists and sets, arrays, and JSON objects and arrays.
+  temporal_spatial:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/schema/index.md
+    quote: '| Geoshape | Geographic shape like point, circle or box |'
+    confirmed_by_run: true
+    note: Has Date and Geoshape types.
+  # Querying
+  opencypher:
+    value: unknown
+    checked: 2026-12-27
+    note: The docs say Cypher translators for TinkerPop from other projects can be used. The project names and ships none.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  other_languages:
+    value: [Gremlin]
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/getting-started/architecture.md
+    quote: 'Gremlin queries to the server. JanusGraph natively supports the'
+  variable_length_paths:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/getting-started/gremlin.md
+    quote: 'g.V().has(''name'', ''hercules'').repeat(out(''father'')).emit().values(''name'')'
+    confirmed_by_run: true
+  shortest_paths:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/tinkerpop/blob/3.8.2/docs/src/reference/the-traversal.asciidoc
+    quote: 'The `shortestPath()`-step provides an easy way to find shortest non-cyclic paths in a graph.'
+    confirmed_by_run: true
+    note: From Apache TinkerPop, which ships with JanusGraph. Runs as an OLAP step. Edge weights can be given.
+  user_functions:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/tinkerpop/blob/3.8.2/docs/src/reference/gremlin-applications.asciidoc
+    quote: 'All functions created via scripts are global to the server.'
+    confirmed_by_run: true
+    note: Groovy functions sent as scripts to JanusGraph Server, which uses Apache TinkerPop's Gremlin Server.
+  graph_algorithms:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/tinkerpop/blob/3.8.2/docs/src/reference/the-traversal.asciidoc
+    quote: 'The `connectedComponent()` step performs a computation to identify'
+    confirmed_by_run: true
+    note: 'From Apache TinkerPop: PageRank, connected components, peer pressure and shortest path. They run on the OLAP engine.'
+  # Search and AI
+  vector_index:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  full_text_index:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/index-backend/direct-index-query.md
+    quote: 'a score is computed for each match to indicate the "goodness" of the match and results are returned in the order of their score'
+    confirmed_by_run: true
+    note: Needs Lucene, Elasticsearch or Solr. Ranked results come from direct index queries, not from ordinary graph queries.
+  graph_vector_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  mcp_server:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Storage
+  on_disk:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/storage-backend/bdb.md
+    quote: 'requires that all of the graph data fits on the local disk and all of the frequently accessed graph elements fit into main memory'
+    confirmed_by_run: true
+    note: With BerkeleyDB JE, or with Cassandra, HBase and other disk backends.
+  in_memory:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/storage-backend/inmemorybackend.md
+    quote: 'As the name suggests, this backend holds all data in memory'
+    confirmed_by_run: true
+  object_storage:
+    value: no
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/configs/janusgraph-cfg.md
+    quote: 'shorthands: berkeleyje, cql, hbase, inmemory, scylla'
+    note: The storage backends are Berkeley DB, Cassandra, HBase, ScyllaDB and memory.
+  property_indexes:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/index-backend/index.md
+    quote: 'Mixed indexes provide support for geo, numeric range, and full-text search.'
+    confirmed_by_run: true
+    note: 'Range lookups need an index backend: Lucene, Elasticsearch or Solr.'
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions of a graph.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/basics/transactions.md
+    quote: 'JanusGraph transactions are not necessarily ACID. They can be so configured on BerkeleyDB'
+    note: Can be configured with the BerkeleyDB JE backend, on one machine. The project says transactions are generally not ACID on Cassandra or HBase.
+  isolation_level:
+    value: serializable
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/basics/transactions.md
+    quote: 'They can be so configured on BerkeleyDB, but they are not generally so on Cassandra or HBase, where the underlying storage system does not provide serializable isolation'
+    note: Only with BerkeleyDB JE, set through storage.berkeleyje.isolation-level. The default there is repeatable read.
+  concurrent_writers:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/storage-backend/inmemorybackend.md
+    quote: 'you can modify unrelated parts of the graph in parallel, but you should avoid changing the same vertex or its edges in parallel transactions'
+    note: Concurrent transactions are also the model on Cassandra and HBase. Conflicting writes may need locking.
+  durability_settings:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/configs/janusgraph-cfg.md
+    quote: '| storage.cql.write-consistency-level | The consistency level of write operations against Cassandra | String | QUORUM |'
+    note: With Cassandra or ScyllaDB, the write consistency level can be chosen.
+  # Running it
+  embedded:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/getting-started/architecture.md
+    quote: 'Embed JanusGraph inside the application executing'
+  server:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/operations/server.md
+    quote: 'JanusGraph Server provides a way to remotely execute Gremlin traversals'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/getting-started/installation.md
+    quote: 'JanusGraph provides a [Docker image](https://hub.docker.com/r/janusgraph/janusgraph).'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/configs/index.md
+    quote: '`bin/gremlin.sh` (Unix/Linux) or `bin/gremlin.bat` (Windows)'
+  macos:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/changelog.md
+    quote: 'where that JDK cannot run (for example macOS or Linux on ARM), on the JDK of the host through `JAVA_HOME`'
+    note: Runs on Java. The bundled Cassandra and Elasticsearch may need other setup there.
+  windows:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/configs/index.md
+    quote: '`bin/gremlin.sh` (Unix/Linux) or `bin/gremlin.bat` (Windows)'
+    note: The Java distribution has Windows scripts for console and server. Cassandra has no native Windows install.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service from the project.
+  # Scaling
+  read_replicas:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/storage-backend/cassandra.md
+    quote: '**replication-factor**: The replication factor to use. The higher the replication factor, the more robust the graph database is'
+    note: Through Cassandra, ScyllaDB or HBase replication.
+  automatic_failover:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/index.md
+    quote: 'with no single point of failure.'
+    note: With Cassandra as the storage backend.
+  sharding:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/advanced-topics/partitioning.md
+    quote: 'When JanusGraph is deployed on a cluster of multiple storage backend instances, the graph is partitioned across those machines.'
+  distributed_queries:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/advanced-topics/hadoop.md
+    quote: 'parallelize queries by leveraging Apache Spark.'
+    note: For OLAP traversals, which need Apache Spark. Ordinary queries run in one JanusGraph instance.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe a backup method. Backend tools are not discussed for this.
+  bulk_import:
+    value: partial
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/tinkerpop/blob/3.8.2/docs/src/reference/the-traversal.asciidoc
+    quote: 'By default, TinkerPop supports three formats for importing and exporting graph data'
+    confirmed_by_run: true
+    note: The io() step loads GraphML, GraphSON or Gryo, and a batch loading setting speeds writes. No CSV or Parquet loader is documented.
+  export:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/tinkerpop/blob/3.8.2/docs/src/reference/the-traversal.asciidoc
+    quote: 'The task of importing and exporting the data of `Graph` instances is the job of the `io()`-step.'
+    confirmed_by_run: true
+    note: GraphML, GraphSON or Gryo, through Apache TinkerPop.
+  metrics:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/operations/monitoring.md
+    quote: 'JanusGraph supports [Metrics](https://dropwizard.io/).'
+    confirmed_by_run: true
+  query_plans:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/tinkerpop/blob/3.8.2/docs/src/reference/the-traversal.asciidoc
+    quote: 'The `profile()`-step (*sideEffect*) exists to allow developers to profile their traversals'
+    confirmed_by_run: true
+  slow_query_log:
+    value: partial
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/configs/janusgraph-cfg.md
+    quote: 'The threshold to classify a successful request as `slow`.'
+    note: Logs slow requests to a Cassandra or ScyllaDB backend, not slow Gremlin queries.
+  # Security
+  authentication:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/operations/server.md
+    quote: 'To enable Basic authentication in JanusGraph Server include the following configuration'
+    confirmed_by_run: true
+  role_based_access:
+    value: unknown
+    checked: 2026-12-27
+    note: Gremlin Server has an authorization interface with example code only. JanusGraph's documentation describes no roles or permissions.
+  encryption_in_transit:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/tinkerpop/blob/3.8.2/docs/src/reference/gremlin-applications.asciidoc
+    quote: '|ssl.enabled |Determines if SSL is turned on or not. |false'
+    note: A setting of Gremlin Server, which JanusGraph Server is built on. Off by default.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  audit_log:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/tinkerpop/blob/3.8.2/docs/src/reference/gremlin-applications.asciidoc
+    quote: 'can issue audit logging messages with the authenticated user, remote socket address and requests with a gremlin query.'
+    confirmed_by_run: true
+    note: Gremlin Server's enableAuditLog setting, off by default. Records requests sent to the server, not embedded use.
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  http_api:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/operations/server.md
+    quote: 'The JanusGraph Server should now be running in HTTP mode'
+    confirmed_by_run: true
+  client_languages:
+    value: [C#, Java, Python]
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/basics/connecting/index.md
+    quote: 'JanusGraph can be queried from all languages for which a TinkerPop driver exists.'
+    note: JanusGraph's own are Java, janusgraph-dotnet and janusgraph-python. TinkerPop also has drivers for other languages.
+  command_line:
+    value: no
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/configs/index.md
+    quote: 'The JanusGraph distribution contains a command line Gremlin Console'
+    note: No tool of its own. It ships with the Gremlin Console, which the Apache TinkerPop project maintains.
+  visual_interface:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph-visualizer#readme
+    quote: 'This project is to visualize the graph network corresponding to a gremlin query.'
+    note: A separate project, JanusGraph-Visualizer.
+  change_stream:
+    value: yes
+    version: "1.2.0"
+    checked: 2026-12-27
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/advanced-topics/transaction-log.md
+    quote: 'JanusGraph provides a user transaction log processor framework to process the recorded transactional changes.'
+    confirmed_by_run: true
+    note: Only transactions that name a log identifier are recorded.

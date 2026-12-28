@@ -1,0 +1,47 @@
+{
+ "name": "IssunDB",
+ "version": "0.1.0-alpha.31",
+ "kind": "embedded",
+ "client": "Python library, issundb 0.1.0a31, queries in Cypher, results as JSON",
+ "loader": "IMPORT DATABASE, then CREATE INDEX and materialize_edge_statistics()",
+ "defaults": "Every commit reaches the disk before it is confirmed.",
+ "sync": "default",
+ "synced": "This is the default: each commit is a synced LMDB commit.",
+ "note": "A shortest path takes two requests: one for the internal ids, one for the issundb.shortestPath procedure.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

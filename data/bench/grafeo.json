@@ -1,0 +1,47 @@
+{
+ "name": "Grafeo",
+ "version": "0.6.4",
+ "kind": "embedded",
+ "client": "Python library, grafeo 0.6.4, queries in Cypher",
+ "loader": "load_nodes_csv and load_edges_csv, with CREATE INDEX between them",
+ "defaults": "A confirmed commit is with the operating system and is synced to disk in batches, so a power loss can lose the latest ones.",
+ "sync": "none",
+ "synced": "The Python library cannot change the sync mode; only the Rust library and the server can.",
+ "note": "",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

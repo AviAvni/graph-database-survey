@@ -1,0 +1,402 @@
+id: helixdb
+name: HelixDB
+repo: HelixDB/helix-db
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/HelixDB/helix-db#readme
+
+query_languages:
+  value: [Helix SDK queries, Cypher, SQL]
+  checked: 2026-12-27
+  evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/local-development/local-server.mdx
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/core-concepts/data-model.mdx
+    quote: 'HelixDB stores data as a labeled property graph.'
+    confirmed_by_run: true
+    note: Each node and edge has exactly one label.
+  rdf:
+    value: no
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/learn/graph-databases/property-graph-vs-rdf.mdx
+    quote: 'HelixDB stores all data as one labeled property graph'
+    note: The project describes a labelled property graph only.
+  typed_schema:
+    value: no
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/query-guides/cypher.mdx
+    quote: 'The store has no schema'
+    confirmed_by_run: true
+    note: Property values are typed, but labels cannot declare which properties they must have.
+  constraints:
+    value: partial
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/core-concepts/data-model.mdx
+    quote: 'Equality, ordering, and range lookup, with optional uniqueness'
+    confirmed_by_run: true
+    note: Unique indexes on node and edge properties. No other rule is documented.
+  nested_values:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/core-concepts/data-model.mdx
+    quote: 'Nodes and edges can carry scalar values, arrays, and nested objects'
+    confirmed_by_run: true
+    note: Cypher statements cannot store maps or nested lists.
+  temporal_spatial:
+    value: partial
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/core-concepts/data-model.mdx
+    quote: 'Null, boolean, integer, float, date-time, string, bytes'
+    confirmed_by_run: true
+    note: Has a date-time type. No point or geometry type is documented.
+  # Querying
+  opencypher:
+    value: partial
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/query-guides/cypher.mdx
+    quote: 'Cypher support is a profile of openCypher, not full compatibility.'
+    confirmed_by_run: true
+    note: The project describes its support as a profile. No MERGE, UNION or variable-length patterns.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention GQL.
+  other_languages:
+    value: [Helix SDK queries, SQL]
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/local-development/local-server.mdx
+    quote: 'Queries, Cypher and SQL also run over gRPC'
+  variable_length_paths:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/query-guides/advanced.mdx
+    quote: '`repeat` runs a sub-traversal on its own output. This request finds users up to three'
+    confirmed_by_run: true
+    note: With SDK queries. Cypher statements do not support variable-length patterns.
+  shortest_paths:
+    value: partial
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/query-guides/advanced.mdx
+    quote: 'returns the node IDs on one unweighted shortest path'
+    confirmed_by_run: true
+    note: Unweighted only, with SDK queries.
+  user_functions:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  graph_algorithms:
+    value: partial
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/sdks/python/README.md
+    quote: 'algorithm runs locally without another Helix read. Native wheels are required'
+    note: Centrality and community detection run in the SDK process on a graph it first loads. Not available in Go.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db#readme
+    quote: 'Approximate nearest-neighbor search, prefiltered by graph traversal.'
+    confirmed_by_run: true
+  full_text_index:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db#readme
+    quote: 'BM25 keyword search over node and edge properties.'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db#readme
+    quote: 'A vector search can be prefiltered by a graph traversal'
+    confirmed_by_run: true
+  mcp_server:
+    value: paid
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/connect/mcp.mdx
+    quote: 'Helix Cloud exposes one public MCP endpoint:'
+    note: The server that queries data is hosted with Helix Cloud. The local tooling installs only a documentation MCP server.
+  # Storage
+  on_disk:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/introduction.mdx
+    quote: 'so a dataset can grow far beyond the capacity of the machines that serve it'
+    confirmed_by_run: true
+  in_memory:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db#readme
+    quote: 'Local data lives in memory by default'
+    confirmed_by_run: true
+  object_storage:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/introduction.mdx
+    quote: 'HelixDB keeps object storage as the source of truth'
+  property_indexes:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/core-concepts/data-model.mdx
+    quote: 'Equality, ordering, and range lookup, with optional uniqueness'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions. The roadmap lists point-in-time recovery as in progress.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention branches.
+  # Transactions
+  acid:
+    value: partial
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db#readme
+    quote: 'Local data lives in memory by default'
+    confirmed_by_run: true
+    note: The writes in one request commit together. The open-source server keeps data in memory unless disk or object storage is set.
+  isolation_level:
+    value: serializable
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/operate/guarantees.mdx
+    quote: 'Transactions use serializable snapshot isolation'
+  concurrent_writers:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/start-here/architecture.mdx
+    quote: 'allowing multiple writes to execute in parallel'
+    note: From the Helix Cloud architecture page. One writer process runs them, and conflicts fail at commit.
+  durability_settings:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/operate/guarantees.mdx
+    quote: 'Writes wait for the configured durability boundary unless a server client sets'
+    confirmed_by_run: true
+    note: Server only.
+  # Running it
+  embedded:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db#readme
+    quote: 'To run HelixDB inside your own process without a server'
+    note: Rust, TypeScript and Python.
+  server:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/local-development/local-server.mdx
+    quote: 'image runs the standalone HelixDB server.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/local-development/local-server.mdx
+    quote: 'image runs the standalone HelixDB server.'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/local-development/local-server.mdx
+    quote: 'It supports Linux on amd64 and arm64.'
+  macos:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/bindings/uniffi/README.node.md
+    quote: 'The package bundles native libraries for macOS arm64/x64, Linux glibc'
+  windows:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/bindings/uniffi/README.node.md
+    quote: 'arm64/x64, and Windows x64.'
+    note: Embedded runtime and command line. The server runs as a Linux container.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: No WebAssembly build is mentioned or published.
+  managed_cloud:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db#readme
+    quote: 'Helix Cloud is the managed, high-availability deployment.'
+  # Scaling
+  read_replicas:
+    value: partial
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/local-development/embedded-database.mdx
+    quote: 'Read-only handles can open the same database alongside the writer, in any process.'
+    note: Embedded read-only handles can share object storage with the writer. The open-source server is single node; Cloud runs reader nodes.
+  automatic_failover:
+    value: paid
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/start-here/architecture.mdx
+    quote: 'If the writer fails, Helix promotes a healthy'
+    note: Helix Cloud only.
+  sharding:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not describe splitting one graph across machines.
+  distributed_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Operations
+  online_backup:
+    value: no
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/roadmap.mdx
+    quote: 'Backups and point-in-time recovery'
+    note: On the roadmap as in progress.
+  bulk_import:
+    value: no
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/query-guides/cypher.mdx
+    quote: '`LOAD CSV FROM ''file:///data.csv'' AS row`'
+    confirmed_by_run: true
+    note: LOAD CSV is listed as unsupported. A separate tool migrates from a running Neo4j database.
+  export:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: Helix Cloud shows query latency and usage. No metrics endpoint is documented for the open-source server.
+  query_plans:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/query-guides/cypher.mdx
+    quote: '`POST /v2/cypher/explain` takes the same body and plans the statement without'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: Helix Cloud has query insights. No slow-query log is documented for the open-source server.
+  # Security
+  authentication:
+    value: paid
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/operate/security.mdx
+    quote: 'All API requests to Helix Cloud are authenticated with a Bearer token.'
+    confirmed_by_run: true
+    note: Helix Cloud only. The open-source server has no authentication.
+  role_based_access:
+    value: paid
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/operate/security.mdx
+    quote: 'today''s read-only and read-write keys'
+    confirmed_by_run: true
+    note: Helix Cloud only, with read-only and read-write keys. Fine-grained roles are on the roadmap.
+  encryption_in_transit:
+    value: paid
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/operate/security.mdx
+    quote: 'All traffic between clients and the gateway is encrypted in transit via TLS.'
+    confirmed_by_run: true
+    note: Helix Cloud only. The open-source server has no TLS.
+  encryption_at_rest:
+    value: no
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/operate/security.mdx
+    quote: 'object storage is encrypted using the storage provider''s server-side encryption.'
+    note: Left to the storage provider.
+  audit_log:
+    value: no
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/roadmap.mdx
+    quote: '## Up next - **SSO and SAML** - **RBAC and fine-grained API key permissions** - **AWS PrivateLink** - **Audit logs**'
+    note: Listed on the roadmap as not yet built.
+  # Integration
+  bolt:
+    value: no
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/query-guides/cypher.mdx
+    quote: 'The Bolt protocol and Bolt drivers are not supported.'
+    confirmed_by_run: true
+    note: The project says Bolt is not supported.
+  http_api:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db#readme
+    quote: 'send them to a running instance through `POST /v2/query`'
+    confirmed_by_run: true
+  client_languages:
+    value: [Go, JavaScript, Python, Rust]
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db#readme
+    quote: 'query them together from Rust, TypeScript, Go, or'
+  command_line:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/query-guides/cypher.mdx
+    quote: '`helix cypher` runs a statement against the local'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "3.10.1"
+    checked: 2026-12-27
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/cli/command-reference/explorer.mdx
+    quote: 'Run the graph Explorer in a container next to a running local instance'
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

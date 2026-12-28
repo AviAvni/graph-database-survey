@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Benchmarks{% endblock %}
+{% block main %}
+{% set complete = measured.values() | selectattr("right") | list | length %}
+{% set wrong = measured.values() | selectattr("wrong") | list | length %}
+<h1>{{ complete }} of {{ measured | length }} systems completed every workload</h1>
+<p class="lead">Every system loads the same graph of 10,000 people and 100,000 relationships and gets the same questions. The right answers are worked out separately, without a database, and one wrong answer makes the whole workload wrong. {{ "No system gave a wrong answer." if not wrong else (wrong ~ (" system" if wrong == 1 else " systems") ~ " gave a wrong answer.") }} Select an answer to see how that system was set up.</p>
+<p class="prose">{% if times %}The <a href="timings.html">Timings</a> page shows how long each workload took.{% else %}No system has been timed yet.{% endif %}</p>
+<p class="note">This is a check of correctness on a small graph, not a ranking. The projects have not reviewed how we set up their systems. The maintainer of this survey works on FalkorDB, and nobody outside FalkorDB has reviewed its setup.</p>
+<form class="filters" data-filters="benchmarks" hidden>
+  <label>Find <input name="text" type="search" placeholder="System or answer"></label>
+  <label>Runs as <select name="mode"><option value="">Any</option><option value="embedded">Embedded</option><option value="server">Server</option></select></label>
+  <output></output>
+</form>
+<div class="scroll">
+<table class="features" id="benchmarks">
+  <thead><tr>
+    {{ m.head("System", first="ascending", sorted=true) }}
+    {{ m.head("Measured as", first="ascending") }}
+    {% for workload in workloads %}<th scope="col" title="{{ workload.question }}"><button type="button" data-first="descending">{{ workload.name }}</button></th>{% endfor %}
+    {{ m.head("Commits synced to disk", first="ascending") }}
+  </tr></thead>
+  <tbody>
+  {% for row in rows | sort(attribute="name", case_sensitive=false) if row.id in measured %}
+  {% set found = measured[row.id] %}
+  <tr data-mode="{{ found.kind }}">
+    {{ m.name(row) }}
+    <td>{{ found.kind | capitalize }}</td>
+    {% for workload in workloads %}
+    {% set cell = found.cells.get(workload.id, {"status": "none", "label": "Not reached", "synced": false}) %}
+    <td data-sort="{{ {"ok": 1, "unsupported": 2, "none": 3}.get(cell.status, 4) }}"><a class="value {{ {"ok": "yes", "unsupported": "unknown", "none": "unknown"}.get(cell.status, "no") }}" href="systems/{{ row.id }}.html#benchmark"{% if cell.status == "unsupported" %} title="{{ cell.detail }}"{% endif %}>{{ cell.label }}{% if cell.synced %} when synced{% endif %}</a></td>
+    {% endfor %}
+    <td data-sort="{{ {"default": 1, "option": 2, "none": 3}[found.sync] }}"><a class="value list" href="systems/{{ row.id }}.html#benchmark" title="{{ found.synced }}">{{ {"default": "By default", "option": "With a setting", "none": "Not in this setup"}[found.sync] }}</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<details><summary>What was asked</summary>
+<dl class="facts">{% for workload in workloads %}<dt>{{ workload.name }}</dt><dd>{{ workload.question }}</dd>{% endfor %}</dl>
+</details>
+<h2>Commits synced to disk</h2>
+<p class="prose">If a system confirms a write before it has reached the disk, a power loss can undo that write. Systems differ in what they do by default. “With a setting” means that we ran the load and the writes a second time with that setting, and those answers count too. We counted the syncs of every system while it was writing, to check that this column is right. “Not in this setup” means that the version and library we ran have no setting for it.</p>
+<h2>Not measured</h2>
+<dl class="prose">{% for name, why in not_measured.items() %}<dt>{{ name }}</dt><dd>{{ why }}</dd>{% endfor %}</dl>
+{% endblock %}

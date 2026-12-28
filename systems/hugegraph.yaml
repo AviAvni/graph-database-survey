@@ -1,0 +1,403 @@
+id: hugegraph
+name: Apache HugeGraph
+repo: apache/hugegraph
+
+run_modes:
+  value: [server]
+  checked: 2026-12-27
+  evidence: https://github.com/apache/hugegraph#readme
+
+query_languages:
+  value: [Gremlin, Cypher]
+  checked: 2026-12-27
+  evidence: https://github.com/apache/hugegraph#readme
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 105c58618a44ed940c44b1f2b8d5e35e80782e2e
+  checked: 2026-12-27
+
+# Older v-prefixed tags are ignored.
+version_source:
+  type: tag
+  pattern: '^(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/introduction/_index.md
+    quote: '**Property graph and schema**: Manages VertexLabel, EdgeLabel, PropertyKey, and IndexLabel definitions'
+    confirmed_by_run: true
+  rdf:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/guides/architectural/desgin-concept.md
+    quote: 'HugeGraph currently uses Property Graph.'
+    note: The design page names RDF as the other model and says HugeGraph uses property graphs.
+  typed_schema:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/clients/restful-api/propertykey.md
+    quote: 'Define data types and cardinality constraints for all properties in the graph, serving as fundamental schema elements.'
+    confirmed_by_run: true
+  constraints:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/clients/client/hugegraph-client.md
+    quote: 'Unique Index supports properties uniqueness constraints, that is, the value of properties can be limited to not repeat'
+    confirmed_by_run: true
+    note: 'Also required properties: keys not listed as nullable must be given.'
+  nested_values:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/clients/restful-api/propertykey.md
+    quote: 'cardinality: The cardinality of the property type, including: single, list, set.'
+    confirmed_by_run: true
+    note: Lists and sets only. No map type is listed.
+  temporal_spatial:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/clients/restful-api/propertykey.md
+    quote: 'The data type of the property type, including: bool, byte, int, long, float, double, text, blob, date, uuid.'
+    confirmed_by_run: true
+    note: Has a date type. No point or geometry type is listed.
+  # Querying
+  opencypher:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/language/hugegraph-cypher.md
+    quote: 'HugeGraph supports the [openCypher 9](https://opencypher.org/) syntax subset'
+    confirmed_by_run: true
+    note: The project calls it a subset. Shortest path patterns, for example, are refused.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention ISO GQL. Hubble's GQL workspace is named for Gremlin traversal.
+  other_languages:
+    value: [Gremlin]
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph/blob/1.7.0/README.md
+    quote: 'supports [Gremlin](https://tinkerpop.apache.org/gremlin.html) & [Cypher](https://en.wikipedia.org/wiki/Cypher) language'
+  variable_length_paths:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/language/hugegraph-example.md
+    quote: 'g.V().hasLabel(''character'').has(''name'',''hercules'').repeat(__.out(''father'')).times(2)'
+    confirmed_by_run: true
+    note: In Gremlin, Cypher and the Traverser API.
+  shortest_paths:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/clients/restful-api/traverser.md
+    quote: 'Weighted Shortest Path: It finds the shortest weighted path from a starting vertex to a target vertex.'
+    confirmed_by_run: true
+    note: Through the REST Traverser API.
+  user_functions:
+    value: unknown
+    checked: 2026-12-27
+    note: Looked at the plugin guide, which covers backends, serializers, options and tokenizers, and at the Gremlin and Cypher pages.
+  graph_algorithms:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://hugegraph.apache.org/docs/clients/restful-api/task/
+    quote: '`degree_centrality`, `stress_centrality`, `betweenness_centrality`'
+    confirmed_by_run: true
+    note: Built-in jobs include PageRank, Louvain, label propagation and centralities. HugeGraph-Computer adds more.
+  # Search and AI
+  vector_index:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://hugegraph.apache.org/docs/clients/client/hugegraph-client/
+    quote: 'five types of indexes established, namely Secondary, Range, Search, Shard and Unique'
+    confirmed_by_run: true
+    note: The documentation names all five index types, and none is for vectors.
+  full_text_index:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/clients/client/hugegraph-client.md
+    quote: 'The query of the Search Index is based on the query condition of "is" or "contains".'
+    confirmed_by_run: true
+    note: A tokenised search index for one text property. The documentation describes matching, not ranked results.
+  graph_vector_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The server documentation does not mention vector search.
+  mcp_server:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-ai/blob/main/hugegraph-mcp/README.md
+    quote: 'HugeGraph MCP is a safe, controlled Model Context Protocol adapter for HugeGraph Server.'
+    note: In the HugeGraph-AI repository.
+  # Storage
+  on_disk:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-backend-rocksdb.md
+    quote: 'The `rocksdb` backend stores data on the local disks of one server'
+    confirmed_by_run: true
+    note: With RocksDB, or HStore for a cluster.
+  in_memory:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-backend-rocksdb.md
+    quote: 'Since version 1.7.0 the server accepts only `memory`, `rocksdb`, `hbase` and `hstore` as the backend.'
+    confirmed_by_run: true
+    note: The memory backend.
+  object_storage:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://hugegraph.apache.org/docs/config/config-option/
+    quote: 'the allowed values are [memory, rocksdb, hstore, hbase]'
+    note: The allowed storage backends are memory, RocksDB, HStore and HBase.
+  property_indexes:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph/blob/1.7.0/README.md
+    quote: 'Multi-type Indexes, supporting exact query, range query and complex conditions combination query'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention reading earlier versions of a graph.
+  branching:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Transactions
+  acid:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-backend-rocksdb.md
+    quote: 'Transactions are supported through RocksDB write batches.'
+    note: With RocksDB. The source does not set a sync on each commit, and the HStore backend lists transactions as not supported.
+  isolation_level:
+    value: unknown
+    checked: 2026-12-27
+    note: An early design page says read committed, but the docs mark that text as historical and not a guarantee across backends.
+  concurrent_writers:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/quickstart/toolchain/hugegraph-loader.md
+    quote: '| `--batch-insert-threads` | CPUs | | Batch insert thread pool size'
+    note: The loader writes in parallel batches. Conflict handling is not documented.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: RocksDB sync options are listed, but none is described as a choice for how committed writes are saved.
+  # Running it
+  embedded:
+    value: unknown
+    checked: 2026-12-27
+    note: The docs say Gremlin Console can run HugeGraph-Core without the Server, but do not describe use as an application library.
+  server:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/introduction/_index.md
+    quote: 'HugeGraph Server is the OLTP engine and service entry point for the graph database.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/quickstart/hugegraph/hugegraph-server.md
+    quote: 'docker run -itd --name=server -p 8080:8080 hugegraph/hugegraph:1.7.0'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/quickstart/hugegraph/hugegraph-pd.md
+    quote: 'Operating System: Linux or macOS (Windows has not been fully tested)'
+  macos:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/quickstart/hugegraph/hugegraph-pd.md
+    quote: 'Operating System: Linux or macOS (Windows has not been fully tested)'
+  windows:
+    value: partial
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/guides/dev-test/toolchain-local-test.md
+    quote: '**Operating System**: Linux / macOS (Windows use WSL2)'
+    note: Through WSL2. The PD and Store guides say Windows is not fully tested.
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a hosted service from the project.
+  # Scaling
+  read_replicas:
+    value: unknown
+    checked: 2026-12-27
+    note: HStore keeps copies with Raft, but the docs say the server sends requests to the leader. Reads from followers are not described.
+  automatic_failover:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/quickstart/hugegraph/hugegraph-pd.md
+    quote: 'Seconds without a heartbeat after which a Store is treated as temporarily unavailable and its partition leaders move to other replicas.'
+    note: With the HStore backend and several replicas.
+  sharding:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-backend-hstore.md
+    quote: 'ask PD for the partition that owns the key, take the leader shard of that'
+    note: With the HStore backend.
+  distributed_queries:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-backend-hstore.md
+    quote: 'ask PD for the active stores of the graph and fan out to every one of them.'
+    note: Whole graph scans with HStore. HugeGraph-Computer also runs distributed jobs.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: A RocksDB snapshot API exists, but nothing says it is consistent under writes. The backup guide advises pausing writes for its export.
+  bulk_import:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/quickstart/toolchain/hugegraph-loader.md
+    quote: 'Bulk import graph data into HugeGraph with Loader from files, HDFS, relational databases, Kafka, and other HugeGraph graphs.'
+    confirmed_by_run: true
+    note: With HugeGraph-Loader from the toolchain.
+  export:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/quickstart/toolchain/hugegraph-tools.md
+    quote: 'dump, export all vertices and edges in the graph'
+    confirmed_by_run: true
+    note: With HugeGraph-Tools, as JSON by default.
+  metrics:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/clients/restful-api/metrics.md
+    quote: 'HugeGraph provides a metrics interface for obtaining monitoring information'
+    confirmed_by_run: true
+  query_plans:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/tinkerpop/blob/3.5.1/docs/src/reference/the-traversal.asciidoc
+    quote: 'exists to allow developers to profile their traversals'
+    confirmed_by_run: true
+    note: Through the Gremlin profile() step of Apache TinkerPop, which ships with the server.
+  slow_query_log:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-option.md
+    quote: 'The threshold time(ms) of logging slow query, 0 means logging slow query is disabled.'
+    confirmed_by_run: true
+  # Security
+  authentication:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-authentication.md
+    quote: 'HugeGraph provides `StandardAuthenticator` for multi-user authentication and access control based on users, groups, operations, and resources.'
+    confirmed_by_run: true
+    note: Off by default.
+  role_based_access:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-authentication.md
+    quote: 'Users receive read, write, delete, and execute permissions through their groups.'
+    confirmed_by_run: true
+  encryption_in_transit:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-https.md
+    quote: 'HugeGraphServer uses HTTP by default and can be configured to use HTTPS.'
+    confirmed_by_run: true
+  encryption_at_rest:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph/blob/1.7.0/hugegraph-store/docs/best-practices.md
+    quote: 'Filesystem-level encryption (recommended)'
+    note: The guide offers only file system encryption or encrypting in the application.
+  audit_log:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-authentication.md
+    quote: 'Standard Server configuration writes authentication-proxy audit records to `audit-*.log`'
+    confirmed_by_run: true
+    note: With authentication enabled. Output is rate limited per user.
+  # Integration
+  bolt:
+    value: no
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/language/cypher-compatibility.md
+    quote: '**Protocols & Drivers**: Bolt protocol and drivers'
+    confirmed_by_run: true
+    note: Listed as unsupported.
+  http_api:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/clients/restful-api/cypher.md
+    quote: 'Execute OpenCypher declarative graph query language via HTTP interface.'
+    confirmed_by_run: true
+  client_languages:
+    value: [Go, Java, Python]
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/introduction/_index.md
+    quote: 'supports Java, [Python](/docs/clients/client/hugegraph-client-python/), and [Go](/docs/clients/client/hugegraph-client-go/), with a Rust client under development'
+  command_line:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/guides/backup-restore.md
+    quote: 'gremlin-execute --script ''g.V().count()'''
+    confirmed_by_run: true
+    note: HugeGraph-Tools from the toolchain.
+  visual_interface:
+    value: yes
+    version: "1.7.0"
+    checked: 2026-12-27
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/quickstart/toolchain/hugegraph-hubble.md
+    quote: 'Hubble is the HugeGraph Web management and graph visualization interface.'
+  change_stream:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.

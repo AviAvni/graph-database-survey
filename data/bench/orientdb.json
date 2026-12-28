@@ -1,0 +1,47 @@
+{
+ "name": "OrientDB",
+ "version": "3.2.59",
+ "kind": "server",
+ "client": "HTTP API, requests 2.34.2 for Python",
+ "loader": "the ETL tool, run before the server starts, with a unique index on id",
+ "defaults": "The write-ahead log is flushed about once a second, not before each confirmation.",
+ "sync": "none",
+ "synced": "There is no setting that flushes the write-ahead log at each commit.",
+ "note": "",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

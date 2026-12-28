@@ -1,0 +1,47 @@
+{
+ "name": "JanusGraph",
+ "version": "1.2.0",
+ "kind": "server",
+ "client": "Gremlin over WebSocket, gremlinpython 3.8.2",
+ "loader": "Gremlin io() step, reading the data as GraphML, with a composite index on the id",
+ "defaults": "Every commit reaches the disk before it is confirmed (BerkeleyDB JE storage).",
+ "sync": "default",
+ "synced": "This is the default.",
+ "note": "It has no CSV loader. The image's Java heap of 4 GB does not fit in the memory limit, so the heap is set to 2 GB. A shortest path is a breadth-first search written in Gremlin, because the built-in step needs a separate analytics engine.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

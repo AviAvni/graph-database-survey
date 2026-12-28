@@ -1,0 +1,11 @@
+# Systems of the survey that the benchmark does not run, and why. Shown in the report.
+memgraph: >-
+  Its enterprise licence forbids competitive analysis and publishing test results without the
+  company’s written consent. The clause may not cover the free edition, but the maintainer of this
+  survey works on a competing product.
+turingdb: >-
+  Its enterprise licence forbids competitive analysis and publishing test results without the
+  company’s written consent. The clause may not cover the free edition, but the maintainer of this
+  survey works on a competing product.
+latticedb: No build of the version we describe has been published.
+turbolynx: No build of the version we describe has been published.

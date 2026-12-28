@@ -1,0 +1,51 @@
+name: probe
+
+on:
+  pull_request:
+    paths: ["probes/**", "systems/*.yaml", ".github/workflows/probe.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      systems: ${{ steps.select.outputs.systems }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      # A pull request is checked out as its merge, so HEAD^1 is the branch it goes into.
+      - id: select
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only HEAD^1 HEAD)
+          fi
+          echo "systems=$(python3 probes/select_systems.py <<< "${changed:-}")" | tee -a "$GITHUB_OUTPUT"
+
+  probe:
+    needs: select
+    if: needs.select.outputs.systems != '[]'
+    name: ${{ matrix.system }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON(needs.select.outputs.systems) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run "probes/probe_$SYSTEM.py"
+        env:
+          SYSTEM: ${{ matrix.system }}

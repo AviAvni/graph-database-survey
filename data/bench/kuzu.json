@@ -1,0 +1,47 @@
+{
+ "name": "Kuzu",
+ "version": "0.11.3",
+ "kind": "embedded",
+ "client": "Python library, kuzu 0.11.3",
+ "loader": "COPY FROM, with the id as the primary key, which is indexed",
+ "defaults": "Every commit reaches the disk before it is confirmed.",
+ "sync": "default",
+ "synced": "This is the default: the write-ahead log is synced at every commit.",
+ "note": "Kuzu allows one write transaction at a time, so the eight clients queue their writes. Shortest paths look at most 30 steps far, the default limit.",
+ "size": "small",
+ "measured": "2026-12-27",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

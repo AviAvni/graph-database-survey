@@ -1,0 +1,91 @@
+name: timings
+
+# Times every system on the same processor model. GitHub does not let us choose one, so each job
+# looks at what it got and stops if that is another model. The first machines with the right one
+# each run all systems, one after another.
+
+on:
+  workflow_dispatch:
+    inputs:
+      systems:
+        description: Names with spaces between them. Leave empty for every system.
+        default: ""
+      passes:
+        description: How many machines run them. The report wants at least 10.
+        default: "10"
+
+permissions:
+  contents: read
+  actions: read # to see how many machines are measuring already
+
+concurrency:
+  group: timings-${{ github.ref }}
+
+env:
+  PROCESSOR: AMD EPYC 7763 64-Core Processor # the same as in bench/times.py
+  SYSTEMS: ${{ inputs.systems || '' }}
+  PASSES: ${{ inputs.passes || '10' }}
+
+jobs:
+  measure:
+    name: machine ${{ matrix.machine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+                  21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+                  41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]
+    env:
+      MACHINE: ${{ matrix.machine }}
+    steps:
+      - name: Look at the processor
+        id: processor
+        run: |
+          model=$(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -1)
+          echo "$model"
+          if [ "$model" = "$PROCESSOR" ]; then echo "right=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.processor.outputs.right
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.processor.outputs.right
+      - run: uv sync -q --locked
+        if: steps.processor.outputs.right
+      - name: See if another machine is needed
+        id: needed
+        if: steps.processor.outputs.right
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          busy=$(gh api "$run/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '[.jobs[].steps[]?
+            | select(.name == "Measure" and (.status == "in_progress" or .conclusion == "success"))]
+            | length')
+          echo "$busy machines are measuring or have finished"
+          if [ "$busy" -lt "$PASSES" ]; then echo "yes=yes" >> "$GITHUB_OUTPUT"; fi
+      # Every machine starts with another system, so that none is always first or last.
+      - name: Measure
+        if: steps.needed.outputs.yes
+        run: |
+          read -ra asked <<< "$SYSTEMS"
+          mapfile -t systems < <(python3 bench/select_systems.py "${asked[@]}" < /dev/null | jq -r '.[]')
+          count=${#systems[@]}
+          for ((i = 0; i < count; i++)); do
+            system=${systems[$(((i + MACHINE * 3) % count))]}
+            echo "::group::$system"
+            uv run python -m bench.run "$system" small --run "$MACHINE" --data "$RUNNER_TEMP/graph" \
+              --out results || echo "::warning::$system gave no result"
+            echo "::endgroup::"
+            free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+            if [ "$free" -lt 12 ]; then docker image prune -af > /dev/null; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.needed.outputs.yes
+        with:
+          name: timings-${{ matrix.machine }}
+          path: results
+          retention-days: 90

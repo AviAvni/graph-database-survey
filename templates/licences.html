@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Licences{% endblock %}
+{% block main %}
+{% set open = rows | selectattr("open_source") | list %}
+<h1>{{ open | length }} of {{ rows | length }} are open source</h1>
+<p class="lead">Open source here means a licence approved by the Open Source Initiative. The others publish their code but limit how you may use it, most often by forbidding you to sell it as a hosted service. This is a summary, not legal advice.</p>
+<div class="scroll">
+<table>
+  <thead><tr>
+    {{ m.head("System", first="ascending") }}
+    {{ m.head("Licence", first="ascending", sorted=true) }}
+    {{ m.head("Kind", first="ascending") }}
+    <th scope="col">Good to know</th>
+  </tr></thead>
+  <tbody>
+  {% for row, note in licences %}
+  <tr>
+    {{ m.name(row) }}
+    <td>{{ row.license }}</td>
+    <td>{{ "Open source" if row.open_source else "Restricted" }}</td>
+    <td class="wide">{{ note or "" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

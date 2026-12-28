@@ -1,0 +1,397 @@
+id: omnigraph
+name: Omnigraph
+repo: ModernRelay/omnigraph
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-27
+  evidence: https://github.com/ModernRelay/omnigraph#readme
+
+query_languages:
+  value: [Omnigraph query language (.gq)]
+  checked: 2026-12-27
+  evidence: https://github.com/ModernRelay/omnigraph/blob/HEAD/docs/user/queries/index.md
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: c8d3fe26b4038d8cf6d05f6502cd65ad3f084ef0
+  checked: 2026-12-27
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/concepts/index.md
+    quote: 'Omnigraph is a typed property-graph database.'
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention RDF.
+  typed_schema:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/schema/index.md
+    quote: 'A schema declares the node and edge types a graph accepts.'
+    confirmed_by_run: true
+  constraints:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/README.md
+    quote: '`.pg` schemas declare node and edge types, keys and constraints, and the engine enforces them on every write.'
+    confirmed_by_run: true
+    note: Keys, unique, range, regex check and edge cardinality.
+  nested_values:
+    value: partial
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/schema/index.md
+    quote: 'A list of scalar `T` values'
+    confirmed_by_run: true
+    note: Lists of scalars only. No map or document type is listed.
+  temporal_spatial:
+    value: partial
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/schema/index.md
+    quote: 'Timestamp with millisecond precision'
+    confirmed_by_run: true
+    note: Date and DateTime types. No point or geometry type is listed.
+  # Querying
+  opencypher:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention openCypher. It has its own query language.
+  gql:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention the GQL standard. Its .gq language is its own.
+  other_languages:
+    value: [Omnigraph query language (.gq)]
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/queries/index.md
+    quote: 'A `.gq` file contains named, typed queries.'
+  variable_length_paths:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/queries/traversal.md
+    quote: 'Follow a path from one to three hops.'
+    confirmed_by_run: true
+    note: An upper bound on hops is required.
+  shortest_paths:
+    value: unknown
+    checked: 2026-12-27
+    note: Hop ranges count shortest distances, but no shortest path function is documented.
+  user_functions:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  graph_algorithms:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Search and AI
+  vector_index:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/search/index.md
+    quote: 'the IVF_FLAT index with the L2 metric that Omnigraph builds.'
+    confirmed_by_run: true
+  full_text_index:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/search/index.md
+    quote: 'BM25 relevance score.'
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph#readme
+    quote: 'graph traversal + vector ANN + full-text + Reciprocal Rank Fusion in **one** runtime'
+    confirmed_by_run: true
+  mcp_server:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/operations/mcp.md
+    quote: '`omnigraph-server` serves the Model Context Protocol at `/mcp`'
+    confirmed_by_run: true
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/dev/execution.md
+    quote: 'The table is never held whole, and a consumer that stops'
+    confirmed_by_run: true
+    note: Table scans stream from storage. Traversal adjacency is built in memory without a byte limit.
+  in_memory:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention a mode without stored files.
+  object_storage:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph#readme
+    quote: 'Store graphs on local disk or S3-compatible storage'
+    note: Azure support is a preview.
+  property_indexes:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/search/index.md
+    quote: 'Equality, range, membership, and null filters'
+    confirmed_by_run: true
+    note: Declared with @index in the schema, for single node properties only.
+  time_travel:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/concepts/index.md
+    quote: 'read a branch head or an earlier commit;'
+    confirmed_by_run: true
+    note: Cleanup can remove old versions.
+  branching:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/branching/index.md
+    quote: 'Branches are cheap until written: unchanged data stays shared with the source.'
+    confirmed_by_run: true
+  # Transactions
+  acid:
+    value: partial
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/dev/contract.md
+    quote: 'On a local filesystem an acknowledged commit survives a crash of the process, not necessarily a power loss.'
+    confirmed_by_run: true
+    note: All statements of one mutation commit together. On a local disk, a power loss can lose the latest commits. On object storage they are safe.
+  isolation_level:
+    value: serializable
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/dev/contract.md
+    quote: 'Strictly serializable on one branch; weaker than snapshot isolation across branches'
+    note: Strictly serializable within one branch. Weaker than snapshot isolation across branches.
+  concurrent_writers:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/mutations/index.md
+    quote: 'A write overtaken before it takes effect, an update or delete included, reruns on the new head'
+    note: Optimistic. One writing server process per cluster.
+  durability_settings:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Running it
+  embedded:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/concepts/index.md
+    quote: 'The embedded engine, CLI, and HTTP server share the same graph semantics.'
+    note: Rust library.
+  server:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/deployment.md
+    quote: '`omnigraph-server` listens on TCP only.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/deployment.md
+    quote: 'ghcr.io/modernrelay/omnigraph-server:<tag>'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/install.md
+    quote: 'Prebuilt archives support Linux x86_64 and arm64, macOS arm64, and Windows'
+  macos:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/install.md
+    quote: 'Prebuilt archives support Linux x86_64 and arm64, macOS arm64, and Windows'
+  windows:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/install.md
+    quote: 'Prebuilt archives support Linux x86_64 and arm64, macOS arm64, and Windows'
+  webassembly:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention WebAssembly.
+  managed_cloud:
+    value: partial
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph#readme
+    quote: 'Omnigraph Cloud is in private preview'
+    note: Private preview with a waiting list.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/deployment.md
+    quote: 'Read replicas and zero-downtime overlapping writer replicas are not currently'
+    note: Documented as an unsupported topology.
+  automatic_failover:
+    value: no
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/deployment.md
+    quote: 'Read replicas and zero-downtime overlapping writer replicas are not currently'
+    note: One writer server per cluster. No standby or replica topology is supported.
+  sharding:
+    value: no
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/dev/control-plane.md
+    quote: 'The distributed support boundary remains one mutation-capable writer process.'
+    note: One writer process serves a graph.
+  distributed_queries:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Operations
+  online_backup:
+    value: unknown
+    checked: 2026-12-27
+    note: Backup steps say to quiesce writers. No backup during writes is documented.
+  bulk_import:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/mutations/index.md
+    quote: '`omnigraph load` accepts newline-delimited JSON.'
+    confirmed_by_run: true
+    note: JSONL load and a load csv statement.
+  export:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/cli/reference.md
+    quote: 'Stream a branch as JSONL, for backup or moving a graph'
+    confirmed_by_run: true
+    note: One branch at a time.
+  metrics:
+    value: unknown
+    checked: 2026-12-27
+    note: Structured logs and OpenTelemetry traces are documented, not metrics.
+  query_plans:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/queries/explain.md
+    quote: 'returns the query''s v2 plan instead of its rows'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention it.
+  # Security
+  authentication:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/concepts/index.md
+    quote: 'server adds bearer authentication and Cedar authorization'
+    confirmed_by_run: true
+    note: Direct storage access does not pass through server authentication.
+  role_based_access:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph#readme
+    quote: 'rules apply per graph, per branch, or server-wide.'
+    confirmed_by_run: true
+    note: Cedar policies, enforced by the server.
+  encryption_in_transit:
+    value: no
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/deployment.md
+    quote: 'Terminate TLS at a load balancer or trusted reverse proxy.'
+    confirmed_by_run: true
+    note: The server does not terminate TLS itself.
+  encryption_at_rest:
+    value: no
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/concepts/storage.md
+    quote: 'nothing encrypts them on the way. Encryption at rest is the storage''s'
+    note: Left to the storage service or an encrypted volume.
+  audit_log:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/operations/policy.md
+    quote: 'Successful graph commits record the actor for the whole atomic change.'
+    confirmed_by_run: true
+    note: Covers committed changes. Logging of reads or denied requests is not described.
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2026-12-27
+    note: The documentation does not mention Bolt.
+  http_api:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/operations/server.md
+    quote: '`/graphs/{graph_id}/query`, `/mutate` | Run inline GQ source'
+    confirmed_by_run: true
+  client_languages:
+    value: [JavaScript, Python, Rust]
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph#readme
+    quote: 'typed access from Node / TS'
+    note: TypeScript and Python SDKs, plus the embedded Rust API.
+  command_line:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/cli/reference.md
+    quote: 'Run a read query, or a branch read'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph#readme
+    quote: 'is the desktop app for your graphs. Browse each type as'
+    note: Omnigraph Studio, a separate desktop app.
+  change_stream:
+    value: yes
+    version: "0.18.1"
+    checked: 2026-12-27
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/branching/changes.md
+    quote: 'deliver an ordered feed of changes'
+    confirmed_by_run: true
+    note: Clients poll the feed with a cursor.

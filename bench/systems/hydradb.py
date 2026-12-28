@@ -1,0 +1,162 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["neo4j==6.4.1"]
+# ///
+"""HydraDB, one node that keeps its object store in a local directory."""
+
+import csv
+from contextlib import contextmanager
+from itertools import islice
+
+from neo4j import GraphDatabase
+from neo4j.exceptions import TransientError
+
+from bench.system import (
+    CYPHER,
+    CypherClient,
+    Retry,
+    System,
+    Unsupported,
+    container,
+    port_of,
+    size_inside,
+)
+from probes.common import wait_until
+
+TOKEN = "local-development-token-32-bytes"
+IMAGE = (
+    "ghcr.io/hydra-db/hydradb:0.6.0"
+    "@sha256:dad3ed19f3dd4ceb8d2e304a6e2bcc23259faef107aabbfd04c0d93b9caf5ae7"
+)
+SETTINGS = {
+    "CLOUD_PROVIDER": "local",
+    "LOCAL_PATH": "/tmp",
+    "GRAPH_AUTH_TOKEN_FILE": "/run/secrets/auth-token",
+    "GRAPH_ALLOW_PLAINTEXT": "true",
+    "GRAPH_USAGE_REPORT_ENABLED": "false",
+}
+PEOPLE = (
+    "UNWIND $rows AS row MERGE (n {id: row.id}) "
+    "SET n:Person, n.name = row.name, n.age = row.age, n.city = row.city, n.number = row.id"
+)
+# The batch form wants every relationship to have an id of its own.
+KNOWS = (
+    "UNWIND $rows AS row MATCH (a:Person {id: row.source}), (b:Person {id: row.target}) "
+    "CREATE (a)-[:KNOWS {id: row.id, since: row.since}]->(b)"
+)
+BATCH = 1000  # one request may hold 1,024
+
+
+def batches(rows):
+    rows = iter(rows)
+    while batch := list(islice(rows, BATCH)):
+        yield batch
+
+
+def steps(most: int) -> str:
+    """The same question, adding up a copy of the id: sum() refuses the id itself."""
+    return CYPHER[f"steps_{most}"].replace("sum(b.id)", "sum(b.number)")
+
+
+class Session(CypherClient):
+    TEXT = CYPHER | {
+        "steps_1": steps(1),
+        "steps_2": steps(2),
+        "steps_3": steps(3),
+        # shortestPath cannot give a length, so this is the path procedure.
+        "shortest_path": "CALL algo.SPpaths({sourceNode: $source, targetNode: $target, "
+        "relTypes: ['KNOWS'], relDirection: 'outgoing', maxLen: $most, pathCount: 1}) "
+        "YIELD pathWeight RETURN pathWeight",
+    }
+
+    def __init__(self, driver):
+        self.session = driver.session()
+
+    def rows(self, query: str, **parameters) -> list[list]:
+        return [record.values() for record in self.session.run(query, parameters)]
+
+    def distance(self, source: int, target: int) -> int | None:
+        # The procedure wants a limit on the steps, and a high one makes it look at many more
+        # paths, up to an error. 16 is the most it takes.
+        for most in (4, 8, 16):
+            query = self.TEXT["shortest_path"]
+            if found := self.rows(query, source=source, target=target, most=most):
+                return found[0][0]
+        return None
+
+    def write_one(self, row: dict) -> None:
+        # CREATE finds the node at the other end by its id and leaves the rest of it alone.
+        try:
+            self.rows(
+                "CREATE (:Person {id: $id, name: $name, age: $age, city: $city, number: $id})"
+                "-[:KNOWS {since: $since}]->({id: $friend})",
+                **row,
+            )
+        except TransientError as error:
+            raise Retry from error
+
+    def write_many(self, rows: list[dict]) -> None:
+        raise Unsupported(
+            "No statement adds many people with their properties and relationships at once, and "
+            "a transaction takes only one statement."
+        )
+
+    def close(self) -> None:
+        self.session.close()
+
+
+class HydraDB(System):
+    name = "HydraDB"
+    version = "0.6.0"
+    kind = "server"
+    client = "Bolt, neo4j 6.4.1 for Python"
+    loader = "UNWIND batches of 1,000 over Bolt, people first; ids are always indexed"
+    defaults = (
+        "A write is in the object store before it is confirmed, but on the local directory used "
+        "here it is not synced to disk, so a power loss can lose it."
+    )
+    sync = "none"
+    synced = "There is no setting that syncs the local directory store to disk."
+    note = (
+        "Each person also holds a copy of the id, because sum() refuses the id. Shortest paths "
+        "use algo.SPpaths, which looks at most 16 steps far. It wants a limit, so the client asks "
+        "for paths of up to 4 steps, then 8, then 16."
+    )
+
+    @contextmanager
+    def running(self, folder, synced):
+        token = folder / "token"
+        token.write_text(TOKEN + "\n")
+        folder.chmod(0o755)
+        token.chmod(0o644)
+        options = ["-v", f"{token}:/run/secrets/auth-token:ro"]
+        for key, value in SETTINGS.items():
+            options += ["-e", f"{key}={value}"]
+        with container(IMAGE, *options, ports=(7687,)) as self.box:
+            address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
+            with GraphDatabase.driver(
+                address, auth=("neo4j", TOKEN), notifications_min_severity="OFF"
+            ) as self.driver:
+                wait_until(lambda: self.driver.verify_connectivity() is None, 60)
+                yield
+
+    def load(self, people, knows):
+        with self.driver.session() as session:
+            with people.open() as source:
+                for rows in batches(csv.DictReader(source)):
+                    rows = [row | {"id": int(row["id"]), "age": int(row["age"])} for row in rows]
+                    session.run(PEOPLE, rows=rows).consume()
+            with knows.open() as source:
+                numbered = enumerate(csv.DictReader(source))
+                for found in batches(numbered):
+                    rows = [{k: int(v) for k, v in row.items()} | {"id": i} for i, row in found]
+                    session.run(KNOWS, rows=rows).consume()
+
+    def connect(self):
+        return Session(self.driver)
+
+    def disk(self):
+        return size_inside(self.box, "/tmp")
+
+
+SYSTEM = HydraDB

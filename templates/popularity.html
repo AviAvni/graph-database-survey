@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Popularity{% endblock %}
+{% block main %}
+<h1>Popularity</h1>
+<p class="lead">GitHub stars show attention, not use or quality. Promotion can add thousands in days.</p>
+{% set most = rows | map(attribute="stars") | max %}
+<div class="scroll">
+<table>
+  <thead><tr>
+    {{ m.head("System", first="ascending") }}
+    {{ m.head("Stars", "barhead", sorted=true) }}
+    {% if growth_since %}{{ m.head("Change since " ~ (growth_since | date), "num") }}{% endif %}
+
+    {{ m.head("Forks", "num") }}
+    {{ m.head("Contributors", "num") }}
+  </tr></thead>
+  <tbody>
+  {% for row in rows %}
+  <tr>
+    {{ m.name(row) }}
+    {{ m.bar(row.stars, most) }}
+    {% if growth_since %}<td class="num" data-sort="{{ row.stars_gained if row.stars_gained is not none else '' }}">{{ "–" if row.stars_gained is none else "{:+,}".format(row.stars_gained) }}</td>{% endif %}
+
+    {{ m.num(row.forks) }}
+    {{ m.num(row.contributors) }}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">{% if not growth_since %}Growth will appear here after four weeks of weekly counts. {% endif %}Contributors are GitHub accounts, and GitHub stops matching them to authors in very large projects.</p>
+{% endblock %}

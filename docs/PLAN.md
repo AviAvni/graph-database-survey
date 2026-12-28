@@ -1,6 +1,6 @@
 # Plan: a graph database survey that keeps itself current
 
-Status: phases 1, 2 and 4 are built. The features of all 34 systems have been assessed. The benchmark of phases 3 and 5 runs 30 systems on the small graph, and the report shows which workloads each one gets right and how long they took. Larger graphs need a dedicated machine. Publishing the website comes last.
+Status: phases 1, 2 and 4 are built. The features of all 34 systems have been assessed. The benchmark of phases 3 and 5 runs 30 systems on the small graph, and the report shows which workloads each one gets right and how long they took. Larger graphs need a dedicated machine. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions come next.
 Repository facts in this document were read on 2026-12-27.
 
 ## 1. Goal
@@ -162,7 +162,7 @@ data/times/    (benchmark times)                ──┘
 | `probe` | when probes or feature entries change, or by hand | Runs each affected system and confirms the answers that running it can show. |
 | `benchmark` | when the benchmark changes, monthly, or by hand | Runs the workloads, checks every answer, and fails if the outcome differs from what the report shows. Raw results are kept for 90 days. |
 | `timings` | by hand | Finds at least ten machines with the same processor and runs every system on each. The times are added in a pull request. |
-| `publish` | every change to `main`, from the end of phase 6 | Publishes the report as a website. |
+| `publish` | every change to `main` | Publishes the report as a website. |
 | `edition` | monthly | Tags a dated edition with its data and a list of changes. |
 
 **What changes without review:** collected facts. **What needs a pull request:** feature entries, licences, new benchmark results and written analysis.
@@ -190,7 +190,7 @@ templates/  tests/  .github/workflows/  docs/
 
 ## 7. Fairness and legal points
 
-- **FalkorDB.** Its feature entries and benchmark setup need review by someone outside the project before the website is published. Until then, the report says that nobody outside FalkorDB has reviewed them. It is one of the two pilot systems, so the benchmark rules, workloads and answer checks are committed before any FalkorDB timing exists.
+- **FalkorDB.** Its feature entries and benchmark setup have not been reviewed by anyone outside the project, and the report says so. A review is still welcome. It is one of the two pilot systems, so the benchmark rules, workloads and answer checks are committed before any FalkorDB timing exists.
 - **Relate.** It is made by Neo4j, a competitor of FalkorDB, so its entries and setup should be offered to the Relate project for review too.
 - **All other systems.** Their entries were written without input from the projects. Each project can be invited to check its own page before publication.
 - **Corrections.** Anyone can challenge an entry or result by opening an issue with evidence. The same rule applies to every project, including FalkorDB.
@@ -207,7 +207,7 @@ Each phase ends with something to review. Work does not continue past a **gate**
 | 3. Pilot **(gate)** | FalkorDB and Relate: all features and all benchmark workloads | Every feature has evidence, both return the same correct answers, and timing variation has been measured. |
 | 4. Features (built) | The other 32 systems, in batches of four | Every entry has evidence or is marked unknown, and each batch is reviewed. |
 | 5. Benchmarks | Adapters for the other systems, in batches | Each system passes the answer checks, or its failures are documented. |
-| 6. Publication **(gate)** | Analysis and `edition`, then `publish`: the website on GitHub Pages is the very last step | The FalkorDB review is done, the site matches the data, and the first edition is tagged. |
+| 6. Publication **(gate)** | `publish` (built), then analysis and `edition` | The site matches the data, and the first edition is tagged. |
 
 FalkorDB and Relate are the pilot. Together they cover a server and an embedded library, and Relate can also run as a server, so both kinds of comparison can be tried out. Phase 3 has two parts: features first, then benchmarks. Phase 4 was done between them, in the same pull request as the first part.
 
@@ -221,6 +221,6 @@ The feature entries come from documentation, and in some cases from source code 
 
 | # | Question | Proposed default |
 |---|---|---|
-| 1 | Who reviews the FalkorDB entries and benchmark setup? | To be named before the website is published. |
+| 1 | Who reviews the FalkorDB entries and benchmark setup? | Nobody yet. The website was published without this review, and says so. |
 | 2 | Is a dedicated benchmark machine available? | Not yet. Until there is one, times come from GitHub's machines with one processor model, on the small graph only. |
-| 3 | When does the repository become public? | Before phase 6, so that anyone can check the data and CI can run without limits. The website, the review of FalkorDB and the first edition still come last. Until then, reports are downloadable from CI runs. |
+| 3 | When does the repository become public? | It has been since 28 December 2026. |

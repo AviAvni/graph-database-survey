@@ -8,7 +8,7 @@ on:
 permissions:
   contents: write # commit the new facts
   issues: write # report data that may be out of date
-  actions: write # start validate, which builds the report
+  actions: write # start validate and publish
 
 concurrency:
   group: collect
@@ -51,6 +51,8 @@ jobs:
       # Commits made with the default token do not start other workflows.
       - name: Rebuild the report
         if: steps.commit.outputs.changed == 'true'
-        run: gh workflow run validate.yml --ref "$GITHUB_REF_NAME"
+        run: |
+          gh workflow run validate.yml --ref "$GITHUB_REF_NAME"
+          gh workflow run publish.yml --ref "$GITHUB_REF_NAME"
       - name: Report data that may be out of date
         run: uv run survey stale --issues "$GITHUB_REPOSITORY"

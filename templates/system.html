@@ -90,7 +90,7 @@
 <p class="note">A marked time is uneven: its highest pass was more than 10% above the lowest.</p>
 {% for graph in sizes if row.id in graph.failures %}
 <p>On the {{ graph.id }} graph these did not finish:</p>
-<dl class="facts setup">{% for why in graph.failures[row.id] %}<dt>{{ why.name }}{{ ", synced" if why.synced }}</dt><dd>{{ {"timeout": "Too slow", "crash": "Crashed", "error": "Failed"}[why.status] }} in {{ why.passes }} of {{ graph.times[row.id].passes }} passes{% if why.detail %}<span class="why">{{ why.detail | truncate(200) }}</span>{% endif %}</dd>{% endfor %}</dl>
+<dl class="facts setup">{% for why in graph.failures[row.id] %}<dt>{{ why.name }}{{ ", synced" if why.synced }}</dt><dd>{{ {"timeout": "Too slow", "crash": "Crashed", "error": "Failed"}[why.status] }} in {{ why.passes }} of {{ graph.times[row.id].passes }} passes{% if why.detail %}<span class="why">{{ why.detail | reason | truncate(200) }}</span>{% endif %}</dd>{% endfor %}</dl>
 {% endfor %}
 {% endif %}
 {% elif row.name in not_measured %}

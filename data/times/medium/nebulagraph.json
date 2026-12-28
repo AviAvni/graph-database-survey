@@ -1,0 +1,72 @@
+{
+ "version": "3.8.0",
+ "size": "medium",
+ "measured": "2026-12-28",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 54.2664,
+    "disk": 375703552.0,
+    "memory": 1087189810.0,
+    "from": 52.5097,
+    "to": 56.8851
+   },
+   "lookup": {
+    "median": 0.9349,
+    "high": 1.0019,
+    "first": 0.9537,
+    "from": 0.9247,
+    "to": 0.948
+   },
+   "steps_1": {
+    "median": 2.4236,
+    "high": 3.3064,
+    "first": 2.4715,
+    "from": 2.3851,
+    "to": 2.5108
+   },
+   "steps_2": {
+    "median": 4.742,
+    "high": 18.3702,
+    "first": 4.8169,
+    "from": 4.5647,
+    "to": 4.9741
+   },
+   "steps_3": {
+    "median": 15.0073,
+    "high": 63.2186,
+    "first": 16.1507,
+    "from": 14.6657,
+    "to": 16.5502
+   },
+   "aggregate": {
+    "median": 583.0994,
+    "high": 631.1597,
+    "first": 578.1742,
+    "from": 553.5795,
+    "to": 699.194
+   }
+  },
+  "synced": {
+   "load": {
+    "seconds": 61.3177,
+    "disk": 375889920.0,
+    "memory": 880001678.0,
+    "from": 58.2281,
+    "to": 64.2675
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "shortest_path": {
+    "status": "error",
+    "detail": "ExecuteError: ExecuteError. err_code: -1005, err_msg: Used memory hits the high watermark(0.800000) of total system memory..\nStatement: \nYIELD $source AS source, $target AS target | FIND SHORTEST PATH FROM $-.source TO $-.target OVER KNOWS UPTO 30 STEPS YIELD path AS p | YIELD length($-.p) | LIMIT 1\nParameter: \n{'source': 16843, 'target': 23429}",
+    "passes": 10
+   }
+  }
+ }
+}

@@ -74,7 +74,7 @@
 <p class="prose">These did not finish in every pass on this graph, so they have no time. The limits are 20 minutes for loading and 2 minutes for one request.</p>
 <dl class="prose">
 {% for row in rows | sort(attribute="name", case_sensitive=false) if row.id in graph.failures %}<dt>{{ m.link(row) }}</dt>
-{% for why in graph.failures[row.id] %}<dd>{{ why.name }}{{ ", synced" if why.synced }}: {{ {"timeout": "too slow", "crash": "crashed", "error": "failed"}[why.status] }} in {{ why.passes }} of {{ times[row.id].passes }} passes{% if why.detail %}. {{ why.detail | truncate(200) }}{% endif %}</dd>
+{% for why in graph.failures[row.id] %}<dd>{{ why.name }}{{ ", synced" if why.synced }}: {{ {"timeout": "too slow", "crash": "crashed", "error": "failed"}[why.status] }} in {{ why.passes }} of {{ times[row.id].passes }} passes{% if why.detail %}. {{ why.detail | reason | truncate(200) }}{% endif %}</dd>
 {% endfor %}
 {% endfor %}
 </dl>

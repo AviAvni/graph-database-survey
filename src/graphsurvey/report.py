@@ -372,6 +372,15 @@ def timed_graphs(root: Path, rows: list[dict], measured: dict, workloads: list[d
     return found
 
 
+def _reason(detail: str) -> str:
+    """The message in an error, without the names of error classes, codes and the query."""
+    if found := re.search(r'"message"\s*:\s*"((?:[^"\\]|\\.)*)"', detail):
+        detail = json.loads(f'"{found[1]}"')
+    text = detail.strip().split("\n")[0].split("err_msg:")[-1]
+    text = re.sub(r"^(\s*[\w:]*(Error|Exception|_error):\s)+", "", text).strip().rstrip(".")
+    return text[:1].upper() + text[1:] + "."
+
+
 def _measure(value: float) -> str:
     """Three digits that matter: 1,230 and 12.3 and 0.0123."""
     if value >= 100:
@@ -418,7 +427,12 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         lstrip_blocks=True,
     )
     env.filters.update(
-        date=_long_date, number=_number, compact=_compact, month=month_name, measure=_measure
+        date=_long_date,
+        number=_number,
+        compact=_compact,
+        month=month_name,
+        measure=_measure,
+        reason=_reason,
     )
     env.globals.update(
         as_of=as_of,

@@ -11,7 +11,7 @@ from markupsafe import escape
 
 from graphsurvey.collect import full_months
 from graphsurvey.loader import load_yaml
-from graphsurvey.report import build, count_probed, growth_start
+from graphsurvey.report import _reason, build, count_probed, growth_start
 from graphsurvey.trends import compare_years, trend_view
 from graphsurvey.validate import load_survey
 
@@ -344,12 +344,33 @@ def test_each_graph_size_has_its_own_page(untimed):
     small, medium = pages["timings.html"], pages["timings-medium.html"]
     assert "0.77" not in small and 'href="timings-medium.html"' in small
     assert "0.24" not in medium and "0.77" in medium and "100,000 people" in medium
-    assert "no answer within 120 seconds" in medium and "no answer within" not in small
+    assert "No answer within 120 seconds." in medium and "No answer within" not in small
     assert ">0.24<" in pages["systems/falkordb.html"] and ">0.77<" in pages["systems/falkordb.html"]
-    assert "no answer within 120 seconds" in pages["systems/kuzu.html"]
+    assert "No answer within 120 seconds." in pages["systems/kuzu.html"]
     assert "0.24" in pages["compare.html"] and "0.77" in pages["compare.html"]
     sizes = [line["graph"] for line in csv.DictReader(io.StringIO(pages["timings.csv"]))]
     assert sizes == ["small", "medium", "medium"]
+
+
+@pytest.mark.parametrize(
+    ("detail", "shown"),
+    [
+        ("no answer within 120 seconds", "No answer within 120 seconds."),
+        ("It needed more than 4 GB of memory.", "It needed more than 4 GB of memory."),
+        (
+            'RuntimeError: 400 {"exception":"a.B","message":"Used \\"too\\" much","x":1}',
+            'Used "too" much.',
+        ),
+        (
+            "ExecuteError: ExecuteError. err_code: -1, err_msg: Memory is full..\nQuery: X",
+            "Memory is full.",
+        ),
+        ("E: err_msg: std::runtime_error: std::runtime_error: Memory is full.", "Memory is full."),
+        ("ValueError: bad id: 5", "Bad id: 5."),
+    ],
+)
+def test_a_reason_is_the_message_of_the_error(detail, shown):
+    assert _reason(detail) == shown
 
 
 def test_times_of_another_version_are_not_shown(untimed):

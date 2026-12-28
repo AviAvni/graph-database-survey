@@ -1,0 +1,80 @@
+{
+ "version": "1.7.0",
+ "size": "medium",
+ "measured": "2026-12-28",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 32.1979,
+    "disk": 457261056.0,
+    "memory": 1227286904.5,
+    "from": 30.4559,
+    "to": 36.4082
+   },
+   "lookup": {
+    "median": 1.2937,
+    "high": 2.1694,
+    "first": 2.636,
+    "from": 1.2415,
+    "to": 1.4905
+   },
+   "steps_1": {
+    "median": 1.4432,
+    "high": 2.1578,
+    "first": 2.8529,
+    "from": 1.3654,
+    "to": 1.7845
+   },
+   "steps_2": {
+    "median": 1.4695,
+    "high": 3.8958,
+    "first": 1.7269,
+    "from": 1.4575,
+    "to": 1.5724
+   },
+   "steps_3": {
+    "median": 2.894,
+    "high": 12.0998,
+    "first": 2.9304,
+    "from": 2.7581,
+    "to": 3.3189
+   },
+   "aggregate": {
+    "median": 455.7659,
+    "high": 530.0202,
+    "first": 462.1385,
+    "from": 437.8224,
+    "to": 467.2258
+   },
+   "write_single": {
+    "median": 3.4443,
+    "high": 32.2069,
+    "from": 3.0952,
+    "to": 6.4949
+   },
+   "write_batch": {
+    "median": 145.1769,
+    "high": 867.3487,
+    "from": 120.2437,
+    "to": 165.266
+   },
+   "mixed": {
+    "rate": 367.1045,
+    "from": 327.2278,
+    "to": 383.0537
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "shortest_path": {
+    "status": "error",
+    "detail": "RuntimeError: 400 {\"exception\":\"class org.apache.hugegraph.backend.BackendException\",\"message\":\"Interrupted, maybe it is timed out or uses too much memory\",\"cause\":\"java.lang.InterruptedException\",\"trace\":[\"org.apache.hugegraph.backend.store.BackendEntryIterator.checkInterrupted(BackendEntryIterator.java:97)\",\"org.apache.hugegraph.backend.store.BackendEntryIterator.reachLimit(BackendEntryIterator.java:120)\",\"org.apache.hugegraph.backend.store.BackendEntryIterator.reachLimit(BackendEntryIterator.java:115)\",\"org.apache.hugegraph.backend.store.BackendEntryIterator.hasNext(BackendEntryIterator.java:52)\",\"org.apache",
+    "passes": 10
+   }
+  }
+ }
+}

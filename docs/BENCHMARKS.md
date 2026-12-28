@@ -58,6 +58,8 @@ The same rules apply to every system:
 
 Every system gets an index on the id, or stores people by it, and every query that starts from one person has to use it. Some systems only do so with a certain wording, so the wording differs where that is needed, and the system's page says how. To find queries that read all people instead, compare the lookups on the `small` and the `medium` graph: with an index, ten times as many people make little difference. That check found OverGraph and Kuzu on 28 December 2026, and both were timed again.
 
+One exception is left. When Kuzu adds a batch, it finds the people they know by reading all people, so its batched writes take about four times as long on the `medium` graph. We tried five other ways to write the batch. Four were slower on both graphs, and one was slower on the small graph and slightly faster on the medium one.
+
 ## The right answers
 
 The answers are worked out from the generated graph, without any database ([`reference.py`](../bench/reference.py)). The tests compare that code with a second method that lists every path in small random graphs. On the `small` graph, Neo4j 2026.11.0 also gave the same answers to all read cases and the same totals after loading, single writes and batched writes. Neo4j is not one of the pilot systems.
@@ -98,11 +100,11 @@ GitHub does not let us choose a processor, so the [`timings`](../.github/workflo
 
 **The size of the machine matters too.** GitHub gives private repositories machines with two processors, and public ones machines with four. The database gets two in both cases, but on the larger machine the client of a server has processors of its own. So times from the two sizes are never mixed. The published ones come from machines with four.
 
-**A result is even** if the highest pass is at most 10% above the lowest. The report shows uneven results too, but marks them and shows their range. The machines are shared with other customers of GitHub, so the same processor does not make every result even. In the round of 28 December 2026, with ten passes, 171 of 314 results were even. Half of all results differed by about 9% or less, and the most uneven one by 90%.
+**A result is even** if the highest pass is at most 10% above the lowest. The report shows uneven results too, but marks them and shows their range. The machines are shared with other customers of GitHub, so the same processor does not make every result even. In the round of 28 December 2026, with ten passes, 171 of 314 results were even on the `small` graph and 105 of 303 on the `medium` one. Half of all results differed by about 9% or less on the small graph and by about 14% or less on the medium one. The most uneven result differed by 90% and by 110%.
 
 froGQL and Omnigraph are skipped for now, because they took 62 of the 148 minutes of a pass in an earlier round. [`data/skipped.json`](../data/skipped.json) says why they are slow. The `benchmark` workflow skips them too, unless their own files change. Both can still be started by hand, by name.
 
-The workflow is started by hand, because one round takes about 13 hours of machine time. When a system is measured in a new version, its old times disappear from the report until the next round.
+The workflow is started by hand, because one round takes about 13 hours of machine time on the `small` graph and about 36 on the `medium` one. When a system is measured in a new version, its old times disappear from the report until the next round.
 
 ## What the report shows
 

@@ -1,7 +1,7 @@
 {
   "code": {
     "as_of": "2026-12-28",
-    "commit": "904c255bb868782e917fc194a74d466b0b6a0054",
+    "commit": "fb6a1e5bf53f7b2448b640920d378514c79a9c51",
     "languages": {
       "Python": 440,
       "Rust": 116052
@@ -19,17 +19,17 @@
     "archived": false,
     "as_of": "2026-12-28",
     "branch": "main",
-    "commits_90_days": 391,
-    "commits_year": 684,
+    "commits_90_days": 392,
+    "commits_year": 685,
     "contributors": 72,
     "created": "2023-07-20",
     "forks": 625,
-    "head": "904c255bb868782e917fc194a74d466b0b6a0054",
-    "issues_closed": 1626,
-    "issues_open": 843,
+    "head": "fb6a1e5bf53f7b2448b640920d378514c79a9c51",
+    "issues_closed": 1627,
+    "issues_open": 842,
     "last_commit": "2026-12-28",
     "license_blob": "a6de8486f1c7d83824eb80c3ce65403a3dad7522",
-    "stars": 10588
+    "stars": 10589
   },
   "trend": {
     "as_of": "2026-12-28",

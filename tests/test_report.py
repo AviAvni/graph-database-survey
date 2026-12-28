@@ -70,6 +70,8 @@ def test_every_system_is_listed_and_every_link_works(copy):
     systems = load_survey(copy)[1]
     for page in (
         "index.html",
+        "find.html",
+        "compare.html",
         "popularity.html",
         "activity.html",
         "trends.html",
@@ -80,7 +82,7 @@ def test_every_system_is_listed_and_every_link_works(copy):
             assert f'href="systems/{system.id}.html"' in pages[page], (page, system.id)
     for name, html in pages.items():
         if name.endswith(".html"):
-            for link in re.findall(r'(?:href|src)="(?!https?:)([^"#]+)"', html):
+            for link in re.findall(r'(?:href|src)="(?!https?:)([^"#?]+)[^"]*"', html):
                 target = (copy / "site" / name).parent / link
                 assert target.exists(), (name, link)
 

@@ -108,7 +108,7 @@ def main() -> None:
     missing = sorted({path.stem for path in KEPT.glob("*.json")} - systems.keys())
     print(f"Kept the times of {len(found)} systems")
     if missing:
-        print(f"No results for {', '.join(missing)}, so their times stay as they are")
+        print(f"No results for {', '.join(missing)}, so nothing changed for them")
     if refused:
         sys.exit("\n".join(refused))
 

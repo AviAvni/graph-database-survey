@@ -1,71 +1,71 @@
 {
  "version": "0.1.0-alpha.31",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2026-12-28",
  "processor": "AMD EPYC 7763 64-Core Processor",
- "cpus": 2,
+ "cpus": 4,
  "passes": 10,
  "times": {
   "default": {
    "load": {
-    "seconds": 0.3852,
+    "seconds": 0.3377,
     "disk": 19701760.0,
-    "memory": 62459904.0,
-    "from": 0.3745,
-    "to": 0.4006
+    "memory": 58804224.0,
+    "from": 0.3306,
+    "to": 0.345
    },
    "lookup": {
-    "median": 0.0145,
-    "high": 0.0296,
+    "median": 0.0143,
+    "high": 0.0285,
     "from": 0.0136,
-    "to": 0.0222
+    "to": 0.0148
    },
    "steps_1": {
-    "median": 0.0581,
-    "high": 0.1357,
-    "from": 0.0564,
-    "to": 0.0842
+    "median": 0.0575,
+    "high": 0.1353,
+    "from": 0.0556,
+    "to": 0.0583
    },
    "steps_2": {
-    "median": 0.3017,
-    "high": 1.0534,
-    "from": 0.2926,
-    "to": 0.3141
+    "median": 0.2971,
+    "high": 1.0423,
+    "from": 0.2916,
+    "to": 0.321
    },
    "steps_3": {
-    "median": 2.4551,
-    "high": 19.593,
-    "from": 2.4324,
-    "to": 2.8733
+    "median": 2.4386,
+    "high": 19.6208,
+    "from": 2.3872,
+    "to": 2.4701
    },
    "aggregate": {
-    "median": 1.0755,
-    "high": 1.4008,
-    "from": 1.0646,
-    "to": 1.091
+    "median": 1.0701,
+    "high": 1.3958,
+    "from": 1.0636,
+    "to": 1.1035
    },
    "shortest_path": {
-    "median": 0.2904,
-    "high": 0.4374,
-    "from": 0.2872,
-    "to": 0.3948
+    "median": 0.2871,
+    "high": 0.4346,
+    "from": 0.2836,
+    "to": 0.293
    },
    "write_single": {
-    "median": 0.6714,
-    "high": 38.0434,
-    "from": 0.6472,
-    "to": 0.7223
+    "median": 0.6105,
+    "high": 22.0371,
+    "from": 0.5807,
+    "to": 0.6639
    },
    "write_batch": {
-    "median": 46.6492,
-    "high": 63.0482,
-    "from": 44.9029,
-    "to": 47.8189
+    "median": 23.0996,
+    "high": 40.0192,
+    "from": 21.7443,
+    "to": 24.7759
    },
    "mixed": {
-    "rate": 1855.8484,
-    "from": 1848.5143,
-    "to": 1888.0393
+    "rate": 3933.7203,
+    "from": 3831.7847,
+    "to": 4012.4386
    }
   }
  }

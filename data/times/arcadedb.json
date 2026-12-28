@@ -1,97 +1,97 @@
 {
  "version": "26.12.1",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2026-12-28",
  "processor": "AMD EPYC 7763 64-Core Processor",
- "cpus": 2,
+ "cpus": 4,
  "passes": 10,
  "times": {
   "default": {
    "load": {
-    "seconds": 3.7485,
-    "disk": 7462912.0,
-    "memory": 588985139.0,
-    "from": 3.575,
-    "to": 4.4346
+    "seconds": 2.774,
+    "disk": 7458816.0,
+    "memory": 600519475.0,
+    "from": 2.57,
+    "to": 2.9529
    },
    "lookup": {
-    "median": 0.5012,
-    "high": 0.7758,
-    "from": 0.4871,
-    "to": 0.5179
+    "median": 0.4194,
+    "high": 0.5779,
+    "from": 0.4083,
+    "to": 0.4928
    },
    "steps_1": {
-    "median": 0.5328,
-    "high": 1.3419,
-    "from": 0.5111,
-    "to": 0.5995
+    "median": 0.4405,
+    "high": 0.5916,
+    "from": 0.4237,
+    "to": 0.4636
    },
    "steps_2": {
-    "median": 0.6444,
-    "high": 1.0063,
-    "from": 0.6274,
-    "to": 0.6725
+    "median": 0.5638,
+    "high": 0.9064,
+    "from": 0.5485,
+    "to": 0.5852
    },
    "steps_3": {
-    "median": 1.761,
-    "high": 10.9136,
-    "from": 1.6188,
-    "to": 1.9356
+    "median": 1.6375,
+    "high": 10.7672,
+    "from": 1.5548,
+    "to": 1.7785
    },
    "aggregate": {
-    "median": 5.0747,
-    "high": 8.3622,
-    "from": 4.9015,
-    "to": 8.4369
+    "median": 4.9541,
+    "high": 5.5151,
+    "from": 4.7684,
+    "to": 5.169
    },
    "shortest_path": {
-    "median": 0.6011,
-    "high": 0.8128,
-    "from": 0.5884,
-    "to": 0.7616
+    "median": 0.5277,
+    "high": 0.7011,
+    "from": 0.5098,
+    "to": 0.5681
    },
    "write_single": {
-    "median": 1.6059,
-    "high": 5.844,
-    "from": 1.525,
-    "to": 1.7263
+    "median": 1.1494,
+    "high": 5.0695,
+    "from": 1.1097,
+    "to": 1.1988
    },
    "write_batch": {
-    "median": 174.0831,
-    "high": 238.6372,
-    "from": 163.6284,
-    "to": 264.718
+    "median": 96.5588,
+    "high": 154.8382,
+    "from": 87.6831,
+    "to": 121.0988
    },
    "mixed": {
-    "rate": 1265.3925,
-    "from": 1220.1446,
-    "to": 1318.6958
+    "rate": 1443.6853,
+    "from": 1387.6843,
+    "to": 1495.2712
    }
   },
   "synced": {
    "load": {
-    "seconds": 3.7483,
+    "seconds": 2.8232,
     "disk": 14360576.0,
-    "memory": 595381452.5,
-    "from": 3.6396,
-    "to": 3.8886
+    "memory": 605500211.0,
+    "from": 2.6833,
+    "to": 2.9482
    },
    "write_single": {
-    "median": 2.7731,
-    "high": 11.6492,
-    "from": 2.5868,
-    "to": 3.9861
+    "median": 1.8668,
+    "high": 16.9739,
+    "from": 1.7834,
+    "to": 1.994
    },
    "write_batch": {
-    "median": 199.9093,
-    "high": 247.8363,
-    "from": 186.8044,
-    "to": 209.585
+    "median": 120.2524,
+    "high": 170.3268,
+    "from": 105.7343,
+    "to": 134.7607
    },
    "mixed": {
-    "rate": 989.1699,
-    "from": 846.0058,
-    "to": 1042.6985
+    "rate": 1283.5315,
+    "from": 1222.6807,
+    "to": 1308.6864
    }
   }
  }

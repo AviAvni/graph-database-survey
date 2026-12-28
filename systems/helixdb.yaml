@@ -23,6 +23,36 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Key-value pairs, with a list of neighbours for each node
+    version: "3.10.1"
+    checked: 2026-12-28
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/crates/db/src/encoding/v2/keys/graph.rs
+    quote: 'Adjacency list storage key.'
+    note: The key is the node's ID. Edge endpoints and properties are separate pairs.
+  engine:
+    value: SlateDB, a key-value store
+    version: "3.10.1"
+    checked: 2026-12-28
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-db/start-here/release-notes.mdx
+    quote: '**Storage engine:** SlateDB 0.18.1.'
+    note: A fork of SlateDB kept by the project. Data stays in memory unless disk or object storage is set.
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "3.10.1"
+    checked: 2026-12-28
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/database/helix-cloud/operate/guarantees.mdx
+    quote: 'Conflicting writes are detected at commit; the request fails instead of committing'
+    note: Serializable snapshot isolation, from the Helix Cloud guarantees page. One writer process runs them.
+  execution:
+    value: In batches; processors not documented
+    version: "3.10.1"
+    checked: 2026-12-28
+    evidence: https://github.com/HelixDB/helix-db/blob/v3.10.1/docs/codebase-map.md
+    quote: '## Execution: pull batches, retained state and ownership'
+    note: Some steps still collect their whole input before passing it on.
+
 features:
   # Data model
   property_graph:

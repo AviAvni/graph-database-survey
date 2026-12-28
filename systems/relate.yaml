@@ -24,6 +24,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Lists of neighbours in memory
+    version: "1.7.0"
+    checked: 2026-12-28
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/docs/engine-architecture.md
+    quote: 'sorted hop vectors per (node, type)'
+    note: Lists are split by relationship type. The whole graph is in memory; a log and snapshots save it to disk.
+  engine:
+    value: Its own
+    version: "1.7.0"
+    checked: 2026-12-28
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/README.md
+    quote: 'Relate is an embedded, in-memory property-graph engine written in Rust'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "1.7.0"
+    checked: 2026-12-28
+    evidence: https://relatedb.ai/docs/concepts/transactions-and-concurrency/
+    quote: 'when A commits its own change to Ada, the commit fails with a retryable write-write conflict'
+    note: Within one process. Commits are applied one at a time.
+  execution:
+    value: In batches, on several processors for large read queries
+    version: "1.7.0"
+    checked: 2026-12-28
+    evidence: https://github.com/relatedb/relate/blob/v1.7.0/docs/adr/0791-parallel-morsel-driven-execution.md
+    quote: 'Introduce a zero-dependency parallel morsel-driven execution layer built on'
+    note: For some operators, above a size threshold. Other queries run on one thread.
+
 features:
   # Data model
   property_graph:

@@ -23,6 +23,34 @@ version_source:
   type: tag
   pattern: '^(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Linked records; each node keeps its own list of neighbours
+    version: "26.12.1"
+    checked: 2026-12-28
+    evidence: https://docs.arcadedb.com/arcadedb/reference/supernodes
+    quote: 'Every vertex keeps its adjacency list (per direction) as a linked list of edge chunks'
+  engine:
+    value: Its own
+    version: "26.12.1"
+    checked: 2026-12-28
+    evidence: https://github.com/ArcadeData/arcadedb/blob/26.12.1/README.md
+    quote: 'Written from scratch with a brand-new engine'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "26.12.1"
+    checked: 2026-12-28
+    evidence: https://docs.arcadedb.com/arcadedb/concepts/transactions
+    quote: 'The integrity check is made on commit. If the record has been saved by another transaction in the interim, then an ConcurrentModificationException will be thrown.'
+    note: Optimistic MVCC. Versions are kept per page, so changes to different records on one page can also conflict.
+  execution:
+    value: Large scans use several processors
+    version: "26.12.1"
+    checked: 2026-12-28
+    evidence: https://docs.arcadedb.com/arcadedb/reference/settings
+    quote: 'When true, a full scan of a type is read by several threads, for more throughput on multi-core machines'
+    note: queryParallelScan, on by default outside an explicit transaction. Whether rows are otherwise handled singly or in batches is not documented.
+
 features:
   # Data model
   property_graph:

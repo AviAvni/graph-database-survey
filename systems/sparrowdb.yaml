@@ -23,6 +23,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Columns, with lists of neighbours
+    version: "0.1.27"
+    checked: 2026-12-28
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'every property key maps to a flat binary column file'
+    note: Edges are kept in forward and backward CSR files, plus a log of recent ones.
+  engine:
+    value: Its own
+    version: "0.1.27"
+    checked: 2026-12-28
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'All on-disk data structures: the node property column files, edge delta log, CSR adjacency files'
+  writers:
+    value: One at a time, beside any number of readers
+    version: "0.1.27"
+    checked: 2026-12-28
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
+    quote: 'SparrowDB uses Single-Writer Multiple-Reader (SWMR) concurrency.'
+    note: A second writer fails immediately.
+  execution:
+    value: Row by row; processors not documented
+    version: "0.1.27"
+    checked: 2026-12-28
+    evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb-execution/src/engine/mod.rs
+    quote: 'pipeline instead of the row-at-a-time engine.'
+    note: A batched pipeline for some query shapes is opt-in (execute_chunked).
+
 features:
   # Data model
   property_graph:

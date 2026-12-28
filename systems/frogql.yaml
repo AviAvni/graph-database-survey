@@ -23,6 +23,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Records in pages of one file, with lists of neighbours in memory
+    version: "0.6.0"
+    checked: 2026-12-28
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/internals/storage-architecture.md
+    quote: 'Loads only compact indexes into memory. Node/edge records (labels, props)'
+    note: The default store. The indexes it keeps in memory include outgoing and incoming adjacency (CSR).
+  engine:
+    value: Its own
+    version: "0.6.0"
+    checked: 2026-12-28
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/internals/storage-architecture.md
+    quote: 'The database file is divided into fixed-size **pages** of 4096 bytes each.'
+  writers:
+    value: One at a time; a second process is not stopped from writing
+    version: "0.6.0"
+    checked: 2026-12-28
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/docs/rust-embedding.md
+    quote: '**One writer per file.** Two processes writing the same `.gdb` overwrite'
+    note: 'There is no lock and no write-ahead log yet, so two processes writing one file overwrite each other.'
+  execution:
+    value: Matches one pattern variable at a time; processors not documented
+    version: "0.6.0"
+    checked: 2026-12-28
+    evidence: https://github.com/pleiad/frogql/blob/v0.6.0/README.md
+    quote: 'binds variables one at a time across all participating patterns'
+    note: Comma-joins and chains use Leapfrog Triejoin. Shapes it cannot split into triples use hash joins.
+
 features:
   # Data model
   property_graph:

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
 {% import "trend.html" as t %}
-{% from "entry.html" import entry %}
+{% from "entry.html" import design, entry %}
 {% block title %}{{ row.name }}{% endblock %}
 {% block about %}{{ row.name }}: version, licence, activity, code size, {{ checklist.features | length }} features and measured times, with a source for every answer.{% endblock %}
 {% block main %}
@@ -43,6 +43,12 @@
   {% if system.code.note %}<p class="note">{{ system.code.note }}</p>{% endif %}
 </section>
 </div>
+{% if system.architecture.storage %}
+<h2 id="architecture">Architecture</h2>
+<dl class="facts setup">
+  {% for key, question in architecture.items() %}<dt>{{ question }}</dt><dd class="design">{{ design(system.architecture[key]) }}</dd>{% endfor %}
+</dl>
+{% endif %}
 <h2>Commits per month</h2>
 {{ t.legend() }}
 <div class="single">

@@ -24,6 +24,36 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: 'Lists of neighbours: each node is stored with its relationships'
+    version: "1.2.0"
+    checked: 2026-12-28
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/advanced-topics/data-model.md
+    quote: 'a graph is stored as a collection of vertices with their adjacency list.'
+    note: 'Each relationship is stored twice, once with each end.'
+  engine:
+    value: A choice of Cassandra, HBase and others
+    version: "1.2.0"
+    checked: 2026-12-28
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/index.md
+    quote: 'JanusGraph is distributed with 3 supporting backends:'
+    note: 'The three are Apache Cassandra, Apache HBase and Berkeley DB Java Edition, which runs on one machine.'
+  writers:
+    value: Several at once; conflicts are checked only where you turn locking on
+    version: "1.2.0"
+    checked: 2026-12-28
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/advanced-topics/eventual-consistency.md
+    quote: 'JanusGraph does not use locking by default.'
+    note: 'With locking on, a transaction fails at commit if another changed the same element.'
+  execution:
+    value: In batches; data for many nodes is often fetched in parallel
+    version: "1.2.0"
+    checked: 2026-12-28
+    evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/operations/batch-processing.md
+    quote: 'it means requesting data in parallel for multiple vertices which usually improves query performance'
+    note: 'Batching is on by default (query.batch.enabled).'
+
 features:
   # Data model
   property_graph:

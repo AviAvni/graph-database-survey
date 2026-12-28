@@ -24,6 +24,33 @@ version_source:
   type: tag
   pattern: '^(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Key-value pairs
+    version: "1.7.0"
+    checked: 2026-12-28
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-backend-rocksdb.md
+    quote: 'RocksDB is an embedded LSM-tree key-value store. With the `rocksdb` backend, HugeGraph-Server keeps all'
+    note: 'In RocksDB, the backend of the shipped configuration. HBase and HStore are the other disk backends.'
+  engine:
+    value: RocksDB
+    version: "1.7.0"
+    checked: 2026-12-28
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-backend-rocksdb.md
+    quote: 'HugeGraph-Server keeps all graph data in RocksDB instances that live inside the server process'
+    note: 'The default. A cluster uses HStore, and HBase is also offered.'
+  writers:
+    value: Several at once; conflict handling is not documented
+    version: "1.7.0"
+    checked: 2026-12-28
+    evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-option.md
+    quote: 'The maximum threads for batch writing'
+    note: 'We found no statement about conflicting writes in the documentation.'
+  execution:
+    value: unknown
+    checked: 2026-12-28
+    note: 'The documentation does not say how a query runs. Source at 1.7.0 (HugeVertexStep) expands one vertex at a time with RocksDB and in batches with some other backends; processor use for one query is not stated.'
+
 features:
   # Data model
   property_graph:

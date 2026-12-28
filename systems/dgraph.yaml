@@ -23,6 +23,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Key-value pairs; a node's neighbours of one type are stored together
+    version: "25.5.2"
+    checked: 2026-12-28
+    evidence: https://docs.dgraph.io/design-concepts/posting-list-concept/
+    quote: 'The underlying key-value store stores and retrieves posting lists as a unit.'
+    note: 'A posting list holds everything that shares one node and one predicate, such as all of a person''s friends.'
+  engine:
+    value: 'Its own: Badger, a key-value store by the same project'
+    version: "25.5.2"
+    checked: 2026-12-28
+    evidence: https://docs.dgraph.io/design-concepts/badger-concept/
+    quote: 'is a key-value store developed and maintained by Dgraph.'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "25.5.2"
+    checked: 2026-12-28
+    evidence: https://docs.dgraph.io/design-concepts/consistency-model/
+    quote: 'a transaction will be aborted if another (concurrent) transaction updates exactly the same data'
+    note: 'Optimistic locking with snapshot isolation.'
+  execution:
+    value: In batches, level by level, with tasks often run in parallel
+    version: "25.5.2"
+    checked: 2026-12-28
+    evidence: https://docs.dgraph.io/design-concepts/queries-process/
+    quote: 'this recursive walk to execute a number of (often parallel) `Tasks` to retrieve UIDs characterizes Dgraph querying.'
+    note: 'Each step of the query fetches whole lists of node ids, which the next step starts from.'
+
 features:
   # Data model
   property_graph:

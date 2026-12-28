@@ -24,6 +24,36 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Tables of nodes and relationships, with indexes on both ends
+    version: "1.0.0"
+    checked: 2026-12-28
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/explanation/storage-model.md
+    quote: '`edges(source_id, type)` | Outgoing traversal with type filter | | `idx_edges_target` | `edges(target_id, type)` | Incoming traversal with type filter'
+    note: Labels and properties are in further tables (an entity-attribute-value schema).
+  engine:
+    value: SQLite's
+    version: "1.0.0"
+    checked: 2026-12-28
+    evidence: https://github.com/colliery-io/graphqlite/blob/v1.0.0/docs/src/content/docs/explanation/storage-model.md
+    quote: 'GraphQLite stores property graphs in SQLite using an Entity-Attribute-Value (EAV) schema.'
+    note: From SQLite.
+  writers:
+    value: One at a time
+    version: "1.0.0"
+    checked: 2026-12-28
+    evidence: https://www.sqlite.org/isolation.html
+    quote: 'There can only be a single writer at a time to an SQLite database.'
+    note: From SQLite. In WAL mode, which is not the default, readers carry on while it writes.
+  execution:
+    value: Row by row, on one processor
+    version: "1.0.0"
+    checked: 2026-12-28
+    evidence: https://www.sqlite.org/optoverview.html
+    quote: 'the co-routine yields control back to the caller after each row is computed.'
+    note: From SQLite. The same page says this runs in the caller's thread; by default SQLite starts no helper threads.
+
 features:
   # Data model
   property_graph:

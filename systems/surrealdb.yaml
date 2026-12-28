@@ -24,6 +24,36 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Documents, with relationships as documents
+    version: "4.0.2"
+    checked: 2026-12-28
+    evidence: https://surrealdb.com/docs/learn/data-models/document/overview
+    quote: 'so every one of them is stored in a document'
+    note: Each edge is a record with `in` and `out` fields. The code also keeps keys beside each node for traversals.
+  engine:
+    value: Its own
+    version: "4.0.2"
+    checked: 2026-12-28
+    evidence: https://surrealdb.com/docs/operate/self-hosted/deployment-models
+    quote: 'SurrealKV is SurrealDB''s own LSM-backed storage engine'
+    note: SurrealKV is the on-disk engine. `surreal start` defaults to an in-memory store.
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "4.0.2"
+    checked: 2026-12-28
+    evidence: https://surrealdb.com/docs/reference/query-language/statements/begin
+    quote: 'the one that commits second fails with a transaction conflict error'
+    note: The server itself reruns a single statement that is outside BEGIN and COMMIT.
+  execution:
+    value: In batches, large scans on several processors
+    version: "4.0.2"
+    checked: 2026-12-28
+    evidence: https://surrealdb.com/docs/reference/server/environment-variables
+    quote: 'The most places of the node''s worker pool that one statement can hold at once to scan in parallel.'
+    note: No limit by default. The same page describes the batches that operators pass on.
+
 features:
   # Data model
   property_graph:

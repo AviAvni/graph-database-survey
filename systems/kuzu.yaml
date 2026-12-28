@@ -49,6 +49,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/kuzudb/kuzu-docs/blob/main/src/content/docs/developer-guide/database-internal/execution.md
     quote: 'A pipeline can be executed with multiple threads.'
+    note: 'The README calls the query processor vectorized, which means that it works on batches.'
 
 features:
   # Data model

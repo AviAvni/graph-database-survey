@@ -23,6 +23,35 @@ version_source:
   type: tag
   pattern: '^(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Linked records; each node keeps the list of its relationships
+    version: "3.2.59"
+    checked: 2026-12-28
+    evidence: https://orientdb.dev/docs/3.2.x/general/Concurrency.html
+    quote: 'collections of edges are kept on vertices, meaning that, every time OrientDB adds or removes an edge, both vertices update'
+    note: Nodes and edges are documents that link to each other.
+  engine:
+    value: Its own
+    version: "3.2.59"
+    checked: 2026-12-28
+    evidence: https://orientdb.dev/docs/3.2.x/internals/plocal-storage-engine.html
+    quote: 'Paginated Local storage engine, also called as "plocal" , is intended to be used as durable replacement of the previous local storage'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "3.2.59"
+    checked: 2026-12-28
+    evidence: https://orientdb.dev/docs/3.2.x/general/Concurrency.html
+    quote: 'If the version found is higher than the record version contained in the operation, then another thread or user has already updated the same record. In this case, OrientDB generates an OConcurrentModificationException exception.'
+    note: Optimistic concurrency; the application retries.
+  execution:
+    value: Row by row, on one processor
+    version: "3.2.59"
+    checked: 2026-12-28
+    evidence: https://github.com/orientechnologies/orientdb/blob/3.2.59/core/src/main/java/com/orientechnologies/orient/core/sql/executor/OExecutionStepInternal.java
+    quote: 'At each `next()` invocation, the step typically fetches a record from the previous (upstream) step'
+    note: 'From the source at 3.2.59, where the steps of a query run in turn.'
+
 features:
   # Data model
   property_graph:

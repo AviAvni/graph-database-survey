@@ -28,6 +28,36 @@ version_source:
 code:
   generated: [build/graphblas/PreJIT/, graph/src/graph/graphblas/mod.rs]
 
+architecture:
+  storage:
+    value: Sparse matrices
+    version: "6.4.1"
+    checked: 2026-12-28
+    evidence: https://docs.falkordb.com/design
+    quote: 'One of the main reasons we chose to represent our graphs as sparse matrices is graph traversal.'
+    note: 'Uses GraphBLAS. Neighbours are found by multiplying matrices.'
+  engine:
+    value: Its own, held in memory
+    version: "6.4.1"
+    checked: 2026-12-28
+    evidence: https://docs.falkordb.com/design
+    quote: 'FalkorDB stores all data in RAM using memory-efficient custom data structures'
+    note: 'It runs as a module inside Redis or Valkey.'
+  writers:
+    value: One at a time on each graph, beside any number of readers
+    version: "6.4.1"
+    checked: 2026-12-28
+    evidence: https://docs.falkordb.com/design/mvcc
+    quote: 'Writes to a single graph are applied one at a time.'
+    note: 'Writes to different graphs run in parallel. On a graph with a full-text or vector index, each write locks the graph, so reads wait.'
+  execution:
+    value: In batches; matrix work can use several processors
+    version: "6.4.1"
+    checked: 2026-12-28
+    evidence: https://github.com/FalkorDB/FalkorDB/blob/v6.4.1/graph/src/runtime/runtime.rs
+    quote: 'that process data in batches of up to 1024 rows.'
+    note: 'For the processors, see OMP_THREAD_COUNT on the configuration page.'
+
 features:
   # Data model
   property_graph:

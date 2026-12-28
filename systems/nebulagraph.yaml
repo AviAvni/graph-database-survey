@@ -23,6 +23,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Key-value pairs; each relationship is stored at both of its ends
+    version: "3.8.0"
+    checked: 2026-12-28
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/3.nebula-graph-architecture/4.storage-service/
+    quote: 'NebulaGraph uses key-value pairs to store vertices, edges, and their properties.'
+    note: 'An edge is two key-value pairs, one kept with its source vertex and one with its destination.'
+  engine:
+    value: RocksDB
+    version: "3.8.0"
+    checked: 2026-12-28
+    evidence: https://docs.nebula-graph.io/3.8.0/1.introduction/3.nebula-graph-architecture/4.storage-service/
+    quote: 'NebulaGraph develops its own KVStore with RocksDB as the local storage engine.'
+  writers:
+    value: Several at once; a write can fail if another is changing the same data
+    version: "3.8.0"
+    checked: 2026-12-28
+    evidence: https://docs.nebula-graph.io/3.8.0/20.appendix/0.FAQ/
+    quote: 'the current NebulaGraph version does not support concurrent requests to the same vertex or edge at the same time.'
+    note: 'The failed command has to be run again. There are no transactions.'
+  execution:
+    value: On one processor by default
+    version: "3.8.0"
+    checked: 2026-12-28
+    evidence: https://docs.nebula-graph.io/3.8.0/5.configurations-and-logs/1.configurations/3.graph-config/
+    quote: 'the maximum number of threads used in the phase of query execution where concurrent execution is possible.'
+    note: 'This is max_job_size, which is 1 by default and can be raised. Row by row or in batches is not documented.'
+
 features:
   # Data model
   property_graph:

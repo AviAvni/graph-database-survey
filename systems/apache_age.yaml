@@ -25,6 +25,36 @@ version_source:
   type: tag
   pattern: '^PG\d+/v(?P<version>\d+\.\d+\.\d+)-rc\d+$'
 
+architecture:
+  storage:
+    value: Tables of nodes and relationships, with indexes on both ends
+    version: "1.8.0"
+    checked: 2026-12-28
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/src/backend/commands/label_commands.c
+    quote: 'create_index_on_column(schema_name, rel_name, "start_id", false); create_index_on_column(schema_name, rel_name, "end_id", false);'
+    note: Each label is a PostgreSQL table, which the same file creates.
+  engine:
+    value: PostgreSQL's
+    version: "1.8.0"
+    checked: 2026-12-28
+    evidence: https://github.com/apache/age/blob/PG18/v1.8.0-rc0/README.md
+    quote: 'is an extension for PostgreSQL that enables users to leverage a graph database on top of the existing relational databases.'
+    note: From PostgreSQL.
+  writers:
+    value: Several at once, with locks on what they change
+    version: "1.8.0"
+    checked: 2026-12-28
+    evidence: https://www.postgresql.org/docs/18/explicit-locking.html
+    quote: 'they block only writers and lockers to the same row'
+    note: From PostgreSQL. In AGE's source, SET fails if another transaction has just changed the same node or relationship.
+  execution:
+    value: Row by row; some queries can use several processors
+    version: "1.8.0"
+    checked: 2026-12-28
+    evidence: https://github.com/postgres/postgres/blob/REL_18_0/src/backend/executor/nodeGather.c
+    quote: 'Scans the relation via multiple workers and returns the next qualifying tuple.'
+    note: From PostgreSQL (parallel query).
+
 features:
   # Data model
   property_graph:

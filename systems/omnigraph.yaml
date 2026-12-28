@@ -23,6 +23,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Tables of nodes and relationships
+    version: "0.18.1"
+    checked: 2026-12-28
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/dev/architecture.md
+    quote: 'Each node and edge table is a Lance dataset'
+    note: Neighbours are found through an index on the edge table or an adjacency list built in memory (CSR).
+  engine:
+    value: Lance, a columnar table format
+    version: "0.18.1"
+    checked: 2026-12-28
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/dev/architecture.md
+    quote: 'Lance supplies columnar storage, per-dataset versions, branches'
+  writers:
+    value: Several at once; a write overtaken by another is run again
+    version: "0.18.1"
+    checked: 2026-12-28
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/user/mutations/index.md
+    quote: 'A write overtaken before it takes effect, an update or delete included, reruns on the new head'
+    note: It fails if it keeps being overtaken. One writing server process per cluster.
+  execution:
+    value: In batches, on one processor
+    version: "0.18.1"
+    checked: 2026-12-28
+    evidence: https://github.com/ModernRelay/omnigraph/blob/v0.18.1/docs/dev/execution.md
+    quote: 'one partition, 8,192-row batches'
+    note: The query plan has one partition. Storage reads underneath may use more threads.
+
 features:
   # Data model
   property_graph:

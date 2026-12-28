@@ -23,6 +23,34 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Columns, with lists of neighbours
+    version: "0.6.4"
+    checked: 2026-12-28
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/internals/index.md
+    quote: 'Columnar properties, chunked adjacency lists, compression.'
+    note: Properties are stored in columns.
+  engine:
+    value: Its own
+    version: "0.6.4"
+    checked: 2026-12-28
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/persistence/persistent.md
+    quote: 'The entire database is stored in one file in the `.grafeo` format'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "0.6.4"
+    checked: 2026-12-28
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/transactions.md
+    quote: 'Write-write conflicts are detected and one transaction is aborted'
+  execution:
+    value: In batches, on one processor
+    version: "0.6.4"
+    checked: 2026-12-28
+    evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/internals/execution/index.md
+    quote: 'each query runs on one thread through the push pipeline'
+    note: The engine is push-based and vectorized. Vector search batches and some graph algorithms use several threads.
+
 features:
   # Data model
   property_graph:

@@ -23,6 +23,36 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Lists of neighbours in memory
+    version: "1.21.0"
+    checked: 2026-12-28
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/src/graph/store.rs
+    quote: '/// Outgoing edges write buffer: new edges from CREATE go here (mutable, Vec-of-Vec)'
+    note: Incoming edges have their own lists. Bulk-loaded data is kept as compressed sparse rows (CSR).
+  engine:
+    value: RocksDB, for what is saved to disk
+    version: "1.21.0"
+    checked: 2026-12-28
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ADR/ADR-002-use-rocksdb-for-persistence.md
+    quote: 'We will use RocksDB as the persistence layer for Samyama Graph Database.'
+    note: Queries run against the graph in memory.
+  writers:
+    value: One at a time; readers wait while a write runs
+    version: "1.21.0"
+    checked: 2026-12-28
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/docs/ACID-GUARANTEES.md
+    quote: 'holds the store''s writer lock from BEGIN to COMMIT or ROLLBACK. No other reader or writer runs meanwhile'
+    note: Over RESP and HTTP. A low-level Rust API, without Cypher, can keep several transactions open.
+  execution:
+    value: In batches; some steps on large inputs use several processors
+    version: "1.21.0"
+    checked: 2026-12-28
+    evidence: https://github.com/samyama-ai/samyama-graph/blob/v1.21.0/src/query/executor/operator.rs
+    quote: '// Parallel record construction for large batches'
+    note: Large scans, filters and traversal steps can be split across threads.
+
 features:
   # Data model
   property_graph:

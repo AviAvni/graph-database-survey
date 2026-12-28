@@ -109,13 +109,19 @@ def _features_csv(rows: list[dict], by_id: dict, checklist: Checklist) -> str:
         ("system", "group", "feature", "value", "note", "source", "checked", "version", "tested")
     )
     for row in sorted(rows, key=lambda row: row["id"]):
-        for group in checklist.groups:
-            for feature in group.features:
-                if item := by_id[row["id"]].features.get(feature.id):
-                    value = item.value if isinstance(item.value, str) else "; ".join(item.value)
-                    about = (item.note, item.evidence, item.checked, item.version)
-                    tested = "yes" if item.confirmed_by_run else "no"
-                    writer.writerow((row["id"], group.id, feature.id, value, *about, tested))
+        system = by_id[row["id"]]
+        found = [
+            (group.id, feature.id, system.features.get(feature.id))
+            for group in checklist.groups
+            for feature in group.features
+        ]
+        found += [("architecture", name, entry) for name, entry in system.architecture]
+        for group, feature, item in found:
+            if item:
+                value = item.value if isinstance(item.value, str) else "; ".join(item.value)
+                about = (item.note, item.evidence, item.checked, item.version)
+                tested = "yes" if item.confirmed_by_run else "no"
+                writer.writerow((row["id"], group, feature, value, *about, tested))
     return out.getvalue()
 
 
@@ -133,6 +139,14 @@ def _timings_csv(views: list[dict], measured: dict, times: dict) -> str:
             about = (id, measured[id]["kind"], times[id]["version"], view["id"], view["unit"])
             writer.writerow((*about, *values, times[id]["passes"], times[id]["measured"]))
     return out.getvalue()
+
+
+ARCHITECTURE = {
+    "storage": "How the graph is stored",
+    "engine": "Storage engine",
+    "writers": "Two writers at once",
+    "execution": "How a query runs",
+}
 
 
 def _long_date(value: str | date | None) -> str:
@@ -363,6 +377,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         probed=count_probed(systems),
         timeline=Timeline(rows, as_of),
         checklist=checklist,
+        architecture=ARCHITECTURE,
         measured=measured,
         skipped={by_id[id].name: why for id, why in skipped.items() if id not in times},
         not_measured={by_id[id].name: why for id, why in not_measured.items() if id in by_id},

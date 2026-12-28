@@ -27,6 +27,36 @@ code:
   # Word lists copied from the stopwords-iso project.
   vendored: ['*/stop_word_filter/stopwords.rs']
 
+architecture:
+  storage:
+    value: Key-value pairs; nodes and relationships are rows in tables you define
+    version: "0.7.6"
+    checked: 2026-12-28
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/README.md
+    quote: 'mainly the provision of a key-value store for binary data with range scan capabilities.'
+    note: Each row is encoded as a sorted binary key. Following edges backwards needs a second relation you keep as an index.
+  engine:
+    value: A choice of in-memory, SQLite, RocksDB and others
+    version: "0.7.6"
+    checked: 2026-12-28
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/README.md
+    quote: 'In-memory, non-persistent backend * [SQLite](https://www.sqlite.org/) storage backend * [RocksDB](http://rocksdb.org/) storage backend'
+    note: The standalone server starts with the in-memory one.
+  writers:
+    value: One at a time by default; with RocksDB, several at once
+    version: "0.7.6"
+    checked: 2026-12-28
+    evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/releases/v0.3.rst
+    quote: 'multi-thread performances for RocksDB, since writing to the other backends are protected by a big lock, so they are effectively still single-threaded'
+    note: The default is in memory. With RocksDB, conflicting writes make at least one commit fail.
+  execution:
+    value: Row by row; separate rules of one query can use several processors
+    version: "0.7.6"
+    checked: 2026-12-28
+    evidence: https://github.com/cozodb/cozo/blob/v0.7.6/cozo-core/src/query/eval.rs
+    quote: 'let execs = prog .par_iter() .filter(|(symb, _)| !(limiter_enabled && symb.is_prog_entry())) .map(execution);'
+    note: Rules run in parallel; the same file reads each rule's rows one at a time.
+
 features:
   # Data model
   property_graph:

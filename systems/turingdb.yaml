@@ -24,6 +24,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+(\.\d+)?)$'
 
+architecture:
+  storage:
+    value: Columns, with lists of neighbours in both directions
+    version: "3.1"
+    checked: 2026-12-28
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/concepts/columnar_storage.mdx
+    quote: 'Column-oriented (arrays of nodes, arrays of edges)'
+    note: Kept in unchangeable blocks called DataParts, each with arrays of outgoing and incoming edges.
+  engine:
+    value: Its own
+    version: "3.1"
+    checked: 2026-12-28
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/concepts/columnar_storage.mdx
+    quote: 'TuringDB stores all nodes and edges in **DataParts**'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "3.1"
+    checked: 2026-12-28
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/query/writing.mdx
+    quote: 'When two changes edit the same entity, the second `CHANGE SUBMIT` reports a conflict'
+    note: Checked when a change is submitted. Adding an edge to a node changed meanwhile also conflicts.
+  execution:
+    value: In batches, on several processors
+    version: "3.1"
+    checked: 2026-12-28
+    evidence: https://github.com/turing-db/turingdb-doc/blob/4765dcdd10de2dc956b44adbfcd77ee27fbdaa51/concepts/columnar_storage.mdx
+    quote: 'Easily parallelized across CPU cores'
+    note: The page calls parallelism automatic, and says that filters, joins and traversals work on batches.
+
 features:
   # Data model
   property_graph:

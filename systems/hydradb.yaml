@@ -24,6 +24,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Key-value pairs, with neighbour records in both directions
+    version: "0.6.0"
+    checked: 2026-12-28
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/architecture.md
+    quote: 'Graph records are SlateDB keys, not one object-store object per vertex or edge.'
+    note: The same page lists outbound and inbound topology records.
+  engine:
+    value: SlateDB, a key-value store on object storage
+    version: "0.6.0"
+    checked: 2026-12-28
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/architecture.md
+    quote: 'HydraDB is a distributed graph database built in Rust on top of SlateDB and'
+  writers:
+    value: Several at once on one node; a write that conflicts is run again
+    version: "0.6.0"
+    checked: 2026-12-28
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/src/shard/write/transact.rs
+    quote: 'A retryable conflict (see `is_retryable_write_conflict`) runs the attempt'
+    note: Transactions are serializable, with up to 32 attempts. One node at a time writes each cell.
+  execution:
+    value: Row by row; processors not documented
+    version: "0.6.0"
+    checked: 2026-12-28
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/crates/cypher-engine/README.md
+    quote: 'It preserves the existing row executor and has no DataFusion dependency.'
+    note: The experimental engine, which official images use by default. The optional DataFusion engine works on batches.
+
 features:
   # Data model
   property_graph:

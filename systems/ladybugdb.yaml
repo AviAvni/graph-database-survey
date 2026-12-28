@@ -29,6 +29,35 @@ history:
 code:
   note: A fork of Kuzu, so much of this code was written for Kuzu.
 
+architecture:
+  storage:
+    value: Columns, with lists of neighbours in both directions
+    version: "0.24.1"
+    checked: 2026-12-28
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/developer-guide/database-internal/index.md
+    quote: 'Contains a forward and a backward `DirectedRelData`, each of which is a collection of multiple columns/lists.'
+    note: The lists are close to compressed sparse rows (CSR).
+  engine:
+    value: Its own
+    version: "0.24.1"
+    checked: 2026-12-28
+    evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/developer-guide/database-internal/index.md
+    quote: 'The storage module contains data that needs to be persistent to disk.'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "0.24.1"
+    checked: 2026-12-28
+    evidence: https://github.com/LadybugDB/ladybug/blob/v0.24.1/src/include/main/database.h
+    quote: 'If true, multiple concurrent write transactions are allowed.'
+    note: On by default. update_info.cpp raises a write-write conflict. The documentation site still says one at a time.
+  execution:
+    value: In batches, on several processors
+    version: "0.24.1"
+    checked: 2026-12-28
+    evidence: https://github.com/LadybugDB/ladybug/blob/v0.24.1/README.md
+    quote: 'Vectorized and factorized query processor'
+    note: The README also lists multi-core query parallelism.
+
 features:
   # Data model
   property_graph:

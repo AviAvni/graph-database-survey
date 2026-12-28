@@ -23,6 +23,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Key-value pairs, with index entries for each node's neighbours
+    version: "1.5.6"
+    checked: 2026-12-28
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/pkg/storage/badger.go
+    quote: '// outgoing:nodeID:edgeID -> []byte{}'
+    note: Nodes and edges are one pair each. A matching index holds incoming edges.
+  engine:
+    value: BadgerDB, a key-value store
+    version: "1.5.6"
+    checked: 2026-12-28
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/architecture/README.md
+    quote: 'Badger KV store for persistence'
+  writers:
+    value: Several at once, with locks on what they change
+    version: "1.5.6"
+    checked: 2026-12-28
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/user-guides/transactions.md
+    quote: 'Entity write locks can make a concurrent writer wait and then apply its update'
+    note: Some conflicting writes still fail at commit and can be retried.
+  execution:
+    value: Large node filters run on several processors
+    version: "1.5.6"
+    checked: 2026-12-28
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/pkg/cypher/parallel.go
+    quote: 'MaxWorkers:   runtime.NumCPU(),'
+    note: On by default above 1,000 nodes. Whether rows otherwise move one by one or in batches is not documented.
+
 features:
   # Data model
   property_graph:

@@ -24,6 +24,36 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+(-alpha\.\d+)?)$'
 
+architecture:
+  storage:
+    value: Key-value pairs, with each node's neighbours listed under its ID
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-28
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/crates/issundb-core/src/storage/lmdb.rs
+    quote: '`out_adj` and `in_adj` use `DUPSORT + DUPFIXED`, so each duplicate value is'
+    note: Nodes and edges are records keyed by ID. Traversals and graph algorithms can also read an in-memory snapshot of the neighbour lists (CSR).
+  engine:
+    value: LMDB
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-28
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/crates/issundb-core/src/storage/mod.rs
+    quote: 'on by default it is LMDB'
+    note: Builds without the lmdb feature keep the data in memory.
+  writers:
+    value: One at a time, beside any number of readers
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-28
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
+    quote: 'Writes are serialized through an internal write lock and one LMDB write transaction at a time'
+    note: The same paragraph says reads never block writers or one another.
+  execution:
+    value: In batches; some large counts and graph algorithms use several processors
+    version: "0.1.0-alpha.31"
+    checked: 2026-12-28
+    evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/crates/issundb-cypher/src/exec/read.rs
+    quote: 'A pull-based, batch-at-a-time row producer. This is the engine''s only'
+    note: 'From the source. The parts that use several processors are in issundb-core/src/graph/algo.rs. Some query shapes use a columnar path.'
+
 features:
   # Data model
   property_graph:

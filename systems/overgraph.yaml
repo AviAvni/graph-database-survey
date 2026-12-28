@@ -23,6 +23,35 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Records in log-structured files, with a list of each node's neighbours
+    version: "0.18.2"
+    checked: 2026-12-28
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/architecture-overview.md
+    quote: 'For each `(node_id, edge_label_token)` pair, the index stores the offset and count of neighbor entries'
+    note: 'A log-structured merge tree (LSM): recent writes are in memory, older ones in immutable segment files.'
+  engine:
+    value: Its own
+    version: "0.18.2"
+    checked: 2026-12-28
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/architecture-overview.md
+    quote: 'OverGraph is purpose-built for graph data'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "0.18.2"
+    checked: 2026-12-28
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/docs/api-reference.md
+    quote: 'if a staged target changed after the transaction began, `commit` fails with a transaction conflict'
+    note: Within one process. Commits are applied one at a time.
+  execution:
+    value: In batches; processors not documented
+    version: "0.18.2"
+    checked: 2026-12-28
+    evidence: https://github.com/bhensley5/overgraph/blob/v0.18.2/CHANGELOG.md
+    quote: 'Graph-row and GQL fixed-pattern reads now produce bounded chunks'
+    note: Vector searches over several segments run in parallel.
+
 features:
   # Data model
   property_graph:

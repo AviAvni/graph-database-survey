@@ -27,6 +27,36 @@ version_source:
   path: extensions/duckpgq/description.yml
   pattern: '^  version: (?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Tables of nodes and relationships
+    version: "1.0.0"
+    checked: 2026-12-28
+    evidence: https://duckpgq.org/documentation/property_graph/
+    quote: 'The tables will be divided into vertex tables and edge tables, having a primary key-foreign key relationship.'
+    note: A property graph is a layer over DuckDB tables. Path queries build lists of neighbours (CSR) in memory when they run.
+  engine:
+    value: DuckDB's
+    version: "1.0.0"
+    checked: 2026-12-28
+    evidence: https://duckpgq.org/
+    quote: 'DuckPGQ is a DuckDB community extension for graph workloads that supports the SQL/PGQ standard.'
+    note: From DuckDB.
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "1.0.0"
+    checked: 2026-12-28
+    evidence: https://duckdb.org/docs/2.0/connect/concurrency
+    quote: 'when two threads attempt to edit (update or delete) the same row at the same time. In that situation, the second thread to attempt the edit will fail with a conflict error.'
+    note: From DuckDB, within one process. Appends never conflict.
+  execution:
+    value: In batches, on several processors
+    version: "1.0.0"
+    checked: 2026-12-28
+    evidence: https://duckdb.org/why_duckdb
+    quote: 'DuckDB uses a columnar-vectorized query execution engine'
+    note: From DuckDB. The same page says it uses morsel-driven parallelism, which spreads one query over several processors.
+
 features:
   # Data model
   property_graph:

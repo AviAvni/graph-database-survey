@@ -24,6 +24,34 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+(\.\d+)?)$'
 
+architecture:
+  storage:
+    value: Documents, with relationships as documents, found through an index
+    version: "4.0.0"
+    checked: 2026-12-28
+    evidence: https://docs.arango.ai/arangodb/4.x/indexes-and-search/indexing/basics/
+    quote: 'Every edge collection also has an automatically created edge index. The edge index provides quick access to documents by either their _from or _to attributes.'
+    note: Nodes and edges are documents, kept in node and edge collections.
+  engine:
+    value: RocksDB
+    version: "4.0.0"
+    checked: 2026-12-28
+    evidence: https://docs.arango.ai/arangodb/4.x/components/arangodb-server/storage-engine/
+    quote: 'ArangoDB''s storage engine is based on Facebook''s **RocksDB** and the only storage engine available in ArangoDB 3.7 and above.'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "4.0.0"
+    checked: 2026-12-28
+    evidence: https://docs.arango.ai/arangodb/4.x/develop/transactions/
+    quote: 'if two concurrent transactions attempt to modify the same document or index entry, there is a write-write conflict, and one of the transactions aborts'
+  execution:
+    value: In batches; parts of a read query can run in parallel
+    version: "4.0.0"
+    checked: 2026-12-28
+    evidence: https://docs.arango.ai/arangodb/4.x/release-notes/version-3.12/whats-new-in-3-12/
+    quote: 'asynchronously prefetch the next batch of data while processing the current batch, allowing parts of the query to run in parallel.'
+    note: Not for writes or graph traversal steps. Traversals have a parallelism option, which is 1 by default.
+
 features:
   # Data model
   property_graph:

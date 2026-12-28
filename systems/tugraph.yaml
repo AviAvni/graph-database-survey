@@ -26,6 +26,34 @@ version_source:
 code:
   vendored: [src/core/lmdb/, include/tools/json.hpp, include/tools/date.h]
 
+architecture:
+  storage:
+    value: Key-value pairs
+    version: "4.5.2"
+    checked: 2026-12-28
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'maps graph data adaptively to KV key-value pairs'
+  engine:
+    value: LMDB, a borrowed key-value store
+    version: "4.5.2"
+    checked: 2026-12-28
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/2.introduction/7.functionality.md
+    quote: 'the default KV storage in TuGraph''s storage layer is LMDB'
+  writers:
+    value: One at a time, beside any number of readers
+    version: "4.5.2"
+    checked: 2026-12-28
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/src/core/lmdb/lmdb.h
+    quote: 'only one write transaction may be active at a time'
+    note: 'From the bundled LMDB source. Cypher writes can run in parallel if optimistic_txn is turned on; it is off by default.'
+  execution:
+    value: Row by row, on one processor
+    version: "4.5.2"
+    checked: 2026-12-28
+    evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/src/cypher/execution_plan/ops/op.h
+    quote: 'std::shared_ptr<Record> record;  // Result of consume.'
+    note: 'From the Cypher engine source. The introduction documentation says that one thread of a pool handles each request.'
+
 features:
   # Data model
   property_graph:

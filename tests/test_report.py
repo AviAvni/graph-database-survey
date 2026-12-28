@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from markupsafe import escape
 
 from graphsurvey.collect import full_months
 from graphsurvey.loader import load_yaml
@@ -366,7 +367,7 @@ def test_features_and_times_can_be_downloaded(untimed):
     pages = site(untimed)[0]
     checklist, systems, _ = load_survey(untimed)
     features = list(csv.DictReader(io.StringIO(pages["features.csv"])))
-    assert len(features) == len(systems) * len(checklist.features)
+    assert len(features) == len(systems) * (len(checklist.features) + 4)
     assert {"system", "feature", "value", "note", "source", "tested"} <= features[0].keys()
     [time] = csv.DictReader(io.StringIO(pages["timings.csv"]))
     assert time["system"] == "nornicdb" and time["workload"] == "steps_3"
@@ -378,4 +379,18 @@ def test_features_and_times_can_be_downloaded(untimed):
 def test_only_described_systems_are_on_the_architecture_page(copy):
     page = site(copy)[0]["architecture.html"]
     described = {s.id for s in load_survey(copy)[1] if s.architecture.storage}
-    assert set(re.findall(r'<th scope="row"><a href="systems/(\w+)\.html">', page)) == described
+    assert (
+        set(re.findall(r'<th scope="row"><a href="systems/(\w+)\.html">', page))
+        == described
+        == {s.id for s in load_survey(copy)[1]}
+    )
+
+
+def test_architecture_answers_are_shown_as_written(copy):
+    pages = site(copy)[0]
+    for system in load_survey(copy)[1]:
+        for _, item in system.architecture:
+            text = str(escape("Unknown" if item.value == "unknown" else item.value))
+            for page in ("architecture.html", f"systems/{system.id}.html", "compare.html"):
+                assert f">{text}<" in pages[page], (page, text)
+                assert f'class="value {text}' not in pages[page]

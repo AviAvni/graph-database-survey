@@ -24,6 +24,35 @@ version_source:
   type: tag
   pattern: '^(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Key-value pairs; relationships are keyed from both ends
+    version: "3.15.0"
+    checked: 2026-12-28
+    evidence: https://github.com/typedb/typedb/blob/3.15.0/encoding/encoding.rs
+    quote: 'Links & Links Reverse prefix:  [1: prefix][11: from][3: to type]'
+    note: 'From the source: these are key prefixes in RocksDB, for each link and its reverse.'
+  engine:
+    value: RocksDB
+    version: "3.15.0"
+    checked: 2026-12-28
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/overview.adoc
+    quote: 'TypeDB is built on top of RocksDB as its storage engine'
+  writers:
+    value: Several at once; one fails if both change the same data
+    version: "3.15.0"
+    checked: 2026-12-28
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/transactions.adoc
+    quote: 'such as when two write transactions concurrently update same piece of data and commit.'
+    note: 'The failure comes at commit. Schema transactions are exclusive.'
+  execution:
+    value: In batches, on one processor
+    version: "3.15.0"
+    checked: 2026-12-28
+    evidence: https://github.com/typedb/typedb-docs/blob/3.x-development/core-concepts/modules/ROOT/pages/typedb/vertical-scaling.adoc
+    quote: 'Each query runs single-threaded'
+    note: 'The batches are small and of a fixed size, from the source.'
+
 features:
   # Data model
   property_graph:

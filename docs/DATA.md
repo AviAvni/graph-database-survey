@@ -72,7 +72,7 @@ features:
 
 ### Architecture
 
-`architecture` answers four questions. Entries follow the same rules as features, but the value is a phrase of at most 80 characters. Describe the default of the free edition, and put other modes in the note.
+`architecture` answers four questions. Entries follow the same rules as features, but the value is a phrase of at most 80 characters. Describe the default of the free edition, and put other modes in the note. If half of an answer comes from a second page, the note names that page.
 
 | Key | Question |
 |---|---|

@@ -28,6 +28,36 @@ code:
   vendored: [src/optimizer/orca/gporca/, src/include/optimizer/orca/]
   note: Parts of the remaining code are adapted from DuckDB.
 
+architecture:
+  storage:
+    value: Columns, with lists of neighbours in both directions
+    version: "d54b52a"
+    checked: 2026-12-28
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/internals/storage.md
+    quote: 'Each edge type stores **two adjacency lists**:'
+    note: Columns are split into fixed-size extents, and the lists are stored beside them.
+  engine:
+    value: Its own
+    version: "d54b52a"
+    checked: 2026-12-28
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/internals/storage.md
+    quote: 'TurboLynx uses an **extent-based columnar storage** model'
+    note: Expression evaluation reuses code from DuckDB.
+  writers:
+    value: One writing process at a time, with no readers beside it
+    version: "d54b52a"
+    checked: 2026-12-28
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/internals/storage.md
+    quote: 'A write-lock holder blocks all readers and vice versa.'
+    note: A file lock between processes.
+  execution:
+    value: In batches, on several processors
+    version: "d54b52a"
+    checked: 2026-12-28
+    evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/src/execution/execution/cypher_pipeline_executor.cpp
+    quote: 'idx_t num_threads = std::min(max_threads, budget);'
+    note: Rows move in chunks (DataChunk). All cores by default, but a step with fewer than four threads uses one.
+
 features:
   # Data model
   property_graph:

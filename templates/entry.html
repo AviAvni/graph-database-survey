@@ -1,8 +1,15 @@
-{% macro entry(item) %}
-{% if not item %}<span class="none">Not checked</span>{% else %}
-<span class="value {{ item.value if item.value is string else 'list' }}">{{ (item.value | replace("_", " ") | capitalize) if item.value is string else (item.value | join(", ") or "None") }}</span>
+{% macro proof(item) %}
 {% if item.note %}<span class="why">{{ item.note }}</span>{% endif %}
 {% if item.evidence %}<span class="proof"><a class="source" href="{{ item.evidence }}">source</a>{% if item.confirmed_by_run %} <span class="tested">tested</span>{% endif %}</span>{% endif %}
 {% if item.quote %}<details class="passage"><summary>passage</summary><blockquote cite="{{ item.evidence }}">{{ item.quote | replace("`", "") | replace("**", "") }}</blockquote></details>{% endif %}
+{% endmacro %}
+{% macro entry(item) %}
+{% if not item %}<span class="none">Not checked</span>{% else %}
+<span class="value {{ item.value if item.value is string else 'list' }}">{{ (item.value | replace("_", " ") | capitalize) if item.value is string else (item.value | join(", ") or "None") }}</span>
+{{ proof(item) }}
 {% endif %}
+{% endmacro %}
+{% macro design(item) %}
+<span class="value list">{{ "Unknown" if item.value == "unknown" else item.value }}</span>
+{{ proof(item) }}
 {% endmacro %}

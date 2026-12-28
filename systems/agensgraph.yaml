@@ -30,6 +30,36 @@ history:
 code:
   note: A fork of PostgreSQL, so most of this code is PostgreSQL's own.
 
+architecture:
+  storage:
+    value: Tables of nodes and relationships, with indexes on both ends
+    version: "2.18.6.1"
+    checked: 2026-12-28
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/concepts/graph-on-postgresql.html
+    quote: 'The two btree indexes on (start, "end") and ("end", start) are what make that join fast'
+    note: A label is a table, and a vertex or an edge is a row in it.
+  engine:
+    value: PostgreSQL's
+    version: "2.18.6.1"
+    checked: 2026-12-28
+    evidence: https://tech.skaiworldwide.com/docs/en/agensgraph/18/concepts/graph-on-postgresql.html
+    quote: 'It stores a graph as PostgreSQL objects, using the schemas, tables, indexes and inheritance that are already there.'
+    note: From PostgreSQL. AgensGraph is a fork of it.
+  writers:
+    value: Several at once, with locks on what they change
+    version: "2.18.6.1"
+    checked: 2026-12-28
+    evidence: https://www.postgresql.org/docs/18/explicit-locking.html
+    quote: 'they block only writers and lockers to the same row'
+    note: From PostgreSQL. Row locks; the default isolation level is Read Committed.
+  execution:
+    value: Row by row; some queries can use several processors
+    version: "2.18.6.1"
+    checked: 2026-12-28
+    evidence: https://github.com/skaiworldwide-oss/agensgraph/blob/v2.18.6.1/src/backend/executor/nodeGather.c
+    quote: 'Scans the relation via multiple workers and returns the next qualifying tuple.'
+    note: From PostgreSQL (parallel query). AgensGraph says traversal is largely serial and graph writes are not parallelised.
+
 features:
   # Data model
   property_graph:

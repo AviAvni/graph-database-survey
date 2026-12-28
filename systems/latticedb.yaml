@@ -23,6 +23,34 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+architecture:
+  storage:
+    value: Key-value pairs in B-trees, with edges as keys sorted by node
+    version: "0.22.1"
+    checked: 2026-12-28
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/architecture/graph-storage.md
+    quote: 'and a prefix scan on `source_id` returns all edges out of a node.'
+    note: Several B+trees. Each edge is keyed once under its source and once under its target.
+  engine:
+    value: Its own
+    version: "0.22.1"
+    checked: 2026-12-28
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/comparisons/vs-kuzu.md
+    quote: 'an independent zero-dependency engine written from scratch in Zig'
+  writers:
+    value: One at a time, beside any number of readers
+    version: "0.22.1"
+    checked: 2026-12-28
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/transactions.md
+    quote: 'Only one write transaction can be open at a time'
+    note: The same page says any number of read transactions can run at once. A second writer fails immediately.
+  execution:
+    value: Row by row; processors not documented
+    version: "0.22.1"
+    checked: 2026-12-28
+    evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/architecture/query-execution.md
+    quote: 'operators form a tree and data flows upward one row at a time'
+
 features:
   # Data model
   property_graph:

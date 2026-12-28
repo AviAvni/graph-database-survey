@@ -47,12 +47,13 @@
 </div>
 </section>
 {% endfor %}
-{% set untimed = rows | selectattr("id", "in", measured) | rejectattr("id", "in", times) | map(attribute="name") | sort | join(", ") %}
-{% if untimed %}<h2>Not timed yet</h2>
-<p class="prose">{{ untimed }}. The <a href="benchmarks.html">Benchmarks</a> page shows what works.</p>
+{% set untimed = rows | selectattr("id", "in", measured) | rejectattr("id", "in", times) | rejectattr("name", "in", skipped) | map(attribute="name") | sort | join(", ") %}
+{% if untimed or skipped %}<h2>Not timed yet</h2>
+{% if untimed %}<p class="prose">{{ untimed }}. The <a href="benchmarks.html">Benchmarks</a> page shows what works.</p>{% endif %}
+{% for name, why in skipped.items() %}<p class="prose">{{ name }} is skipped for now. {{ why }}</p>
+{% endfor %}
 {% endif %}
 <h2>How to read this</h2>
 <p class="prose">The time runs from sending a request to having its answer in Python. Every request is repeated for ten seconds before it is timed, except writes and the bulk load, which happen once. The number is the median of one pass, and the 99th percentile is what the slowest requests of a pass took. A system is missing from a table if it does not support the workload, or if its writes belong in the other table. Memory is measured after loading, for the server’s container, or for an embedded system together with the program that uses it.</p>
-<p class="prose">Two systems are slow at writing here for reasons that a real program might avoid. froGQL writes the whole database again each time changes are saved, so it is much faster with many changes per save. Omnigraph slows down with every write until its <code>optimize</code> command is run, and with its defaults nothing runs it while the server is up. We run it once, after loading.</p>
 {% endif %}
 {% endblock %}

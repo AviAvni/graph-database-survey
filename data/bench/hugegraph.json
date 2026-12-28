@@ -7,9 +7,9 @@
  "defaults": "A commit is written but not synced to disk, so a power loss can undo it.",
  "sync": "none",
  "synced": "There is no documented setting that makes a commit wait for the disk.",
- "note": "Shortest paths use its REST traverser, which wants a limit on the steps. The limit is 15, because it ran out of memory with 100. A read that the server is too busy for is sent again.",
+ "note": "Shortest paths use its REST traverser, which wants a limit on the steps. The limit is 15, because it ran out of memory with 100. A read that the server is too busy for is sent again. Its start script sizes the Java heap by the whole machine and not by the memory limit, so the heap is set to 2 GB.",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2026-12-28",
  "outcomes": {
   "default": {
    "load": {

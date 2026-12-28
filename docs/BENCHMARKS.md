@@ -85,7 +85,7 @@ This check needs Docker and is run by hand, when a system is added or its versio
 
 GitHub gives every job another machine. On 27 December 2026, FalkorDB, Relate and Neo4j each ran ten times on the `small` graph, and the slowest run was between 32% and 278% above the fastest. Most of that came from the processor. In all runs of that day, two runs of the same system typically differed by 31% on different processor models, and by 3% on the same model.
 
-GitHub does not let us choose a processor, so the [`timings`](../.github/workflows/timings.yml) workflow starts many jobs, and each one stops at once unless it got an **AMD EPYC 7763**, the most common model that day. The first ten or more machines that have it each run **every system, one after another**. That is called a pass. Each machine starts with another system, so that none is always first or last.
+GitHub does not let us choose a processor, so the [`timings`](../.github/workflows/timings.yml) workflow starts many jobs, and each one stops at once unless it got an **AMD EPYC 7763**, the most common model that day. The first ten or more machines that have it each run **every system that is not skipped, one after another**. That is called a pass. Each machine starts with another system, so that none is always first or last.
 
 `uv run python -m bench.times RESULTS` then writes the middle one of the passes, the lowest and the highest to `data/times/`. It refuses results from another processor, from machines of different sizes, from fewer than ten passes, with a wrong answer, or with a setup that changed between passes.
 
@@ -95,7 +95,9 @@ GitHub does not let us choose a processor, so the [`timings`](../.github/workflo
 
 SparrowDB has no times yet. The first round showed that it took far longer for one step than for two, because our query for one step did not use its index. The query has been corrected, and the next round will time the system.
 
-The workflow is started by hand, because one round takes about a day of machine time. When a system is measured in a new version, its old times disappear from the report until the next round.
+froGQL and Omnigraph are skipped for now, because they took 62 of the 148 minutes of a pass. [`data/skipped.json`](../data/skipped.json) says why they are slow. The `benchmark` workflow skips them too, unless their own files change. Both can still be started by hand, by name.
+
+The workflow is started by hand, because one round takes about 15 hours of machine time. When a system is measured in a new version, its old times disappear from the report until the next round.
 
 ## What the report shows
 

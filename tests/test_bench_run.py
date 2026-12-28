@@ -7,10 +7,12 @@ import pytest
 
 from bench import record, run
 from bench.measure import Log, Run, plain
+from bench.select_systems import SKIPPED, select
 from bench.system import Client, Retry, System, Unsupported
 from bench.workloads import READS, WRITES
 from graphsurvey.loader import load_yaml
 
+ROOT = Path(__file__).parent.parent
 PEOPLE = {1: ["Person 1", 30, "City 00"], 2: ["Person 2", 40, "City 01"]}
 NEW = {"id": 3, "name": "Person 3", "age": 20, "city": "City 00", "friend": 1, "since": 2000}
 CASES = {
@@ -226,3 +228,17 @@ def test_every_system_is_measured_or_has_a_reason():
     reasons = set(load_yaml(Path("data/not_measured.yaml")))
     assert adapters | reasons == systems and not adapters & reasons
     assert {path.stem for path in Path("data/bench").glob("*.json")} == adapters
+
+
+def test_slow_systems_are_skipped_unless_they_are_asked_for():
+    systems = ["falkordb", "frogql", "kuzu"]
+    skipped = {"frogql": "It takes long."}
+    assert select([], systems, skipped) == ["falkordb", "kuzu"]
+    assert select(["bench/run.py"], systems, skipped) == ["falkordb", "kuzu"]
+    assert select(["bench/systems/frogql.py"], systems, skipped) == ["frogql"]
+
+
+def test_skipped_systems_have_an_adapter_and_no_times():
+    for system in json.loads(SKIPPED.read_text()):
+        assert (ROOT / "bench/systems" / f"{system}.py").exists()
+        assert not (ROOT / "data/times" / f"{system}.json").exists()

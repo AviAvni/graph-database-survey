@@ -1,15 +1,18 @@
 """Prints which systems to measure as a JSON list. Takes names as arguments, or reads the changed
-files, one per line, from standard input. A change to shared code means every system."""
+files, one per line, from standard input. A change to shared code means every system, except the
+slow ones in data/skipped.json. Those run if they are asked for, or if their own file changed."""
 
 import json
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
+SKIPPED = Path(__file__).parent.parent / "data" / "skipped.json"
 SHARED = r"bench/|\.github/workflows/benchmark\.yml|probes/common\.py"
 
 
-def select(changed: list[str], systems: list[str]) -> list[str]:
+def select(changed: list[str], systems: list[str], skipped: Iterable[str]) -> list[str]:
     one = r"(?:bench/systems|data/bench)/([a-z]\w*)\.(?:py|json)"
     touched = [re.fullmatch(one, path) for path in changed]
     shared = [
@@ -18,7 +21,9 @@ def select(changed: list[str], systems: list[str]) -> list[str]:
         if not name and re.match(SHARED, path)
     ]
     names = {name[1] for name in touched if name}
-    return systems if shared or not changed else [s for s in systems if s in names]
+    if shared or not changed:
+        names |= set(systems) - set(skipped)
+    return [system for system in systems if system in names]
 
 
 if __name__ == "__main__":
@@ -28,4 +33,4 @@ if __name__ == "__main__":
         sys.exit(f"No adapter for {', '.join(sorted(unknown))}") if unknown else None
         print(json.dumps([system for system in known if system in asked]))
     else:
-        print(json.dumps(select(sys.stdin.read().split(), known)))
+        print(json.dumps(select(sys.stdin.read().split(), known, json.loads(SKIPPED.read_text()))))

@@ -1,0 +1,4 @@
+{
+ "frogql": "It writes the whole database again each time changes are saved, so one pass takes more than half an hour.",
+ "omnigraph": "Every write makes it slower until its optimize command is run, so one pass takes almost half an hour."
+}

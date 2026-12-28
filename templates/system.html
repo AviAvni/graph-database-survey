@@ -6,7 +6,7 @@
 {% block about %}{{ row.name }}: version, licence, activity, code size, {{ checklist.features | length }} features and measured times, with a source for every answer.{% endblock %}
 {% block main %}
 <h1 class="named">{{ m.logo(row, base, 44) }}{{ row.name }}</h1>
-<p class="lead"><a href="https://github.com/{{ row.repo }}">github.com/{{ row.repo }}</a></p>
+<p class="lead"><a href="https://github.com/{{ row.repo }}">github.com/{{ row.repo }}</a>. <a href="{{ base }}compare.html?systems={{ row.id }}">Compare with others</a></p>
 {% if row.affiliation %}<p class="notice">{{ row.affiliation }}</p>{% endif %}
 {% for source, when in row.old.items() %}<p class="notice">{{ {"github": "GitHub figures", "version": "Version", "trend": "Commit and release history", "code": "Lines of code"}[source] }} could not be updated. Shown as of {{ when | date }}.</p>{% endfor %}
 <div class="columns">

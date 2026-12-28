@@ -102,6 +102,39 @@ def _csv(rows: list[dict]) -> str:
     return out.getvalue()
 
 
+def _features_csv(rows: list[dict], by_id: dict, checklist: Checklist) -> str:
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(
+        ("system", "group", "feature", "value", "note", "source", "checked", "version", "tested")
+    )
+    for row in sorted(rows, key=lambda row: row["id"]):
+        for group in checklist.groups:
+            for feature in group.features:
+                if item := by_id[row["id"]].features.get(feature.id):
+                    value = item.value if isinstance(item.value, str) else "; ".join(item.value)
+                    about = (item.note, item.evidence, item.checked, item.version)
+                    tested = "yes" if item.confirmed_by_run else "no"
+                    writer.writerow((row["id"], group.id, feature.id, value, *about, tested))
+    return out.getvalue()
+
+
+def _timings_csv(views: list[dict], measured: dict, times: dict) -> str:
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(
+        ("system", "runs_as", "version", "workload", "unit", "first", "time", "lowest", "highest")
+        + ("percentile_99", "passes", "measured")
+    )
+    for view in views:
+        for item in (item for _, group in view["groups"] for item in group):
+            id = item["row"]["id"]
+            values = (item.get("first"), item["value"], item["from"], item["to"], item.get("high"))
+            about = (id, measured[id]["kind"], times[id]["version"], view["id"], view["unit"])
+            writer.writerow((*about, *values, times[id]["passes"], times[id]["measured"]))
+    return out.getvalue()
+
+
 def _long_date(value: str | date | None) -> str:
     if not value:
         return "–"
@@ -346,6 +379,9 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             and stored.value != "yes"
         ],
         views=views,
+        found_times={
+            (id, view["id"]): item for id, found in own_times.items() for view, item in found
+        },
         even=EVEN,
         timed_results=len(results),
         uneven=sum(item["spread"] > EVEN for item in results),
@@ -360,6 +396,8 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
     (out / "systems").mkdir(parents=True)
     for page in (
         "index",
+        "find",
+        "compare",
         "popularity",
         "activity",
         "trends",
@@ -382,12 +420,14 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             own_times=own_times.get(row["id"], []),
         )
         (out / "systems" / f"{row['id']}.html").write_text(html)
-    for asset in ("style.css", "table.js", "icon.svg", "card.png"):
+    for asset in ("style.css", "table.js", "choose.js", "icon.svg", "card.png"):
         shutil.copyfile(root / "templates" / asset, out / asset)
     (out / "logos").mkdir()
     for id in sorted(logos & by_id.keys()):
         shutil.copyfile(root / "logos" / f"{id}.png", out / "logos" / f"{id}.png")
     (out / "survey.csv").write_text(_csv(rows))
+    (out / "features.csv").write_text(_features_csv(rows, by_id, checklist))
+    (out / "timings.csv").write_text(_timings_csv(views, measured, times))
     survey = {
         "as_of": str(as_of),
         "systems": [

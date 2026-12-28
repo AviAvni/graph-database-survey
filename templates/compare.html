@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Compare{% endblock %}
+{% set columns = rows | sort(attribute="name", case_sensitive=false) | list %}
+{% macro line(label, note=none) %}<tr><th scope="row">{{ label }}{% if note %}<span class="why">{{ note }}</span>{% endif %}</th>{% endmacro %}
+{% macro part(label) %}<tbody><tr class="part"><th scope="rowgroup" colspan="{{ columns | length + 1 }}">{{ label }}</th></tr>{% endmacro %}
+{% block main %}
+<h1>Compare</h1>
+<p class="lead">Two or three systems side by side. The address of this page changes with your choice, so you can share it.</p>
+<noscript><p class="notice">Without JavaScript this table shows every system.</p></noscript>
+<form class="filters" id="choice" hidden>
+  {% for number in ["First", "Second", "Third"] %}
+  <label>{{ number }} <select name="system"><option value="">None</option>{% for row in columns %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select></label>
+  {% endfor %}
+  <label><input type="checkbox" name="differences"> Only show differences</label>
+</form>
+<p class="notice" id="kinds" hidden>These systems were not timed in the same way. A request to a server also crosses a network connection, and a request to an embedded system does not, so do not compare their times.</p>
+<div class="scroll" id="compared">
+<table class="compare">
+  <thead><tr><td></td>{% for row in columns %}<th scope="col" data-system="{{ row.id }}" data-kind="{{ measured[row.id].kind if row.id in times else "" }}">{{ m.link(row) }}</th>{% endfor %}</tr></thead>
+  {{ part("Basics") }}
+  {{ line("Runs as") }}{% for row in columns %}<td>{{ row.modes }}</td>{% endfor %}</tr>
+  {{ line("Licence") }}{% for row in columns %}<td>{{ row.license }}, {{ "open source" if row.open_source else "restricted" }}{% if by_id[row.id].license.note %}<span class="why">{{ by_id[row.id].license.note }}</span>{% endif %}</td>{% endfor %}</tr>
+  {{ line("Query languages") }}{% for row in columns %}<td>{{ row.languages | join(", ") }}</td>{% endfor %}</tr>
+  {{ line("Version") }}{% for row in columns %}<td>{{ row.version or "No releases" }}{% if row.released %}<span class="why">{{ row.released | date }}</span>{% endif %}</td>{% endfor %}</tr>
+  </tbody>
+  {{ part("Project") }}
+  {{ line("Status") }}{% for row in columns %}<td><span class="status {{ row.status | lower }}">{{ row.status }}</span></td>{% endfor %}</tr>
+  {{ line("Stars") }}{% for row in columns %}<td>{{ row.stars | number }}</td>{% endfor %}</tr>
+  {{ line("Contributors") }}{% for row in columns %}<td>{{ row.contributors | number }}</td>{% endfor %}</tr>
+  {{ line("Created") }}{% for row in columns %}<td>{{ row.created | date }}</td>{% endfor %}</tr>
+  {{ line("Commits in a year") }}{% for row in columns %}<td>{{ row.commits_year | number }}</td>{% endfor %}</tr>
+  {{ line("Lines of own code") }}{% for row in columns %}<td>{{ row.product_lines | number }}{% if by_id[row.id].code.note %}<span class="why">{{ by_id[row.id].code.note }}</span>{% endif %}</td>{% endfor %}</tr>
+  </tbody>
+  {{ part("Times on a small graph") }}
+  {{ line("Timed as") }}{% for row in columns %}<td>{% if row.id in times %}{{ measured[row.id].kind | capitalize }}<span class="why">Version {{ times[row.id].version }}</span>{% else %}Not timed{% endif %}</td>{% endfor %}</tr>
+  {% for view in views %}
+  {{ line(view.name, view.unit) }}{% for row in columns %}{% set item = found_times.get((row.id, view.id)) %}<td{% if item and item.spread > even %} title="Uneven: the passes differ by {{ ((item.spread - 1) * 100) | round | int }}%"{% endif %}>{% if not item %}<span class="none">–</span>{% elif item.first is defined %}{{ item.first | measure }} first, {{ item.value | measure }} repeated{% else %}{{ item.value | measure }}{% endif %}{% if item and item.spread > even %} <span class="uneven">uneven</span>{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+  {% for group in checklist.groups %}
+  {{ part(group.name) }}
+  {% for feature in group.features %}
+  {{ line(feature.name) }}{% for row in columns %}{% set item = by_id[row.id].features.get(feature.id) %}<td>{% if item %}<a class="value {{ item.value if item.value is string else "list" }}" href="systems/{{ row.id }}.html#{{ feature.id }}">{{ (item.value | replace("_", " ") | capitalize) if item.value is string else (item.value | join(", ") or "None") }}</a>{% if item.note %}<span class="why">{{ item.note }}</span>{% endif %}{% else %}<span class="none">Not checked</span>{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
+</div>
+<p class="note">Select an answer to see its source. <a href="timings.html">How to read the times</a></p>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Find a system{% endblock %}
+{% block main %}
+<h1>Find a system</h1>
+<p class="lead">Tick what you need. A system is left out only when its documentation, or a test, says that it lacks something you ticked.</p>
+<noscript><p class="notice">Choosing needs JavaScript. The <a href="features.html">Features</a> page shows the same answers without it.</p></noscript>
+<form class="needs" id="needs">
+<div class="wants">
+  <label>Runs as <select name="mode"><option value="">Any</option><option value="embedded">Embedded</option><option value="server">Server</option><option value="extension">Extension</option></select></label>
+  <label>Licence <select name="open"><option value="">Any</option><option value="yes">Open source</option><option value="no">Restricted</option></select></label>
+  {% for group in checklist.groups %}
+  <details open><summary>{{ group.name }}</summary>
+  {% for feature in group.features if feature.kind == "support" %}
+  <label title="{{ feature.definition }}"><input type="checkbox" name="need" value="{{ feature.id }}"> <span>{{ feature.name }}</span></label>
+  {% endfor %}
+  </details>
+  {% endfor %}
+</div>
+<div class="matches">
+  <p class="tally"><output>{{ rows | length }} systems</output> <button type="reset">Clear</button> <a id="compare" hidden>Compare the selected systems</a></p>
+  <table id="found">
+    <thead><tr><th scope="col">System</th><th scope="col">Runs as</th><th scope="col">Licence</th><th scope="col">Check before you choose</th><th scope="col">Compare</th></tr></thead>
+    <tbody>
+    {% for row in rows | sort(attribute="name", case_sensitive=false) %}
+    <tr id="find-{{ row.id }}" data-mode="{{ row.mode_keys | join(" ") }}" data-open="{{ "yes" if row.open_source else "no" }}" data-answers="{% for group in checklist.groups %}{% for feature in group.features if feature.kind == "support" %}{{ feature.id }}:{{ by_id[row.id].features[feature.id].value if feature.id in by_id[row.id].features else "unknown" }} {% endfor %}{% endfor %}">
+      {{ m.name(row) }}
+      <td>{{ row.modes }}</td>
+      <td>{{ row.license }}</td>
+      <td class="doubts"></td>
+      <td><input type="checkbox" name="pick" value="{{ row.id }}" aria-label="Compare {{ row.name }}"></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="note">Systems that fully have everything you ticked come first, then the others, both by name. “Partly” means that only part of a need is met, “paid” that only a paid edition or hosted service has it, and “not known” that the documentation does not say. Point at a need to see what counts. You can compare up to three systems.</p>
+</div>
+</form>
+{% endblock %}

@@ -12,13 +12,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{{ base }}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{ base }}style.css">
-<script src="{{ base }}table.js" defer></script>
+<script src="{{ base }}table.js" defer></script>{% if page in ("find", "compare") %}
+<script src="{{ base }}choose.js" defer></script>{% endif %}
+
 </head>
 <body>
 <header class="top">
   <a class="brand" href="{{ base }}index.html">Graph database survey</a>
   <nav aria-label="Pages">
-  {% for id, label in [("index", "Overview"), ("popularity", "Popularity"), ("activity", "Activity"), ("trends", "Trends"), ("code", "Code size"), ("licences", "Licences"), ("features", "Features"), ("timings", "Timings"), ("method", "Method and data")] %}
+  {% for id, label in [("index", "Overview"), ("find", "Find a system"), ("compare", "Compare"), ("popularity", "Popularity"), ("activity", "Activity"), ("trends", "Trends"), ("code", "Code size"), ("licences", "Licences"), ("features", "Features"), ("timings", "Timings"), ("method", "Method and data")] %}
     <a href="{{ base }}{{ id }}.html"{% if page == id %} aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
   </nav>

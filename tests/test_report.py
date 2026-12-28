@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import re
 import shutil
@@ -339,3 +341,33 @@ def test_without_times_the_pages_say_so(untimed):
     pages, _ = site(untimed)
     assert "No system has been timed yet" in pages["timings.html"]
     assert "Workloads that did not work" in pages["timings.html"]
+
+
+def test_every_system_can_be_found_by_need_and_compared(untimed):
+    timed(untimed, "nornicdb", {"steps_3": (0.57, 0.55, 0.6)}, first=9.6)
+    pages = site(untimed)[0]
+    systems = {system.id: system for system in load_survey(untimed)[1]}
+    rows = re.findall(r'<tr id="find-(\w+)"[^>]* data-answers="([^"]*)"', pages["find.html"])
+    assert {id for id, _ in rows} == systems.keys()
+    needs = set(re.findall(r'name="need" value="(\w+)"', pages["find.html"]))
+    for id, answers in rows:
+        answers = dict(answer.split(":") for answer in answers.split())
+        assert answers.keys() == needs
+        assert all(systems[id].features[need].value == answers[need] for need in needs)
+    head = pages["compare.html"].split("<thead>")[1].split("</thead>")[0]
+    assert set(re.findall(r'data-system="(\w+)"', head)) == systems.keys()
+    assert "9.60 first, 0.57 repeated" in pages["compare.html"]
+
+
+def test_features_and_times_can_be_downloaded(untimed):
+    timed(untimed, "nornicdb", {"steps_3": (0.57, 0.55, 0.6)}, first=9.6)
+    pages = site(untimed)[0]
+    checklist, systems, _ = load_survey(untimed)
+    features = list(csv.DictReader(io.StringIO(pages["features.csv"])))
+    assert len(features) == len(systems) * len(checklist.features)
+    assert {"system", "feature", "value", "note", "source", "tested"} <= features[0].keys()
+    [time] = csv.DictReader(io.StringIO(pages["timings.csv"]))
+    assert time["system"] == "nornicdb" and time["workload"] == "steps_3"
+    assert (time["first"], time["time"], time["lowest"]) == ("9.6", "0.57", "0.55")
+    assert 'href="features.csv"' in pages["method.html"]
+    assert 'href="timings.csv"' in pages["method.html"]

@@ -238,14 +238,12 @@ def test_benchmark_problems_are_shown_with_their_reason(copy):
 
     edit(copy / "data" / "bench" / "neo4j.json", change)
     pages, _ = site(copy)
-    [row] = re.findall(
-        r'<tr[^>]*>\s*<th scope="row"><a href="systems/neo4j.*?</tr>',
-        pages["benchmarks.html"],
-        re.S,
-    )
-    assert row.count(">Right<") == 8 and ">Wrong<" in row and ">Not reached<" in row
+    problems = pages["timings.html"].split("<h2>Workloads that did not work</h2>")[1]
+    neo4j = problems.split('<a href="systems/neo4j.html">')[1].split("<dt>")[0]
+    assert "wrong. expected 5" in neo4j and "not reached" in neo4j
+    assert neo4j.count("<dd>") == 2
     assert "expected 5" in pages["systems/neo4j.html"]
-    assert "1 system gave a wrong answer" in pages["benchmarks.html"]
+    assert "1 system gave a wrong answer" in problems
 
 
 def test_a_failure_only_with_synced_commits_is_not_hidden(copy):
@@ -253,7 +251,7 @@ def test_a_failure_only_with_synced_commits_is_not_hidden(copy):
         kept["outcomes"]["synced"]["mixed"] = {"status": "crash", "detail": "gone"}
 
     edit(copy / "data" / "bench" / "falkordb.json", change)
-    assert "Crashed when synced" in site(copy)[0]["benchmarks.html"]
+    assert "crashed when synced" in site(copy)[0]["timings.html"]
 
 
 def test_systems_that_are_not_measured_say_why(copy):
@@ -323,4 +321,4 @@ def test_times_of_another_version_are_not_shown(untimed):
 def test_without_times_the_pages_say_so(untimed):
     pages, _ = site(untimed)
     assert "No system has been timed yet" in pages["timings.html"]
-    assert "No system has been timed yet" in pages["benchmarks.html"]
+    assert "Workloads that did not work" in pages["timings.html"]

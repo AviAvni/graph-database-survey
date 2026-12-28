@@ -326,6 +326,8 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         measured=measured,
         skipped={by_id[id].name: why for id, why in skipped.items() if id not in times},
         not_measured={by_id[id].name: why for id, why in not_measured.items() if id in by_id},
+        completed={id for id, found in measured.items() if found["right"]},
+        wrong=sum(found["wrong"] for found in measured.values()),
         workloads=workloads,
         times=times,
         views=views,
@@ -349,7 +351,6 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         "code",
         "licences",
         "features",
-        "benchmarks",
         "timings",
         "method",
     ):

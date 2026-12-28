@@ -50,7 +50,7 @@
 <h2 id="benchmark">Benchmark</h2>
 {% if row.id in measured %}
 {% set found = measured[row.id] %}
-<p>{% if found.right %}Version {{ found.version }} completed every workload on the small graph{% else %}Version {{ found.version }} did not complete every workload on the small graph{% endif %}, on {{ found.measured | date }}. <a href="{{ base }}benchmarks.html">Compare with other systems</a></p>
+<p>{% if found.right %}Version {{ found.version }} completed every workload on the small graph{% else %}Version {{ found.version }} did not complete every workload on the small graph{% endif %}, on {{ found.measured | date }}. <a href="{{ base }}timings.html">See the times</a></p>
 <dl class="facts setup">
   {% for workload in workloads if found.cells.get(workload.id, {}).get("status") != "ok" %}
   {% set cell = found.cells.get(workload.id) %}

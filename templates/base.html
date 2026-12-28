@@ -11,7 +11,7 @@
 <header class="top">
   <a class="brand" href="{{ base }}index.html">Graph database survey</a>
   <nav aria-label="Pages">
-  {% for id, label in [("index", "Overview"), ("popularity", "Popularity"), ("activity", "Activity"), ("trends", "Trends"), ("code", "Code size"), ("licences", "Licences"), ("features", "Features"), ("benchmarks", "Benchmarks"), ("timings", "Timings"), ("method", "Method and data")] %}
+  {% for id, label in [("index", "Overview"), ("popularity", "Popularity"), ("activity", "Activity"), ("trends", "Trends"), ("code", "Code size"), ("licences", "Licences"), ("features", "Features"), ("timings", "Timings"), ("method", "Method and data")] %}
     <a href="{{ base }}{{ id }}.html"{% if page == id %} aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
   </nav>

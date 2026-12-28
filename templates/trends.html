@@ -10,7 +10,7 @@
 <div class="trends">
 {% for row in rows | sort(attribute="name", case_sensitive=false) %}
 <section>
-  <h2><a href="systems/{{ row.id }}.html">{{ row.name }}</a></h2>
+  <h2>{{ m.link(row) }}</h2>
   {{ t.chart(row, trends[row.id]) }}
 </section>
 {% endfor %}

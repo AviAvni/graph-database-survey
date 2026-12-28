@@ -1,4 +1,6 @@
-{% macro name(row) %}<th scope="row"><a href="systems/{{ row.id }}.html">{{ row.name }}</a></th>{% endmacro %}
+{% macro logo(row, base="", size=20) %}{% if row.id in logos %}<img class="logo" src="{{ base }}logos/{{ row.id }}.png" alt="" width="{{ size }}" height="{{ size }}" loading="lazy">{% else %}<span class="logo letter" data-letter="{{ row.name[0] }}" aria-hidden="true"></span>{% endif %}{% endmacro %}
+{% macro link(row) %}<a href="systems/{{ row.id }}.html">{{ logo(row) }}{{ row.name }}</a>{% endmacro %}
+{% macro name(row) %}<th scope="row">{{ link(row) }}</th>{% endmacro %}
 {% macro num(value) %}<td class="num" data-sort="{{ -1 if value is none else value }}">{{ value | number }}</td>{% endmacro %}
 {% macro day(value) %}<td class="date" data-sort="{{ value or '' }}">{{ value | date }}</td>{% endmacro %}
 {% macro bar(value, largest) %}<td class="barcell" data-sort="{{ -1 if value is none else value }}">{% if value is none %}<span class="none">Not available</span>{% else %}<span class="bar" style="width:{{ (value / largest * 75) | round(2) }}%"></span><span class="tip">{{ value | number }}</span>{% endif %}</td>{% endmacro %}

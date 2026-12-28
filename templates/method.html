@@ -33,6 +33,9 @@
 <p>{{ measured | length }} of the {{ rows | length }} systems have been measured. Every run on GitHub is compared with the answers in this report, and fails if they differ.</p>
 {% if times %}<p>GitHub gives every run another machine, so the times come only from those with an AMD EPYC 7763 processor. At least {{ times.values() | map(attribute="passes") | min }} of them each ran every system, one after another. We show the middle one and how far they differed, and mark a result as uneven if the highest was more than 10% above the lowest.</p>{% endif %}
 
+<h2>Logos</h2>
+<p>The logos belong to their projects and are here only to tell the systems apart. They come from each project’s GitHub organization, repository or website. A system that has not published one is shown with its first letter. If a project does not want its logo here, we will remove it.</p>
+
 <h2>What is missing</h2>
 <p>{% if assessed | length < rows | length %}Features have been assessed for {{ assessed | length }} of the {{ rows | length }} systems. {% endif %}{% if not times %}No benchmark times are published. {% endif %}Larger graphs have not been tried.</p>
 

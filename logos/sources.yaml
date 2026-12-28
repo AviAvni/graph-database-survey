@@ -1,0 +1,36 @@
+# Where each project's logo comes from: its GitHub organization, repository or website.
+# logos/make.py turns them into the small pictures in this folder. A system without an entry has
+# published no logo, and the report shows its first letter.
+agensgraph: https://avatars.githubusercontent.com/u/11768100?v=4&s=128
+apache_age: https://raw.githubusercontent.com/apache/age-website/HEAD/docs/images/logo.png
+arangodb: https://cdn-ileelek.nitrocdn.com/sXYAZLumybqOWnupmQzoYCIzmJyAtkMh/assets/images/optimized/rev-00fedd6/arango.ai/wp-content/themes/knightowl/assets/img/icons/favicons/favicon.svg
+arcadedb: https://avatars.githubusercontent.com/u/32255470?v=4&s=128
+cozodb: https://raw.githubusercontent.com/cozodb/cozo/HEAD/static/logo_c.png
+dgraph: https://avatars.githubusercontent.com/u/13958706?v=4&s=128
+duckpgq: https://duckpgq.org/assets/duckpgq-logo-head.png
+falkordb: https://avatars.githubusercontent.com/u/140048192?v=4&s=128
+frogql: https://raw.githubusercontent.com/pleiad/frogql/HEAD/assets/frogql-logo-512.png
+grafeo: https://raw.githubusercontent.com/GrafeoDB/grafeo/HEAD/docs/assets/favicon.svg
+graphqlite: https://raw.githubusercontent.com/colliery-io/graphqlite/HEAD/docs/assets/logo.png
+helixdb: https://avatars.githubusercontent.com/u/189895202?v=4&s=128
+hugegraph: https://hugegraph.apache.org/favicon.svg
+hydradb: https://avatars.githubusercontent.com/u/244433600?v=4&s=128
+issundb: https://avatars.githubusercontent.com/u/286439180?v=4&s=128
+janusgraph: https://avatars.githubusercontent.com/u/23411090?v=4&s=128
+kuzu: https://avatars.githubusercontent.com/u/75512558?v=4&s=128
+ladybugdb: https://avatars.githubusercontent.com/u/236667260?v=4&s=128
+memgraph: https://avatars.githubusercontent.com/u/17707542?v=4&s=128
+nebulagraph: https://framerusercontent.com/images/KAMMnft1Qu5IeTvDp0a8tmLTQf4.svg
+neo4j: https://neo4j.com/apple-touch-icon.png?v=bOXynyJWa61
+nornicdb: https://raw.githubusercontent.com/orneryd/NornicDB/HEAD/macos/Assets/NornicDB.iconset/icon_256x256.png
+omnigraph: https://www.omnigraph.dev/icon.svg?icon.16vekwb1fkchv.svg
+orientdb: https://orientdb.dev/favicon-orientdb.png
+overgraph: https://overgraph.io/favicon.svg
+relate: https://avatars.githubusercontent.com/u/352396324?v=4&s=128
+samyama: https://samyama.dev/apple-touch-icon.png
+sparrowdb: https://raw.githubusercontent.com/ryaker/SparrowDB/HEAD/docs/logo.png
+surrealdb: https://raw.githubusercontent.com/surrealdb/surrealdb/HEAD/img/icon.png
+tugraph: https://raw.githubusercontent.com/TuGraph-family/tugraph-db/HEAD/docs/docusaurus/static/img/logo.svg
+turbolynx: https://raw.githubusercontent.com/turbolynx-dslab/TurboLynx/HEAD/docs/assets/favicon.png
+turingdb: https://avatars.githubusercontent.com/u/196712700?v=4&s=128
+typedb: https://avatars.githubusercontent.com/u/10490615?v=4&s=128

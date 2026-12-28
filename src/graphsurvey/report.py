@@ -291,6 +291,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
     views = timing_views(rows, measured, times, workloads)
     results = [item for view in views for _, group in view["groups"] for item in group]
     skipped = json.loads((root / "data" / "skipped.json").read_text())
+    logos = {path.stem for path in (root / "logos").glob("*.png")}
     not_measured = load_yaml(root / "data" / "not_measured.yaml")
     env = Environment(
         loader=FileSystemLoader(root / "templates"),
@@ -317,6 +318,8 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         stars_since=min(history, default=None),
         assessed=[by_id[row["id"]] for row in rows if by_id[row["id"]].features],
         by_id=by_id,
+        by_name={row["name"]: row for row in rows},
+        logos=logos,
         probed=count_probed(systems),
         timeline=Timeline(rows, as_of),
         checklist=checklist,
@@ -364,6 +367,9 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         (out / "systems" / f"{row['id']}.html").write_text(html)
     for asset in ("style.css", "table.js"):
         shutil.copyfile(root / "templates" / asset, out / asset)
+    (out / "logos").mkdir()
+    for id in sorted(logos & by_id.keys()):
+        shutil.copyfile(root / "logos" / f"{id}.png", out / "logos" / f"{id}.png")
     (out / "survey.csv").write_text(_csv(rows))
     survey = {
         "as_of": str(as_of),

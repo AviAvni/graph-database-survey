@@ -3,7 +3,7 @@
 {% block title %}Overview{% endblock %}
 {% block main %}
 <h1>{{ new_count }} of these {{ rows | length }} graph databases appeared on GitHub in the last two years</h1>
-<p class="lead">Each line runs from the day a project’s repository was created to its latest commit. {{ stopped | map(attribute="name") | join(" and ") }} {{ "has" if stopped | length == 1 else "have" }} had no commits for over a year{% if stopped | selectattr("status", "equalto", "Archived") | list %} or {{ "is" if stopped | length == 1 else "are" }} archived{% endif %}. Sort by any column; nothing here is a ranking of quality.</p>
+<p class="lead">Each line runs from the day a project’s repository was created to its latest commit. {% for row in stopped %}{{ m.link(row) }}{{ " and " if not loop.last }}{% endfor %} {{ "has" if stopped | length == 1 else "have" }} had no commits for over a year{% if stopped | selectattr("status", "equalto", "Archived") | list %} or {{ "is" if stopped | length == 1 else "are" }} archived{% endif %}. Sort by any column; nothing here is a ranking of quality.</p>
 
 {% if missing %}<p class="notice">No data collected yet for {{ missing | join(", ") }}.</p>{% endif %}
 

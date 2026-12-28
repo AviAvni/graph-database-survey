@@ -43,5 +43,5 @@
 <h2>Commits synced to disk</h2>
 <p class="prose">If a system confirms a write before it has reached the disk, a power loss can undo that write. Systems differ in what they do by default. “With a setting” means that we ran the load and the writes a second time with that setting, and those answers count too. We counted the syncs of every system while it was writing, to check that this column is right. “Not in this setup” means that the version and library we ran have no setting for it.</p>
 <h2>Not measured</h2>
-<dl class="prose">{% for name, why in not_measured.items() %}<dt>{{ name }}</dt><dd>{{ why }}</dd>{% endfor %}</dl>
+<dl class="prose">{% for name, why in not_measured.items() %}<dt>{{ m.link(by_name[name]) }}</dt><dd>{{ why }}</dd>{% endfor %}</dl>
 {% endblock %}

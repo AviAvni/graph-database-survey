@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from graphsurvey.collect import full_months
+from graphsurvey.loader import load_yaml
 from graphsurvey.report import build, count_probed, growth_start
 from graphsurvey.trends import compare_years, trend_view
 from graphsurvey.validate import load_survey
@@ -16,7 +17,7 @@ ROOT = Path(__file__).parent.parent
 
 @pytest.fixture
 def copy(tmp_path):
-    for name in ("data", "systems", "templates"):
+    for name in ("data", "logos", "systems", "templates"):
         shutil.copytree(ROOT / name, tmp_path / name)
     shutil.copy(ROOT / "features.yaml", tmp_path)
     return tmp_path
@@ -29,7 +30,7 @@ def site(root, name="site"):
     pages = {
         str(p.relative_to(root / name)): p.read_text()
         for p in sorted((root / name).rglob("*"))
-        if p.is_file()
+        if p.is_file() and p.suffix != ".png"
     }
     return pages, missing
 
@@ -38,6 +39,23 @@ def edit(path, change):
     data = json.loads(path.read_text())
     change(data)
     path.write_text(json.dumps(data))
+
+
+def test_every_name_has_its_logo(copy):
+    pages, _ = site(copy)
+    systems = load_survey(copy)[1]
+    drawn = {path.stem for path in (copy / "site/logos").glob("*.png")}
+    assert drawn == {path.stem for path in (ROOT / "logos").glob("*.png")}
+    assert drawn == set(load_yaml(ROOT / "logos/sources.yaml")) <= {s.id for s in systems}
+    for system in systems:
+        picture = f'logos/{system.id}.png"' if system.id in drawn else 'class="logo letter"'
+        heading = re.search(r"<h1.*?</h1>", pages[f"systems/{system.id}.html"])[0]
+        assert picture in heading and system.name in heading
+        for name, page in pages.items():
+            if "/" in name or not name.endswith(".html"):
+                continue
+            for link in re.findall(rf'<a href="systems/{system.id}\.html">.*?</a>', page):
+                assert picture in link, (name, link)
 
 
 def test_same_data_gives_an_identical_site(copy):
@@ -299,7 +317,7 @@ def test_times_of_another_version_are_not_shown(untimed):
     edit(untimed / "data/times/kuzu.json", lambda d: d.update(version="0.1"))
     page = site(untimed)[0]["timings.html"]
     assert "Kuzu" not in section(page, "lookup")
-    assert "Kuzu" in page.split("<h2>Not timed yet</h2>")[1].split("</p>")[0]
+    assert "Kuzu" in page.split("<h2>Not timed yet</h2>")[1].split("</dl>")[0]
 
 
 def test_without_times_the_pages_say_so(untimed):

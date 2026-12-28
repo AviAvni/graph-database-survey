@@ -182,6 +182,7 @@ systems/            one YAML file per system
 features.yaml       checklist and definitions
 docs/DATA.md        how to add or correct data
 data/               facts, benchmark results and dated history
+logos/              logos of the systems, and where they come from
 src/                Python: collect, validate, build
 bench/              data generator, workloads and one adapter per system
 probes/             checks that run a system

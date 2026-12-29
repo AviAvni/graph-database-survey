@@ -1,6 +1,6 @@
 # Plan: a graph database survey that keeps itself current
 
-Status: phases 1, 2 and 4 are built. The features of all 34 systems have been assessed. The benchmark of phases 3 and 5 runs 30 systems on the small graph, and the report shows which workloads each one gets right and how long they took. Larger graphs need a dedicated machine. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions come next.
+Status: phases 1, 2 and 4 are built. The features of all 34 systems have been assessed. The benchmark of phases 3 and 5 runs 30 systems. The report shows which workloads each one gets right, and how long 28 of them took on the small and the medium graph. The large graph needs a dedicated machine. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions come next.
 Repository facts in this document were read on 2026-12-27.
 
 ## 1. Goal
@@ -205,10 +205,10 @@ Each phase ends with something to review. Work does not continue past a **gate**
 | 0. Plan **(gate)** | This document | The plan is approved. |
 | 1. Foundation (built) | Checklist definitions, one file per system, `validate` | CI passes on the real files and fails on deliberately broken ones. |
 | 2. First numbers (built) **(gate)** | `collect`, and a first report with popularity, activity, trends, codebase and licences | All versions resolve, repeat runs on the same inputs match, and a simulated outage keeps the old values. |
-| 3. Pilot **(gate)** | FalkorDB and Relate: all features and all benchmark workloads | Every feature has evidence, both return the same correct answers, and timing variation has been measured. |
+| 3. Pilot (built) **(gate)** | FalkorDB and Relate: all features and all benchmark workloads | Every feature has evidence, both return the same correct answers, and timing variation has been measured. |
 | 4. Features (built) | The other 32 systems, in batches of four | Every entry has evidence or is marked unknown, and each batch is reviewed. |
-| 5. Benchmarks | Adapters for the other systems, in batches | Each system passes the answer checks, or its failures are documented. |
-| 6. Publication **(gate)** | `publish` (built), then analysis and `edition` | The site matches the data, and the first edition is tagged. |
+| 5. Benchmarks (built) | Adapters for the other systems, in batches | Each system passes the answer checks, or its failures are documented. |
+| 6. Publication **(gate)** | `publish` and a summary of the findings (built), then `edition` | The site matches the data, and the first edition is tagged. |
 
 FalkorDB and Relate are the pilot. Together they cover a server and an embedded library, and Relate can also run as a server, so both kinds of comparison can be tried out. Phase 3 has two parts: features first, then benchmarks. Phase 4 was done between them, in the same pull request as the first part.
 

@@ -4,7 +4,7 @@
 <h1>Method and data</h1>
 <div class="prose">
 <h2>Download</h2>
-<p><a href="survey.csv">survey.csv</a> has one row per system, <a href="features.csv">features.csv</a> one per answer, with its source, and <a href="timings.csv">timings.csv</a> one per measured time. <a href="survey.json">survey.json</a> has everything, including sources and dates.</p>
+<p><a href="survey.csv">survey.csv</a> has one row per system, <a href="features.csv">features.csv</a> one per answer, with its source, and <a href="timings.csv">timings.csv</a> one per time, or the reason why there is none. <a href="survey.json">survey.json</a> has everything, including sources and dates.</p>
 
 <h2>Where the numbers come from</h2>
 <p>A program collects stars, commits, issues, versions and code from each project’s GitHub repository. Licences, query languages and how each system runs were read from the project’s own pages, each with a link to the source.</p>
@@ -29,7 +29,7 @@
 <p>Both rounds were done by the same kind of AI assistant, so they can share a mistake. If you find one, please <a href="https://github.com/AviAvni/graph-database-survey/issues/new">report it</a>.</p>
 
 <h2>Benchmarks</h2>
-<p>Every system gets the same generated graph, the same questions, two processors and 4 GB of memory, and runs with its documented defaults. Each one is asked in its own query language and loaded with its own bulk loader. An answer has to be equal to the right one, which is worked out without a database.</p>
+<p>Every system gets the same generated graph, the same questions, two processors and 4 GB of memory, and runs with its documented defaults. Each one is asked in its own query language. Most are loaded with their own bulk loader or CSV import, and the others with ordinary queries, so loading times also compare these ways of loading. Each system’s page says how it was loaded. An answer has to be equal to the right one, which is worked out without a database.</p>
 <p>{{ measured | length }} of the {{ rows | length }} systems have been measured. Every run on GitHub is compared with the answers in this report, and fails if they differ.</p>
 {% if times %}<p>GitHub gives every run another machine, so the times come only from those with an AMD EPYC 7763 processor. At least {{ times.values() | map(attribute="passes") | min }} of them each ran every system, one after another. We show the middle one and how far they differed, and mark a result as uneven if the highest was more than 10% above the lowest.</p>{% endif %}
 
@@ -37,7 +37,7 @@
 <p>The logos belong to their projects and are here only to tell the systems apart. They come from each project’s GitHub organization, repository or website. A system that has not published one is shown with its first letter. If a project does not want its logo here, we will remove it.</p>
 
 <h2>What is missing</h2>
-<p>{% if assessed | length < rows | length %}Features have been assessed for {{ assessed | length }} of the {{ rows | length }} systems. {% endif %}{% if not times %}No benchmark times are published. {% endif %}Larger graphs have not been tried.</p>
+<p>{% if assessed | length < rows | length %}Features have been assessed for {{ assessed | length }} of the {{ rows | length }} systems. {% endif %}{% if not times %}No benchmark times are published. {% else %}The largest graph we have timed has {{ "{:,}".format(graphs[-1].people) }} people and {{ "{:,}".format(graphs[-1].people * 10) }} relationships. We have not tried larger ones, or searches by vector or text. {% if skipped %}{{ skipped | length }} of the systems we measured have not been timed, because they are too slow for now. {% endif %}{% endif %}</p>
 
 <h2>Problems in this collection</h2>
 {% if failures %}

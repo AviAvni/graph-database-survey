@@ -277,6 +277,8 @@ def timed(copy, system, workloads, mode="default", first=None, size="small", fai
     kept["times"][mode] = {
         id: {"median": a, "high": 2 * a, "from": b, "to": c} for id, (a, b, c) in workloads.items()
     }
+    if "load" in workloads:
+        kept["times"][mode]["load"] |= {"disk": 10**6, "memory": 10**7}
     if failed:
         kept["failed"] = {mode: failed}
     if first:
@@ -350,8 +352,15 @@ def test_each_graph_size_has_its_own_page(untimed):
     assert "0.24" in pages["compare.html"] and "0.77" in pages["compare.html"]
     assert pages["compare.html"].count("Did not finish") == 1
     assert "In 10 of 10 passes. No answer within 120 seconds." in pages["compare.html"]
-    sizes = [line["graph"] for line in csv.DictReader(io.StringIO(pages["timings.csv"]))]
-    assert sizes == ["small", "medium", "medium"]
+    lines = list(csv.DictReader(io.StringIO(pages["timings.csv"])))
+    assert [(line["graph"], line["system"], line["time"], line["result"]) for line in lines] == [
+        ("small", "falkordb", "0.24", "timed"),
+        ("medium", "falkordb", "0.77", "timed"),
+        ("medium", "kuzu", "", "did not finish"),
+        ("medium", "kuzu", "0.9", "timed"),
+    ]
+    assert (lines[2]["failed_passes"], lines[2]["passes"]) == ("10", "10")
+    assert lines[2]["reason"] == "No answer within 120 seconds."
 
 
 @pytest.mark.parametrize(
@@ -438,3 +447,53 @@ def test_architecture_answers_are_shown_as_written(copy):
             for page in ("architecture.html", f"systems/{system.id}.html", "compare.html"):
                 assert f">{text}<" in pages[page], (page, text)
                 assert f'class="value {text}' not in pages[page]
+
+
+def test_the_download_has_a_line_for_every_workload_of_every_timed_system(copy):
+    lines = list(csv.DictReader(io.StringIO(site(copy)[0]["timings.csv"])))
+    found = {}
+    for line in lines:
+        assert bool(line["time"]) == (line["result"] == "timed"), line
+        assert bool(line["reason"]) == (line["result"] != "timed"), line
+        found.setdefault((line["graph"], line["system"]), []).append(line["workload"])
+    for (graph, system), workloads in found.items():
+        about = json.loads((copy / "data/bench" / f"{system}.json").read_text())
+        writes = 6 if about["sync"] == "option" else 3
+        assert len(set(workloads)) == len(workloads) == 7 + writes, (graph, system)
+    for size in ("small", "medium"):
+        timed = {path.stem for path in (copy / "data/times" / size).glob("*.json")}
+        versions = {id: json.loads((copy / f"data/bench/{id}.json").read_text()) for id in timed}
+        shown = {system for graph, system in found if graph == size}
+        assert shown == {
+            id
+            for id in timed
+            if json.loads((copy / f"data/times/{size}/{id}.json").read_text())["version"]
+            == versions[id]["version"]
+        }
+
+
+def test_the_summary_counts_what_the_survey_says(untimed):
+    systems = load_survey(untimed)[1]
+    page = site(untimed, "one")[0]["index.html"]
+    summary = page.split('<div class="findings">')[1].split("</div>")[0]
+
+    def count(feature, *values):
+        return sum(system.features[feature].value in values for system in systems)
+
+    cypher = count("opencypher", "yes", "partial")
+    assert f"<h3>{cypher} of {len(systems)} run Cypher queries</h3>" in summary
+    assert f"<h3>{count('vector_index', 'yes')} of {len(systems)} have a vector index" in summary
+    assert "Ten times the data" not in summary  # nothing has been timed on both graphs
+    for size, factor in (("small", 1), ("medium", 3)):
+        for system, time in (("neo4j", 1), ("kuzu", 2), ("falkordb", 3)):
+            times = {id: (time * factor,) * 3 for id in ("load", "lookup", "steps_3", "aggregate")}
+            timed(untimed, system, times, size=size)
+    page = site(untimed)[0]["index.html"]
+    assert "makes a lookup 3.0 times as long" in page and "middle one of 3 systems" in page
+
+
+def test_links_to_a_part_of_a_page_lead_somewhere(copy):
+    pages = site(copy)[0]
+    for name in ("index.html", "method.html", "compare.html"):
+        for page, part in re.findall(r'href="([^":#?]*)#([^"]+)"', pages[name]):
+            assert f'id="{part}"' in pages[page or name], (name, page, part)

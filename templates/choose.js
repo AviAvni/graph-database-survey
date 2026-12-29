@@ -94,15 +94,22 @@ if (choice) {
     document.getElementById("compared").hidden = !columns.length;
     const kinds = new Set(columns.map((i) => heads[i - 1].dataset.kind).filter(Boolean));
     document.getElementById("kinds").hidden = kinds.size < 2;
-    remember(new URLSearchParams(chosen.length ? { systems: chosen.join(",") } : {}));
+    document.getElementById("nothing").hidden = columns.length > 0;
+    document.getElementById("example").hidden = !example;
+    if (!example) remember(new URLSearchParams(chosen.length ? { systems: chosen.join(",") } : {}));
     dispatchEvent(new Event("resize"));
   };
 
   const known = heads.map((head) => head.dataset.system);
   const wanted = [...new Set(list("systems"))].filter((id) => known.includes(id));
-  selects.forEach((select, i) => (select.value = wanted[i] ?? ""));
+  let example = !wanted.length;
+  const shown = example ? known.slice(0, 2) : wanted;
+  selects.forEach((select, i) => (select.value = shown[i] ?? ""));
   choice.hidden = false;
-  choice.addEventListener("input", apply);
+  choice.addEventListener("input", () => {
+    example = false;
+    apply();
+  });
   choice.addEventListener("submit", (event) => event.preventDefault());
   apply();
 }

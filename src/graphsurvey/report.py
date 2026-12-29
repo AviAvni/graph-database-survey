@@ -6,8 +6,10 @@ import json
 import math
 import re
 import shutil
+from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
+from statistics import median
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
@@ -125,32 +127,55 @@ def _features_csv(rows: list[dict], by_id: dict, checklist: Checklist) -> str:
     return out.getvalue()
 
 
-def _timings_csv(graphs: list[dict], measured: dict) -> str:
+TIMINGS_COLUMNS = (
+    "graph", "system", "runs_as", "version", "workload", "unit", "first", "time", "lowest",
+    "highest", "percentile_99", "passes", "measured", "result", "failed_passes", "reason",
+)  # fmt: skip
+
+
+def _timings_csv(graphs: list[dict], rows: list[dict], measured: dict) -> str:
+    """One line per time, and one per workload that has none, with the reason."""
     out = io.StringIO()
-    writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(
-        (
-            "graph",
-            "system",
-            "runs_as",
-            "version",
-            "workload",
-            "unit",
-            "first",
-            "time",
-            "lowest",
-            "highest",
-        )
-        + ("percentile_99", "passes", "measured")
-    )
-    for graph, view in [(each, view) for each in graphs for view in each["views"]]:
-        times = graph["times"]
-        for item in (item for _, group in view["groups"] for item in group):
-            id = item["row"]["id"]
-            values = (item.get("first"), item["value"], item["from"], item["to"], item.get("high"))
-            about = (graph["id"], id, measured[id]["kind"], times[id]["version"])
-            about += (view["id"], view["unit"])
-            writer.writerow((*about, *values, times[id]["passes"], times[id]["measured"]))
+    writer = csv.DictWriter(out, TIMINGS_COLUMNS, lineterminator="\n")
+    writer.writeheader()
+    names = sorted(rows, key=lambda row: row["name"].lower())
+    for graph, (workload, synced, unit) in [(graph, view) for graph in graphs for view in VIEWS]:
+        view = _view(workload, synced, "")[0]
+        for id in (row["id"] for row in names if row["id"] in graph["times"]):
+            about = measured[id]
+            if not _belongs(about["sync"], synced):
+                continue
+            kept = graph["times"][id]
+            line = {
+                "graph": graph["id"],
+                "system": id,
+                "runs_as": about["kind"],
+                "version": kept["version"],
+                "workload": view,
+                "unit": unit,
+                "passes": kept["passes"],
+                "measured": kept["measured"],
+            }
+            cell = about["cells"].get(workload, {})
+            if item := graph["items"].get((id, view)):
+                line |= {
+                    "first": item.get("first"),
+                    "time": item["value"],
+                    "lowest": item["from"],
+                    "highest": item["to"],
+                    "percentile_99": item.get("high"),
+                    "result": "timed",
+                }
+            elif why := graph["unfinished"].get((id, view)):
+                line |= {"result": "did not finish", "failed_passes": why["passes"]}
+                line["reason"] = _reason(why["detail"])
+            elif cell.get("status") == "unsupported":
+                line |= {"result": "not supported", "reason": cell["detail"]}
+            elif (id, "load") in graph["unfinished"]:
+                line |= {"result": "not reached", "reason": "The graph could not be loaded."}
+            else:
+                continue
+            writer.writerow(line)
     return out.getvalue()
 
 
@@ -275,6 +300,11 @@ def _view(id: str, synced: bool | None, name: str) -> tuple[str, str]:
     return f"{id}_not_synced", f"{name}, not synced"
 
 
+def _belongs(sync: str, synced: bool | None) -> bool:
+    """Whether a system has a place in a table, going by how it can sync its commits."""
+    return synced is None or sync == "option" or synced == (sync == "default")
+
+
 def view_names(workloads: list[dict]) -> list[tuple[str, str, str]]:
     """The id, name and unit of every table, in order."""
     names = {workload["id"]: workload["name"] for workload in workloads}
@@ -292,8 +322,8 @@ def timing_views(rows: list[dict], measured: dict, times: dict, workloads: list[
                 continue
             sync = measured[row["id"]]["sync"]
             mode = "synced" if synced and sync == "option" else "default"
-            fits = synced is None or synced == (mode == "synced" or sync == "default")
-            time = times[row["id"]]["times"].get(mode, {}).get(id) if fits else None
+            kept = times[row["id"]]["times"].get(mode, {})
+            time = kept.get(id) if _belongs(sync, synced) else None
             if time:
                 value = next(iter(time.values()))
                 spread = time["to"] / time["from"]
@@ -382,6 +412,35 @@ def timed_graphs(root: Path, rows: list[dict], measured: dict, workloads: list[d
             }
         )
     return found
+
+
+def findings(systems: list[System], graphs: list[dict]) -> dict:
+    """The numbers in the summary on the overview. Its text is in the template."""
+    answers = [entry for system in systems for entry in system.features.values()]
+    growth = {}
+    if len(graphs) > 1:
+        small, large = graphs[0]["items"], graphs[1]["items"]
+        for workload in ("load", "lookup", "steps_3", "aggregate"):
+            both = [key for key in small if key[1] == workload and key in large]
+            ratios = [large[key]["value"] / small[key]["value"] for key in both]
+            if ratios:
+                growth[workload] = {"times": median(ratios), "systems": len(ratios)}
+    return {
+        "answers": len(answers),
+        "unknown": sum(entry.value == "unknown" for entry in answers),
+        "values": Counter(
+            (id, entry.value)
+            for system in systems
+            for id, entry in system.features.items()
+            if isinstance(entry.value, str)
+        ),
+        "own_engine": sum(
+            bool(system.architecture.engine)
+            and system.architecture.engine.value.startswith("Its own")
+            for system in systems
+        ),
+        "growth": growth if len(growth) == 4 else None,
+    }
 
 
 def _reason(detail: str) -> str:
@@ -483,6 +542,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             and stored.value != "yes"
         ],
         graphs=graphs,
+        findings=findings(complete, graphs),
         view_names=view_names(workloads),
         even=EVEN,
         licences=sorted(
@@ -530,7 +590,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         shutil.copyfile(root / "logos" / f"{id}.png", out / "logos" / f"{id}.png")
     (out / "survey.csv").write_text(_csv(rows))
     (out / "features.csv").write_text(_features_csv(rows, by_id, checklist))
-    (out / "timings.csv").write_text(_timings_csv(graphs, measured))
+    (out / "timings.csv").write_text(_timings_csv(graphs, rows, measured))
     survey = {
         "as_of": str(as_of),
         "systems": [

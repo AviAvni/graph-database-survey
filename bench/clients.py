@@ -12,7 +12,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from .asking import Wrong, add, ask, check, timed
-from .system import System, processor_seconds
+from .system import System, Unsupported, processor_seconds
 
 COUNTS = [1, 4, 16, 64]
 WORKLOADS = [f"clients_{count}" for count in COUNTS]
@@ -64,7 +64,7 @@ def client_worker(system: System, connect, results, ready, *work, reconnect=Fals
             system.reconnect()
         results.put(one_client(connect, *work, ready))
     except Exception as error:
-        results.put(error if isinstance(error, Wrong) else system.reason(error))
+        results.put(error if isinstance(error, Wrong | Unsupported) else system.reason(error))
         ready.abort()
 
 

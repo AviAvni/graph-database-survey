@@ -1,0 +1,180 @@
+name: new-versions
+
+# Once a month: finds systems with a new version, times them, and proposes the result as a pull
+# request. Nothing reaches the report before somebody has merged that. TuGraph is timed along with
+# them as a control, because its times are the most even: if they change, the machines have.
+
+on:
+  schedule:
+    - cron: "11 7 3 * *" # the 3rd of each month, 07:11 UTC
+  workflow_dispatch:
+    inputs:
+      systems:
+        description: Names with spaces between them. Leave empty for every system with a new version.
+        default: ""
+
+permissions:
+  contents: write # push the branch
+  pull-requests: write # open the pull request
+  issues: write # say so in an issue if that is not allowed
+  actions: write # start validate on the branch, and see how many machines are measuring
+
+concurrency:
+  group: new-versions
+  cancel-in-progress: false
+
+env:
+  CONTROL: tugraph
+
+jobs:
+  find:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      systems: ${{ steps.find.outputs.systems }}
+      names: ${{ steps.find.outputs.names }}
+      branch: ${{ steps.find.outputs.branch }}
+      moved: ${{ steps.find.outputs.moved }}
+      control: ${{ env.CONTROL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync -q --locked
+      - name: Move the adapters to the new versions
+        id: find
+        env:
+          ASKED: ${{ inputs.systems }}
+        run: |
+          read -ra asked <<< "$ASKED"
+          moved=$(uv run python -m bench.newer --write "${asked[@]}")
+          jq . <<< "$moved"
+          jq -r '.by_hand | to_entries[]
+            | "::warning::\(.key) \(.value[1]) is out. Somebody has to change its adapter: \(.value[2])"' \
+            <<< "$moved"
+          {
+            echo "moved=$moved"
+            echo "systems=$(jq -c '.done | keys' <<< "$moved")"
+            echo "names=$(jq -r '.done | keys | join(" ")' <<< "$moved")"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$(jq '.done | length' <<< "$moved")" = 0 ]; then exit 0; fi
+          branch=new-versions-$(date -u +%Y-%m-%d)-$GITHUB_RUN_ID
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "Measure new versions of $(jq -r '.done | keys | join(", ")' <<< "$moved")"
+          git push origin "$branch"
+
+  # Every answer is checked here first, so that no machine times a version that does not work.
+  check:
+    needs: find
+    if: needs.find.outputs.branch
+    name: check ${{ matrix.system }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON(needs.find.outputs.systems) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.find.outputs.branch }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync -q --locked
+      - run: uv run python -m bench.run "$SYSTEM" small --out results
+        env:
+          SYSTEM: ${{ matrix.system }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: check-${{ matrix.system }}
+          path: results
+          retention-days: 90
+
+  small:
+    needs: [find, check]
+    permissions: { contents: read, actions: read }
+    uses: ./.github/workflows/timings.yml
+    with:
+      ref: ${{ needs.find.outputs.branch }}
+      systems: ${{ needs.find.outputs.names }} ${{ needs.find.outputs.control }}
+      size: small
+
+  medium:
+    needs: [find, small] # one after the other, because an account gets 20 machines at once
+    permissions: { contents: read, actions: read }
+    uses: ./.github/workflows/timings.yml
+    with:
+      ref: ${{ needs.find.outputs.branch }}
+      systems: ${{ needs.find.outputs.names }} ${{ needs.find.outputs.control }}
+      size: medium
+
+  propose:
+    needs: [find, small, medium]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BRANCH: ${{ needs.find.outputs.branch }}
+      GH_TOKEN: ${{ github.token }}
+      MOVED: ${{ needs.find.outputs.moved }}
+      NAMES: ${{ needs.find.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.find.outputs.branch }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync -q --locked
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/results
+      - name: Keep the results
+        run: |
+          results="$RUNNER_TEMP/results"
+          uv run python -m bench.steady "$results" "$CONTROL" | tee "$RUNNER_TEMP/steady"
+          mkdir "$RUNNER_TEMP/control"
+          find "$results" -name "$CONTROL-*.json" -exec mv -t "$RUNNER_TEMP/control" --backup=numbered {} +
+          mkdir "$RUNNER_TEMP/small" "$RUNNER_TEMP/medium" "$RUNNER_TEMP/check"
+          mv "$results"/check-* "$RUNNER_TEMP/check"
+          mv "$results"/timings-small-* "$RUNNER_TEMP/small"
+          mv "$results"/timings-medium-* "$RUNNER_TEMP/medium"
+          uv run python -m bench.record "$RUNNER_TEMP/check"
+          uv run python -m bench.times "$RUNNER_TEMP/small"
+          uv run python -m bench.times "$RUNNER_TEMP/medium"
+          uv run survey validate && uv run survey build && uv run pytest -q
+      - name: Propose them
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "Keep the times of $NAMES"
+          git push origin "HEAD:$BRANCH"
+          gh workflow run validate.yml --ref "$BRANCH"
+          title="Time new versions: $(jq -r '.done | to_entries | map("\(.key) \(.value[1])") | join(", ")' <<< "$MOVED")"
+          {
+            echo "The monthly run found new versions, timed them and checked every answer."
+            echo
+            echo "| System | Before | Now |"
+            echo "|---|---|---|"
+            jq -r '.done | to_entries[] | "| \(.key) | \(.value[0]) | \(.value[1]) |"' <<< "$MOVED"
+            echo
+            echo "**Control:** $(cat "$RUNNER_TEMP/steady")."
+            echo
+            echo "Before merging:"
+            echo "- Look at \`data/bench\` and \`data/times\`: does a big change have a reason?"
+            echo "- Run \`uv run python -m bench.syncs SYSTEM FOLDER\` if the release changed how commits are saved."
+            jq -r '.by_hand | to_entries[] | "- \(.key) \(.value[1]) is out too, but was not timed. \(.value[2])"' <<< "$MOVED"
+            echo
+            echo "Results: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > body.md
+          # A repository can forbid workflows to open pull requests, and then an issue says it.
+          if ! gh pr create --head "$BRANCH" --title "$title" --body-file body.md; then
+            {
+              echo "[Open the pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$BRANCH?expand=1)"
+              echo
+              cat body.md
+            } > issue.md
+            gh issue create --title "$title" --body-file issue.md
+          fi
+          cat body.md >> "$GITHUB_STEP_SUMMARY"

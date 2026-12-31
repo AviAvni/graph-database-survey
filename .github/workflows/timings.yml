@@ -18,13 +18,19 @@ on:
         type: choice
         options: [small, medium]
         default: small
+  workflow_call: # from new-versions.yml, for a branch with changed adapters
+    inputs:
+      ref: { type: string, required: true }
+      systems: { type: string, required: true }
+      passes: { type: string, default: "10" }
+      size: { type: string, required: true }
 
 permissions:
   contents: read
   actions: read # to see how many machines are measuring already
 
 concurrency:
-  group: timings-${{ github.ref }}
+  group: timings-${{ github.ref }}-${{ inputs.size }}
 
 env:
   PROCESSOR: AMD EPYC 7763 64-Core Processor # the same as in bench/times.py
@@ -57,6 +63,7 @@ jobs:
         if: steps.processor.outputs.right
         with:
           persist-credentials: false
+          ref: ${{ inputs.ref || github.ref }}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.processor.outputs.right
       - run: uv sync -q --locked
@@ -68,13 +75,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           run="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          busy=$(gh api "$run/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '[.jobs[].steps[]?
-            | select(.name == "Measure" and (.status == "in_progress" or .conclusion == "success"))]
-            | length')
+          busy=$(gh api --paginate "$run/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[].steps[]? | select(.name == "Measure the '"$SIZE"' graph")
+              | select(.status == "in_progress" or .conclusion == "success") | .name' | wc -l)
           echo "$busy machines are measuring or have finished"
           if [ "$busy" -lt "$PASSES" ]; then echo "yes=yes" >> "$GITHUB_OUTPUT"; fi
       # Every machine starts with another system, so that none is always first or last.
-      - name: Measure
+      - name: Measure the ${{ inputs.size || 'small' }} graph
         if: steps.needed.outputs.yes
         run: |
           read -ra asked <<< "$SYSTEMS"
@@ -92,6 +99,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.needed.outputs.yes
         with:
-          name: timings-${{ matrix.machine }}
+          name: timings-${{ inputs.size || 'small' }}-${{ matrix.machine }}
           path: results
           retention-days: 90

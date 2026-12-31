@@ -9,8 +9,8 @@ from collections.abc import Iterable
 from pathlib import Path
 
 SKIPPED = Path(__file__).parent.parent / "data" / "skipped.json"
-# These work on results or on adapters, and take no part in measuring.
-ASIDE = r"bench/(?:newer|steady|times)\.py"
+# These work on results or adapters, or are about parts that the report does not show yet.
+ASIDE = r"bench/(?:newer|steady|times|clients|search|vectors|vector_checksums)\.(?:py|json)"
 SHARED = rf"(?!{ASIDE})bench/|\.github/workflows/benchmark\.yml|probes/common\.py"
 
 

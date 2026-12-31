@@ -2,11 +2,11 @@
   "small": {
     "vectors.csv": "c4917a2e1346f1b9449c12bbcf0eda5836c0040b56de7f96e0dc86b33c9ea0c7",
     "known.bin": "d3705507d3968352c4ce5b665ab0ea1f0361197daec981ffc367545c1b58a5c5",
-    "vectors.json": "8d7d8a5984479395cd794bf183d30ae2c737b9154c29947fedb4979b0fe23f66"
+    "vectors.json": "a4637f7c1655d1845f9406d3a6a44584f83a540dbc6ac2a849a7ec1896cb2b95"
   },
   "medium": {
     "vectors.csv": "01a31efcb7a0e39dd22c4ea3af3ffda43b1947cda523c380aeff6df8f1f57429",
     "known.bin": "31615f3e127a49cba226a248fa755956ae0507270fecfdaa9305d0fc5203a2f6",
-    "vectors.json": "7d2ce15401a484ce7041a2b7d04bc9aa01c5a79b6842996e75d2d69efbc028ab"
+    "vectors.json": "ba92f4c646c121af9254ff5850118931defea8f7ad7ea0c8746cc4f55546e807"
   }
 }

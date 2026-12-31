@@ -78,7 +78,7 @@ def test_the_search_gets_wider_until_it_finds_enough(searches):
     found = searches.run("nearest_95")
     assert list(found["tries"]) == [10, 15, 20, 30, 40]
     assert found["tries"][10] == pytest.approx(0.2, abs=0.01)
-    assert found["width"] == 40 and found["found"] == 1 and len(found["first"]) == 200
+    assert found["width"] == 40 and found["found"] == 1 and len(found["first"]) == 300
     assert found["default"] == {"width": 10, "found": found["tries"][10]}
 
 

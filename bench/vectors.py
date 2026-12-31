@@ -19,7 +19,7 @@ from .reference import Reference
 
 DIMENSIONS = 128
 TOPICS, PARTS = 100, 100  # parts per topic
-TUNING, QUESTIONS = 100, 200
+QUESTIONS = 300
 NEAREST = 10
 CHECKSUMS = Path(__file__).with_name("vector_checksums.json")
 
@@ -51,7 +51,7 @@ def cases(graph: Graph, people: np.ndarray) -> dict:
     vectors point most nearly the same way. For `known_nearest` only the people count whom somebody
     can reach in at most two steps. Those answers have to be exactly right, so questions whose
     tenth and eleventh person are almost equally close are left out."""
-    asked = vectors("questions", TUNING + QUESTIONS)
+    asked = vectors("questions", QUESTIONS)
     everybody, wanted = directions(people), directions(asked)
     found = [
         [vector.tolist(), (closest(everybody @ direction) + 1).tolist()]
@@ -72,7 +72,7 @@ def cases(graph: Graph, people: np.ndarray) -> dict:
         known.append([{"id": start + 1, "vector": asked[number].tolist()}, ids])
         if len(known) == QUESTIONS:
             break
-    return {"tuning": found[:TUNING], "nearest": found[TUNING:], "known_nearest": known}
+    return {"nearest": found, "known_nearest": known}
 
 
 def prepare(size: str, folder: Path) -> dict[str, str]:

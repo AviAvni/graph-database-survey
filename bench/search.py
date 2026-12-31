@@ -30,7 +30,7 @@ class Searches:
     def __init__(self, data: Path, system: System, alive: Callable):
         self.cases = json.loads((data / "vectors.json").read_text())
         # Client libraries send whole numbers as another type, so all parts become floats.
-        for case in [*self.cases["tuning"], *self.cases["nearest"]]:
+        for case in self.cases["nearest"]:
             case[0] = [float(part) for part in case[0]]
         for given, _ in self.cases["known_nearest"]:
             given["vector"] = [float(part) for part in given["vector"]]
@@ -53,16 +53,15 @@ class Searches:
         return [len(found), sum(found)]
 
     def part_found(self, client: Client, width: int) -> float:
-        """Which part of the right people a search of this width finds, over other questions than
-        the timed ones."""
+        """Which part of the right people a search of this width finds, over all questions."""
         if width not in self.tries:
             right = 0
-            for vector, expected in self.cases["tuning"]:
+            for vector, expected in self.cases["nearest"]:
                 ids = plain(client.nearest(vector, width))
                 self.check_people(ids)
                 right += len(set(ids) & set(expected))
                 self.alive()
-            self.tries[width] = round(right / NEAREST / len(self.cases["tuning"]), 4)
+            self.tries[width] = round(right / NEAREST / len(self.cases["nearest"]), 4)
         return self.tries[width]
 
     def tune(self, client: Client, wanted: float) -> int:

@@ -1,8 +1,8 @@
 """Vector search, alone and together with relationships, compared at the same quality.
 
 An index finds most of the ten nearest people, and how many depends on how widely it searches. The
-defaults differ a lot between systems, so each one searches as widely as it needs to find 95% of
-the right people, and is timed with that."""
+defaults differ a lot between systems, so all start equally narrow, and each one is timed with the
+narrowest search that finds 95% of the right people, and with the one that finds 99%."""
 
 import json
 import time
@@ -13,11 +13,12 @@ from pathlib import Path
 from .asking import Wrong, check, plain, timed
 from .system import Client, System
 
-WORKLOADS = ["nearest", "nearest_known", "known_nearest"]
+WANTED = {"95": 0.95, "99": 0.99}  # which part of the right people a search has to find
+WORKLOADS = [f"{kind}_{level}" for kind in ("nearest", "nearest_known") for level in WANTED]
+WORKLOADS.append("known_nearest")
 NEAREST = 10  # the same as in bench/vectors.py
-WANTED = 0.95  # of the right people
-WIDEST = 5120
-WARM_UP = 10  # seconds, as in bench/measure.py
+WIDTHS = [10 * step * 2**power // 2 for power in range(10) for step in (2, 3)]  # 10, 15, 20, 30 ...
+WARM_UP = 20  # seconds. Java compiles its code meanwhile.
 PASSES = 3
 
 
@@ -34,7 +35,7 @@ class Searches:
         for given, _ in self.cases["known_nearest"]:
             given["vector"] = [float(part) for part in given["vector"]]
         self.system, self.alive = system, alive
-        self.tries: list[dict] = []
+        self.tries: dict[int, float] = {}
         whole = array("q")
         whole.frombytes((data / "known.bin").read_bytes())
         self.people = whole[0]
@@ -51,23 +52,26 @@ class Searches:
         found = {id for one in ids for id in self.known[self.start[one - 1] : self.start[one]]}
         return [len(found), sum(found)]
 
-    def tune(self, client: Client) -> int:
-        """The first width that finds enough, starting with the default and doubling it."""
-        width = self.system.width
-        while not self.tries or self.tries[-1]["found"] < WANTED:
-            if width > WIDEST:
-                best = max(each["found"] for each in self.tries)
-                raise TooFew(f"It found at most {best:.0%} of the ten nearest people.")
+    def part_found(self, client: Client, width: int) -> float:
+        """Which part of the right people a search of this width finds, over other questions than
+        the timed ones."""
+        if width not in self.tries:
             right = 0
             for vector, expected in self.cases["tuning"]:
                 ids = plain(client.nearest(vector, width))
                 self.check_people(ids)
                 right += len(set(ids) & set(expected))
                 self.alive()
-            found = right / NEAREST / len(self.cases["tuning"])
-            self.tries.append({"width": width, "found": round(found, 4)})
-            width *= 2
-        return self.tries[-1]["width"]
+            self.tries[width] = round(right / NEAREST / len(self.cases["tuning"]), 4)
+        return self.tries[width]
+
+    def tune(self, client: Client, wanted: float) -> int:
+        """The first width that finds enough. All systems try the same ones."""
+        for width in WIDTHS:
+            if self.part_found(client, width) >= wanted:
+                return width
+        best = max(self.tries.values())
+        raise TooFew(f"It found at most {best:.1%} of the ten nearest people.")
 
     def one_pass(self, client: Client, workload: str, width: int) -> tuple[list[float], float]:
         """The times, and which part of the right people was found."""
@@ -94,14 +98,20 @@ class Searches:
 
     def run(self, workload: str) -> dict:
         client = self.system.connect()
-        width = 0 if workload == "known_nearest" else self.tune(client)
+        kind, _, level = workload.rpartition("_")
+        width = 0
+        if level in WANTED:
+            workload, width = kind, self.tune(client, WANTED[level])
         first, _ = self.one_pass(client, workload, width)
         started = time.monotonic()
         while time.monotonic() - started < WARM_UP:
             self.one_pass(client, workload, width)
         later = [self.one_pass(client, workload, width) for _ in range(PASSES)]
-        client.close()
         result = {"first": first, "later": [times for times, _ in later]}
         if width:
+            default = {"width": self.system.width}
+            default["found"] = self.part_found(client, self.system.width)
             result |= {"width": width, "found": later[0][1], "tries": self.tries}
+            result["default"] = default
+        client.close()
         return result

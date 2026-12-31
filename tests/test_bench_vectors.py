@@ -75,14 +75,21 @@ def searches(data, people, monkeypatch):
 
 
 def test_the_search_gets_wider_until_it_finds_enough(searches):
-    found = searches.run("nearest")
-    assert [each["width"] for each in found["tries"]] == [10, 20, 40]
-    assert found["tries"][0]["found"] == pytest.approx(0.2, abs=0.01)
+    found = searches.run("nearest_95")
+    assert list(found["tries"]) == [10, 15, 20, 30, 40]
+    assert found["tries"][10] == pytest.approx(0.2, abs=0.01)
     assert found["width"] == 40 and found["found"] == 1 and len(found["first"]) == 200
+    assert found["default"] == {"width": 10, "found": found["tries"][10]}
+
+
+def test_a_wide_default_gives_no_wider_search_than_needed(searches):
+    searches.system.width = 200
+    found = searches.run("nearest_known_99")
+    assert found["width"] == 40 and found["default"] == {"width": 200, "found": 1.0}
 
 
 def test_both_mixtures_with_relationships_are_right(searches):
-    assert searches.run("nearest_known")["found"] == 1
+    assert searches.run("nearest_known_95")["found"] == 1
     assert "width" not in searches.run("known_nearest")
 
 
@@ -95,13 +102,13 @@ def test_a_wrong_neighbour_is_found(searches, monkeypatch):
 
     monkeypatch.setattr(Exact, "nearest_known", wrong)
     with pytest.raises(Wrong, match="whom"):
-        searches.run("nearest_known")
+        searches.run("nearest_known_95")
 
 
 def test_an_index_that_never_finds_enough_has_no_time(searches, monkeypatch):
     monkeypatch.setattr(Exact, "nearest", lambda self, vector, width: list(range(1, 11)))
     with pytest.raises(search.TooFew):
-        searches.run("nearest")
+        searches.run("nearest_95")
 
 
 def test_the_same_person_twice_is_wrong(searches):

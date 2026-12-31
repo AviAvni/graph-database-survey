@@ -71,9 +71,10 @@ Every person of the same graph gets a vector of 128 numbers. A program makes it 
 | Nearest, then whom they know | The same ten, how many different people they know, and the sum of those people's ids | 200 |
 | Known, then nearest | Of all people that this person reaches in at most two steps, the ten nearest to a vector | 200 |
 
-- **Systems are compared at the same quality.** An index misses some of the right people, and searching more widely finds more of them but takes longer. Defaults differ a lot, so each system starts with its default width, and doubles it until it finds at least 95% of the right people for 100 other questions. The report shows that width, the part that was found, and what the default found.
+- **Systems are compared at the same quality.** An index misses some of the right people, and searching more widely finds more of them but takes longer. Defaults differ a lot, so all systems start with a width of ten and try the same wider ones. Each is timed twice: with the first width that finds at least 95% of the right people for 100 other questions, and with the first that finds 99%. The report shows those widths, the part that was found, and what the default finds.
 - **Some systems have no setting for the width of one search.** They are asked for more people than ten, and the query keeps the ten nearest.
 - **Everything but the choice of the nearest is checked exactly.** Whoever the index finds, the people they know must be right. The third question does not need the index, and its answers must be exactly right.
+- **This rule was changed after the first trial,** on 31 December 2026. Systems had started with their own default and only searched more widely. LadybugDB's default finds all of the right people, so it was timed doing more than was asked, while the default of FalkorDB happened to find just over 95%. The second level was added for the same reason.
 - Other settings of the index keep their defaults, and the report names them.
 - Loading includes adding the vectors and building the index.
 

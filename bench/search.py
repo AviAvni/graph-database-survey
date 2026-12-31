@@ -18,7 +18,8 @@ WANTED = {"95": 0.95, "99": 0.99}  # which part of the right people a search has
 WORKLOADS = [f"{kind}_{level}" for kind in ("nearest", "nearest_known") for level in WANTED]
 WORKLOADS.append("known_nearest")
 NEAREST = 10  # the same as in bench/vectors.py
-WIDTHS = [10 * step * 2**power // 2 for power in range(10) for step in (2, 3)]  # 10, 15, 20, 30 ...
+WIDTHS = [1, 2, 3, 4, 6, 8]  # only for systems whose width counts something larger than people
+WIDTHS += [10 * step * 2**power // 2 for power in range(10) for step in (2, 3)]  # 10, 15, 20 ...
 WARM_UP, LONGEST_WARM_UP = 10, 90  # seconds. Java compiles its code meanwhile.
 SETTLED = 0.03  # how much the middle time may still fall from one warm-up to the next
 PASSES = 3
@@ -69,7 +70,7 @@ class Searches:
     def tune(self, client: Client, wanted: float) -> int:
         """The first width that finds enough. All systems try the same ones."""
         for width in WIDTHS:
-            if self.part_found(client, width) >= wanted:
+            if width >= self.system.narrowest and self.part_found(client, width) >= wanted:
                 return width
         best = max(self.tries.values())
         raise TooFew(f"It found at most {best:.1%} of the ten nearest people.")

@@ -61,7 +61,7 @@
 </section>
 {% endfor %}
 <h2 id="width">How widely they search</h2>
-<p class="prose">The width is how many people an index looks at before it gives the ten nearest. Equal widths are not equal work, because the indexes differ. “By default” is what a system does if nobody changes it.</p>
+<p class="prose">The width is how many people an index looks at before it gives the ten nearest. An index that is divided into lists of people counts lists instead. Equal widths are not equal work, because the indexes differ. “By default” is what a system does if nobody changes it.</p>
 <div class="scroll">
 <table>
   <thead><tr>{{ m.head("System", first="ascending", sorted=true) }}<th scope="col">Index</th>{{ m.head("Width by default", kind="num", first="ascending") }}{{ m.head("Found by default", kind="num", first="descending") }}{{ m.head("Width for 95%", kind="num", first="ascending") }}{{ m.head("Width for 99%", kind="num", first="ascending") }}</tr></thead>

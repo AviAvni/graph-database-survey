@@ -116,6 +116,7 @@ class System(ABC):
     sync: str  # "default", "option" or "none": whether that can be done
 
     width = 0  # how widely its vector index searches by default, if it was tried
+    narrowest = 10  # the first width to try, or 1 if a width counts lists of people
     vectors = ""  # the settings of that index
 
     note = ""  # what else a reader has to know to understand the times

@@ -82,6 +82,13 @@ def test_the_search_gets_wider_until_it_finds_enough(searches):
     assert found["default"] == {"width": 10, "found": found["tries"][10]}
 
 
+def test_lists_of_people_are_counted_from_one(searches, monkeypatch):
+    monkeypatch.setattr(Exact, "nearest", lambda self, vector, width: self.order(vector)[:10])
+    assert searches.run("nearest_95")["width"] == 10
+    searches.system.narrowest = 1
+    assert searches.run("nearest_95")["width"] == 1
+
+
 def test_a_wide_default_gives_no_wider_search_than_needed(searches):
     searches.system.width = 200
     found = searches.run("nearest_known_99")

@@ -12,12 +12,34 @@ from contextlib import contextmanager
 from neo4j import GraphDatabase
 from neo4j.exceptions import Neo4jError
 
-from bench.system import CypherClient, Retry, System, container, port_of, size_inside
+from bench.system import (
+    CypherClient,
+    Retry,
+    System,
+    container,
+    port_of,
+    rows_of,
+    size_inside,
+)
 from probes.common import wait_until
 
 LOGIN = ("root", "benchmark-password")
 DATABASE = "people"
 BOLT = "Bolt:com.arcadedb.bolt.BoltProtocolPlugin"
+
+# The procedure that Neo4j has, with ArcadeDB's option for how wide one search is.
+NEAREST = (
+    "CALL db.index.vector.queryNodes('Person[vector]', 10, $vector, {efSearch: $width}) "
+    "YIELD node AS p, score WITH p, score ORDER BY score DESC LIMIT 10 "
+)
+NEAREST_KNOWN = NEAREST + (
+    "OPTIONAL MATCH (p)-[:KNOWS]->(f:Person) "
+    "RETURN collect(DISTINCT p.id), count(DISTINCT f.id), sum(DISTINCT f.id)"
+)
+KNOWN_NEAREST = (
+    "MATCH (a:Person {id: $id})-[:KNOWS*1..2]->(b:Person) WHERE b.id <> $id WITH DISTINCT b "
+    "RETURN b.id ORDER BY vector.cosineSimilarity(b.vector, $vector) DESC LIMIT 10"
+)
 
 
 class Session(CypherClient):
@@ -42,6 +64,16 @@ class Session(CypherClient):
     def write_many(self, rows):
         self.write(super().write_many, rows)
 
+    def nearest(self, vector, width):
+        found = self.rows(NEAREST + "RETURN p.id", vector=vector, width=width)
+        return [id for (id,) in found]
+
+    def nearest_known(self, vector, width):
+        return self.rows(NEAREST_KNOWN, vector=vector, width=width)[0]
+
+    def known_nearest(self, id, vector):
+        return [id for (id,) in self.rows(KNOWN_NEAREST, id=id, vector=vector)]
+
     def close(self) -> None:
         self.session.close()
 
@@ -56,6 +88,11 @@ class ArcadeDB(System):
     defaults = "Commits reach the operating system but are not flushed to disk before confirmation."
     sync = "option"
     synced = "arcadedb.txWalFlush=1"
+    width = 100
+    vectors = (
+        "LSM_VECTOR, an HNSW graph, with maxConnections 32, beamWidth 100, efSearch 100 and no "
+        "quantization, the defaults"
+    )
 
     def convert(self, people, knows, folder):
         """One file for the batch endpoint: the vertices, a line of dashes, then the edges."""
@@ -124,6 +161,21 @@ class ArcadeDB(System):
         self.sql("CREATE INDEX ON Person (id) UNIQUE")
         self.address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
         self.reconnect()
+
+    def add_vectors(self, vectors):
+        self.sql("CREATE PROPERTY Person.vector ARRAY_OF_FLOATS")
+        session = self.connect()
+        for rows in rows_of(vectors, 1000):
+            session.rows(
+                "UNWIND $rows AS row MATCH (p:Person {id: row.id}) SET p.vector = row.vector",
+                rows=rows,
+            )
+        session.close()
+        # The statement builds the whole graph of the index before it returns.
+        self.sql(
+            "CREATE INDEX ON Person (vector) LSM_VECTOR "
+            'METADATA {"dimensions": 128, "similarity": "COSINE"}'
+        )
 
     def reconnect(self):
         self.driver = GraphDatabase.driver(

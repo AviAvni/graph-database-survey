@@ -17,6 +17,7 @@ from bench.system import (
     container,
     docker,
     port_of,
+    rows_of,
     size_inside,
     with_header,
 )
@@ -60,6 +61,26 @@ FOR friend IN Person FILTER friend.id == row.friend
     INSERT {_key: TO_STRING(row.id), id: row.id, name: row.name, age: row.age, city: row.city}
         INTO Person
     INSERT {_from: NEW._id, _to: friend._id, since: row.since} INTO KNOWS
+"""
+# The index is an inverted file, and nProbe is how many of its lists a search reads.
+NEAR = """
+FOR p IN Person
+    SORT APPROX_NEAR_COSINE(p.vector, @vector, {nProbe: @width}) DESC
+    LIMIT 10
+"""
+NEAREST = NEAR + "RETURN p.id"
+NEAREST_KNOWN = f"""
+LET near = ({NEAR} RETURN p)
+LET known = (FOR p IN near FOR f IN OUTBOUND p KNOWS RETURN DISTINCT f.id)
+RETURN [near[*].id, LENGTH(known), SUM(known)]
+"""
+KNOWN_NEAREST = """
+FOR a IN Person FILTER a.id == @id
+    FOR b IN 1..2 OUTBOUND a KNOWS OPTIONS {order: "bfs", uniqueVertices: "global"}
+        FILTER b.id != @id
+        SORT COSINE_SIMILARITY(b.vector, @vector) DESC
+        LIMIT 10
+        RETURN b.id
 """
 
 
@@ -109,6 +130,16 @@ class Connection(Client):
     def write_many(self, rows):
         self.write("FOR row IN @rows" + ADD, rows=rows)
 
+    def nearest(self, vector, width):
+        return self.rows(NEAREST, vector=vector, width=width)
+
+    def nearest_known(self, vector, width):
+        [row] = self.rows(NEAREST_KNOWN, vector=vector, width=width)
+        return row
+
+    def known_nearest(self, id, vector):
+        return self.rows(KNOWN_NEAREST, id=id, vector=vector)
+
     def close(self) -> None:
         self.client.close()
 
@@ -122,6 +153,12 @@ class ArangoDB(System):
     defaults = "Commits are confirmed before they reach the disk, which follows within 100 ms."
     sync = "option"
     synced = "The collections are created with waitForSync."
+    width = 1
+    narrowest = 1  # nProbe counts lists, not people
+    vectors = (
+        "IVF with Flat storage, nLists 4 times the square root of the number of people, "
+        "25 training iterations and nProbe 1, the defaults"
+    )
 
     def convert(self, people, knows, folder):
         # A document's key is how edges refer to it. It is the id, written a second time.
@@ -170,6 +207,20 @@ class ArangoDB(System):
         )  # fmt: skip
         index = {"type": "persistent", "fields": ["id"], "unique": True}
         db.collection("Person").add_index(index)
+
+    def add_vectors(self, vectors):
+        db = database(self.port)[1]
+        for rows in rows_of(vectors, 1000):
+            db.aql.execute(
+                "FOR row IN @rows UPDATE TO_STRING(row.id) WITH {vector: row.vector} IN Person",
+                bind_vars={"rows": rows},
+            )
+        # The index is trained on the vectors that are there, so it is made after them. Without
+        # inBackground, the request returns when the index is built.
+        params = {"metric": "cosine", "dimension": 128}
+        index = {"type": "vector", "fields": ["vector"], "params": params}
+        made = db.collection("Person").add_index(index, formatter=False)
+        assert made.get("trainingState") == "ready", made
 
     def connect(self):
         return Connection(self.port)

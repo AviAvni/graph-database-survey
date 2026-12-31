@@ -19,6 +19,7 @@ from bench.system import (
     docker,
     folder_size,
     port_of,
+    rows_of,
 )
 from probes.common import wait_until
 
@@ -35,6 +36,20 @@ WITHIN = (
     "{{ LET $found = $start.{{1..{}+collect}}->knows->person; "
     "LET $others = $found[WHERE $this != $start]; "
     "RETURN [array::len($others), math::sum($others.map(|$p| record::id($p)))] }}"
+)
+# <|10,ef|> searches the HNSW index, and ef is how many candidates it looks at.
+NEAR = "SELECT VALUE id FROM person WHERE vector <|10,{}|> $vector"
+NEAREST_KNOWN = (
+    "{{ LET $near = (" + NEAR + "); "
+    "LET $known = $near.map(|$p| $p->knows->person).flatten().distinct(); "
+    "RETURN [$near.map(|$p| record::id($p)), array::len($known), "
+    "math::sum($known.map(|$p| record::id($p)))] }}"
+)
+KNOWN_NEAREST = (
+    "{ LET $found = $start.{1..2+collect}->knows->person; "
+    "LET $others = $found[WHERE $this != $start]; "
+    "RETURN (SELECT id, vector::similarity::cosine(vector, $vector) AS score FROM $others "
+    "ORDER BY score DESC LIMIT 10).map(|$p| record::id($p.id)) }"
 )
 
 
@@ -116,6 +131,16 @@ class Connection(Client):
             ],
         )
 
+    def nearest(self, vector, width):
+        found = self.ask(NEAR.format(width), vector=vector)
+        return [record.id for record in found]
+
+    def nearest_known(self, vector, width):
+        return self.ask(NEAREST_KNOWN.format(width), vector=vector)
+
+    def known_nearest(self, id, vector):
+        return self.ask(KNOWN_NEAREST, start=person(id), vector=vector)
+
     def close(self) -> None:
         self.database.close()
 
@@ -129,6 +154,12 @@ class SurrealDB(System):
     defaults = "Every commit reaches the disk before it is confirmed."
     sync = "default"
     synced = "The default sync mode of the SurrealKV engine is every commit."
+    # A search has to give its ef, so there is no default for that one.
+    width = 40
+    vectors = (
+        "HNSW with M 12, M0 24, EFC 150 and F32 vectors, the defaults, and ef 40, the value in "
+        "the documentation's example, as a search has to give one"
+    )
     note = (
         "Queries are in SurrealQL. The id of a person is its record id, which needs no index of "
         "its own. Shortest paths look at most 256 steps far."
@@ -170,6 +201,19 @@ class SurrealDB(System):
             "--user", "root", "--pass", "secret", "--namespace", "main", "--database", "main",
             f"/files/{people.name}",
         )  # fmt: skip
+
+    def add_vectors(self, vectors):
+        client = self.connect()
+        for rows in rows_of(vectors, 1000):
+            client.ask(
+                "FOR $row IN $rows { UPDATE $row.person SET vector = $row.vector RETURN NONE; }",
+                rows=[{"person": person(r["id"]), "vector": r["vector"]} for r in rows],
+            )
+        # Without CONCURRENTLY the statement builds the index before it returns.
+        client.ask(
+            "DEFINE INDEX person_vector ON person FIELDS vector HNSW DIMENSION 128 DIST COSINE"
+        )
+        client.close()
 
     def connect(self):
         return Connection(self.port)

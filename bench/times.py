@@ -25,7 +25,7 @@ TIMES = DATA / "times"
 SUITES = {
     "main": [workload.id for workload in WORKLOADS],
     "clients": clients.WORKLOADS,
-    "vectors": search.WORKLOADS,
+    "vectors": ["load", *search.WORKLOADS],
 }
 # Our clients were the limit if the database used less of its two processors than this, while the
 # whole machine was busier than that.
@@ -111,6 +111,8 @@ def summary(results: list[dict]) -> dict:
         "passes": len(results),
         "times": {},
     }
+    if index := results[0]["about"].get("vectors"):
+        kept["index"] = index
     for mode in ("default", "synced"):
         for workload in SUITES[results[0].get("suite", "main")]:
             outcomes = [r.get(mode, {}).get(workload) for r in results]

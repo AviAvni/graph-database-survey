@@ -53,7 +53,7 @@
 </section>
 <section id="what-is-missing">
 <h2>What is missing</h2>
-<p>{% if assessed | length < rows | length %}Features have been assessed for {{ assessed | length }} of the {{ rows | length }} systems. {% endif %}{% if not times %}No benchmark times are published. {% else %}The largest graph we have timed has {{ "{:,}".format(graphs[-1].people) }} people and {{ "{:,}".format(graphs[-1].people * 10) }} relationships. We have not tried larger ones, or searches by vector or text. {% if skipped %}{{ skipped | length }} of the systems we measured have not been timed, because they are too slow for now. {% endif %}{% endif %}</p>
+<p>{% if assessed | length < rows | length %}Features have been assessed for {{ assessed | length }} of the {{ rows | length }} systems. {% endif %}{% if not times %}No benchmark times are published. {% else %}The largest graph we have timed has {{ "{:,}".format(graphs[-1].people) }} people and {{ "{:,}".format(graphs[-1].people * 10) }} relationships. We have not tried larger ones, or searches by text.{% if not rounds | selectattr("id", "equalto", "vectors") | list %} Searches by vector are being tried out.{% endif %} {% if skipped %}{{ skipped | length }} of the systems we measured have not been timed, because they are too slow for now. {% endif %}{% endif %}</p>
 </section>
 <section id="problems-in-this-collection">
 <h2>Problems in this collection</h2>

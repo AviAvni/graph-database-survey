@@ -119,6 +119,25 @@
 <dl class="facts setup">{% for why in graph.failures[row.id] %}<dt>{{ why.name }}{{ ", synced" if why.synced }}</dt><dd>{{ {"timeout": "Too slow", "crash": "Crashed", "error": "Failed"}[why.status] }} in {{ why.passes }} of {{ graph.times[row.id].passes }} passes{% if why.detail %}<span class="why">{{ why.detail | reason | truncate(200) }}</span>{% endif %}</dd>{% endfor %}</dl>
 {% endfor %}
 {% endif %}
+{% for part in others %}
+<h3>{{ part.name }}</h3>
+<p class="note">On the graph of {{ part.people | number }} people, timed on {{ part.times[row.id].measured | date }}. <a href="{{ base }}{{ part.page }}.html">What was asked, and all systems</a></p>
+<div class="scroll">
+<table class="own">
+  <thead><tr><th scope="col">Workload</th><th scope="col" class="num">Result</th><th scope="col">Unit</th></tr></thead>
+  <tbody>
+  {% for view in part.views if (row.id, view.id) in part["items"] %}
+  {% set item = part["items"].get((row.id, view.id)) %}
+  <tr><th scope="row">{{ view.name }}</th><td class="num{{ " uneven" if item.spread > even }}">{{ item.value | measure }}</td><td>{{ view.unit | lower }}</td></tr>
+  {% endfor %}
+  {% for (id, view), limit in part.limited.items() if id == row.id %}<tr><th scope="row">{{ limit.name }}</th><td class="num">Our limit</td><td>The program that asks could not ask faster</td></tr>
+  {% endfor %}
+  {% for why in part.failures.get(row.id, []) %}<tr><th scope="row">{{ why.name }}{{ ", synced" if why.synced }}</th><td class="num">Failed</td><td>{{ why.detail | reason | truncate(120) if why.detail }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
 {% elif row.name in not_measured %}
 <p>Not measured. {{ not_measured[row.name] }}</p>
 {% else %}

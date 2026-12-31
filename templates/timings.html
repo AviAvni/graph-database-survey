@@ -8,7 +8,7 @@
 {% block head %}
 <section class="title">
 <h1>Timings</h1>
-{% if graphs | length > 1 %}<p class="sizes">{% for other in graphs %}<a href="{{ other.page }}.html"{% if other is sameas graph %} aria-current="page"{% endif %}>{{ other.name }}</a>{% endfor %}</p>{% endif %}
+{{ m.rounds(rounds, graph) }}
 {% if not views %}
 <p class="lead">No system has been timed yet.</p>
 {% else %}

@@ -7,3 +7,5 @@
 {% macro status(row) %}<td data-sort="{{ ['Active', 'Quiet', 'Dormant', 'Archived'].index(row.status) }}"><span class="status {{ row.status | lower }}">{{ row.status }}</span></td>{% endmacro %}
 {% macro head(label, kind="", first="descending", sorted=false) %}<th scope="col"{% if kind %} class="{{ kind }}"{% endif %}{% if sorted %} aria-sort="{{ first }}"{% endif %}><button type="button" data-first="{{ first }}">{{ label }}</button></th>{% endmacro %}
 {% macro strip(total, yes, partial=0, paid=0) %}<span class="strip" aria-hidden="true">{% for n in range(total) %}<i{% if n < yes %} class="yes"{% elif n < yes + partial %} class="partial"{% elif n < yes + partial + paid %} class="paid"{% endif %}></i>{% endfor %}</span>{% endmacro %}
+
+{% macro rounds(all, now) %}{% if all | length > 1 %}<p class="sizes">{% for other in all %}<a href="{{ other.page }}.html"{% if other is sameas now %} aria-current="page"{% endif %}>{{ other.name }}</a>{% endfor %}</p>{% endif %}{% endmacro %}

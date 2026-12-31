@@ -1,0 +1,51 @@
+{
+ "clients": [
+  {
+   "id": "clients_1",
+   "name": "1 client",
+   "question": "Of the requests, 40% are lookups, 40% are one-step traversals and 20% are single writes. Each client sends the next one when it has the last answer."
+  },
+  {
+   "id": "clients_4",
+   "name": "4 clients",
+   "question": "Of the requests, 40% are lookups, 40% are one-step traversals and 20% are single writes. Each client sends the next one when it has the last answer."
+  },
+  {
+   "id": "clients_16",
+   "name": "16 clients",
+   "question": "Of the requests, 40% are lookups, 40% are one-step traversals and 20% are single writes. Each client sends the next one when it has the last answer."
+  },
+  {
+   "id": "clients_64",
+   "name": "64 clients",
+   "question": "Of the requests, 40% are lookups, 40% are one-step traversals and 20% are single writes. Each client sends the next one when it has the last answer."
+  }
+ ],
+ "vectors": [
+  {
+   "id": "nearest_95",
+   "name": "Nearest, 95% found",
+   "question": "Which ten people have the vectors that point most nearly the same way as this one?"
+  },
+  {
+   "id": "nearest_99",
+   "name": "Nearest, 99% found",
+   "question": "Which ten people have the vectors that point most nearly the same way as this one?"
+  },
+  {
+   "id": "nearest_known_95",
+   "name": "Nearest, then whom they know, 95% found",
+   "question": "Which ten people have the vectors that point most nearly the same way as this one? How many different people do those ten know, and what is the sum of their ids?"
+  },
+  {
+   "id": "nearest_known_99",
+   "name": "Nearest, then whom they know, 99% found",
+   "question": "Which ten people have the vectors that point most nearly the same way as this one? How many different people do those ten know, and what is the sum of their ids?"
+  },
+  {
+   "id": "known_nearest",
+   "name": "Known, then nearest",
+   "question": "Of all people that this person can reach in at most two steps, which ten have the nearest vectors? Every one of them is compared, so the answer is exact."
+  }
+ ]
+}

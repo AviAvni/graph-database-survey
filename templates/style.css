@@ -213,7 +213,7 @@ dt a:hover, .lead a:has(.logo):hover { text-decoration: underline; }
 .features a.value { color: inherit; text-decoration: none; }
 .features a.value:hover { color: var(--link); }
 .features a.tested { margin-left: 0; text-decoration: underline; text-decoration-color: var(--rest); }
-.sizes { display: flex; gap: 1.25rem; margin: 0 0 1rem; }
+.sizes { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: 0 0 1rem; }
 .sizes a { text-decoration: none; padding: .15rem 0; border-bottom: 2px solid transparent; }
 .sizes a:hover { border-color: var(--rest); }
 .sizes a[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--mark); }
@@ -356,3 +356,5 @@ main:has(> .parts) { --stuck: 2.85rem; }
   .filters { gap: .6rem 1rem; } .filters input[type="search"] { width: 100%; max-width: none; margin: .2rem 0 0; } .filters label:has([type="search"]) { flex-basis: 100%; }
 }
 @media print { .top, .siblings, .parts, .filters { display: none; } }
+.crowds { margin-bottom: 1.75rem; } .crowds caption { text-align: left; font-weight: 600; padding-bottom: .35rem; }
+.crowd { display: block; } .crowd polyline { fill: none; stroke: var(--mark); stroke-width: 2; stroke-linejoin: round; } .crowd circle { fill: var(--mark); stroke: var(--page); stroke-width: 1; }

@@ -276,6 +276,7 @@ def test_error_messages_may_differ(recorded):
 
 def test_kept_questions_are_the_ones_that_are_asked():
     assert Path("data/workloads.json").read_text() == record.questions()
+    assert Path("data/more_workloads.json").read_text() == record.more_questions()
 
 
 def test_every_system_is_measured_or_has_a_reason():

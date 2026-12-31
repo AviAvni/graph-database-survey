@@ -18,6 +18,7 @@ from . import codemap, editions, ranking
 from .collect import SOURCES, WINDOW_DAYS, load_facts, load_history
 from .loader import load_yaml
 from .models import PICTURES, Checklist, System
+from .parts import crowds, searches
 from .trends import compare_years, month_name, trend_view, year_spans
 
 MIN_GROWTH_DAYS = 28
@@ -141,7 +142,8 @@ def _timings_csv(graphs: list[dict], rows: list[dict], measured: dict) -> str:
     writer = csv.DictWriter(out, TIMINGS_COLUMNS, lineterminator="\n")
     writer.writeheader()
     names = sorted(rows, key=lambda row: row["name"].lower())
-    for graph, (workload, synced, unit) in [(graph, view) for graph in graphs for view in VIEWS]:
+    shown = [(graph, view) for graph in graphs for view in graph["shows"]]
+    for graph, (workload, synced, unit) in shown:
         view = _view(workload, synced, "")[0]
         for id in (row["id"] for row in names if row["id"] in graph["times"]):
             about = measured[id]
@@ -171,6 +173,8 @@ def _timings_csv(graphs: list[dict], rows: list[dict], measured: dict) -> str:
             elif why := graph["unfinished"].get((id, view)):
                 line |= {"result": "did not finish", "failed_passes": why["passes"]}
                 line["reason"] = _reason(why["detail"])
+            elif (id, view) in graph["limited"]:
+                line |= {"result": "limited by our clients"}
             elif cell.get("status") == "unsupported":
                 line |= {"result": "not supported", "reason": cell["detail"]}
             elif (id, "load") in graph["unfinished"]:
@@ -278,7 +282,24 @@ VIEWS = [
 GRAPHS = [  # the first is on the main timings page
     {"id": "small", "name": "Small graph", "people": 10_000, "page": "timings"},
     {"id": "medium", "name": "Medium graph", "people": 100_000, "page": "timings-medium"},
+    {"id": "large", "name": "Large graph", "people": 1_000_000, "page": "timings-large"},
 ]
+CLIENTS = [(f"clients_{count}", True, "Requests per second") for count in (1, 4, 16, 64)]
+CLIENTS += [(id, False, unit) for id, _, unit in CLIENTS]
+VECTORS = [
+    ("load", None, "Seconds"),
+    ("nearest_95", None, "Milliseconds"),
+    ("nearest_99", None, "Milliseconds"),
+    ("nearest_known_95", None, "Milliseconds"),
+    ("nearest_known_99", None, "Milliseconds"),
+    ("known_nearest", None, "Milliseconds"),
+]
+PARTS = [  # other questions about the medium graph, each with a page of its own
+    {"id": "clients", "name": "More clients", "people": 100_000, "page": "timings-clients",
+     "shows": CLIENTS},
+    {"id": "vectors", "name": "Vector search", "people": 100_000, "page": "timings-vectors",
+     "shows": VECTORS},
+]  # fmt: skip
 NOTHING_ON_DISK = 10_000  # bytes. An empty folder takes 4,096.
 EVEN = 1.1  # the slowest pass may take this much longer than the fastest
 
@@ -313,11 +334,13 @@ def view_names(workloads: list[dict]) -> list[tuple[str, str, str]]:
     return [(*_view(id, synced, names[id]), unit) for id, synced, unit in VIEWS]
 
 
-def timing_views(rows: list[dict], measured: dict, times: dict, workloads: list[dict]) -> list:
+def timing_views(
+    rows: list[dict], measured: dict, times: dict, workloads: list[dict], shows: list[tuple] = VIEWS
+) -> list:
     """One entry per table pair on the timings page, with positions on a logarithmic axis."""
     by_workload = {workload["id"]: workload for workload in workloads}
     views = []
-    for id, synced, unit in VIEWS:
+    for id, synced, unit in shows:
         found = []
         for row in sorted(rows, key=lambda row: row["name"].lower()):
             if row["id"] not in times:
@@ -365,18 +388,21 @@ def timing_views(rows: list[dict], measured: dict, times: dict, workloads: list[
     return views
 
 
-def timed_graphs(root: Path, rows: list[dict], measured: dict, workloads: list[dict]) -> list[dict]:
-    """One entry per graph size that has times, with everything its page shows."""
+def timed_rounds(
+    root: Path, rows: list[dict], measured: dict, workloads: list[dict], rounds: list[dict]
+) -> list[dict]:
+    """One entry per round that has times, with everything its page shows."""
     names = {workload["id"]: workload["name"] for workload in workloads}
     found = []
-    for graph in GRAPHS:
+    for graph in rounds:
         times = load_times(root, measured, graph["id"])
         if not times and graph is not GRAPHS[0]:
             continue
-        views = timing_views(rows, measured, times, workloads)
+        shows = graph.get("shows", VIEWS)
+        views = timing_views(rows, measured, times, workloads, shows)
         results = [item for view in views for _, group in view["groups"] for item in group]
-        failures, unfinished = {}, {}
-        writes = {id for id, synced, _ in VIEWS if synced is not None}
+        failures, unfinished, limited = {}, {}, {}
+        writes = {id for id, synced, _ in shows if synced is not None}
         for id, kept in times.items():
             reasons = [
                 why | {"name": names[workload], "synced": mode == "synced"}
@@ -395,6 +421,11 @@ def timed_graphs(root: Path, rows: list[dict], measured: dict, workloads: list[d
                     else:
                         view = workload
                     unfinished[id, view] = why
+            for mode, outcomes in kept.get("limited", {}).items():
+                synced = mode == "synced" or measured[id]["sync"] == "default"
+                for workload, count in outcomes.items():
+                    view, name = _view(workload, synced, names[workload])
+                    limited[id, view] = {"name": name, "passes": count}
         items = {
             (item["row"]["id"], view["id"]): item
             for view in views
@@ -404,11 +435,13 @@ def timed_graphs(root: Path, rows: list[dict], measured: dict, workloads: list[d
         found.append(
             graph
             | {
+                "shows": shows,
                 "times": times,
                 "views": views,
                 "items": items,
                 "failures": failures,
                 "unfinished": unfinished,
+                "limited": limited,
                 "results": len(results),
                 "uneven": sum(item["spread"] > EVEN for item in results),
             }
@@ -524,12 +557,19 @@ def build(
     recent = str(as_of - timedelta(days=730))
     measured = {id: found for id in by_id if (found := benchmark(root, id))}
     workloads = json.loads((root / "data" / "workloads.json").read_text())
-    graphs = timed_graphs(root, rows, measured, workloads)
+    more = json.loads((root / "data" / "more_workloads.json").read_text())
+    graphs = timed_rounds(root, rows, measured, workloads, GRAPHS)
+    parts = [
+        found
+        for part in PARTS
+        for found in timed_rounds(root, rows, measured, [*workloads, *more[part["id"]]], [part])
+    ]
+    rounds = [*graphs, *parts]
     times = graphs[0]["times"]
     skipped = json.loads((root / "data" / "skipped.json").read_text())
     files = {id: codemap.read(root / "data" / "code" / f"{id}.csv") for id in by_id}
     code_numbers = {id: found for id in by_id if (found := codemap.numbers(files[id]))}
-    state = editions.snapshot(as_of, rows, by_id, graphs)
+    state = editions.snapshot(as_of, rows, by_id, rounds)
     kept = [one for one in editions.load(root) if not edition or one["id"] < edition]
     logos = {path.stem for path in (root / "logos").glob("*.png")}
     not_measured = load_yaml(root / "data" / "not_measured.yaml")
@@ -598,6 +638,7 @@ def build(
             and stored.value != "yes"
         ],
         graphs=graphs,
+        rounds=rounds,
         findings=findings(complete, graphs),
         view_names=view_names(workloads),
         even=EVEN,
@@ -632,6 +673,15 @@ def build(
     for graph in graphs:
         html = env.get_template("timings.html").render(page="timings", base="", graph=graph)
         (out / f"{graph['page']}.html").write_text(html)
+    for part in parts:
+        html = env.get_template(f"{part['page']}.html").render(
+            page="timings",
+            base="",
+            graph=part,
+            crowds=crowds(part, measured, rows),
+            searches=searches(part, rows),
+        )
+        (out / f"{part['page']}.html").write_text(html)
     for row in rows:
         html = env.get_template("system.html").render(
             page="system",
@@ -641,6 +691,7 @@ def build(
             facts=facts[row["id"]],
             trend=trends[row["id"]],
             sizes=[graph for graph in graphs if row["id"] in graph["times"]],
+            others=[part for part in parts if row["id"] in part["times"]],
         )
         (out / "systems" / f"{row['id']}.html").write_text(html)
     for asset in (
@@ -675,7 +726,7 @@ def build(
         shutil.copyfile(root / "logos" / f"{id}.png", out / "logos" / f"{id}.png")
     (out / "survey.csv").write_text(_csv(rows))
     (out / "features.csv").write_text(_features_csv(rows, by_id, checklist))
-    (out / "timings.csv").write_text(_timings_csv(graphs, rows, measured))
+    (out / "timings.csv").write_text(_timings_csv(rounds, rows, measured))
     survey = {
         "as_of": str(as_of),
         "systems": [
@@ -688,7 +739,7 @@ def build(
                 if s.id in measured
                 else None,
                 "times": {
-                    graph["id"]: graph["times"][s.id] for graph in graphs if s.id in graph["times"]
+                    graph["id"]: graph["times"][s.id] for graph in rounds if s.id in graph["times"]
                 },
             }
             for s in complete

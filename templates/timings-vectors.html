@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Timings, vector search{% endblock %}
+{% block parts %}{% for view in graph.views %}<a href="#{{ view.id }}">{{ view.name }}</a>{% endfor %}<a href="#width">How widely they search</a>{% endblock %}
+{% block head %}
+<section class="title">
+<h1>Timings</h1>
+{{ m.rounds(rounds, graph) }}
+<p class="lead">Vector search, alone and together with relationships, in {{ graph.times | length }} systems. Each of {{ graph.people | number }} people has a vector of 128 numbers, and they have {{ (graph.people * 10) | number }} relationships. The times are from {{ graph.times.values() | map(attribute="measured") | max | date }}.</p>
+<div class="columns panel">
+<section>
+  <h3>Compared at the same quality</h3>
+  <p>An index misses some of the nearest people. Searching more widely finds more of them, but takes longer. So every system searched as widely as it needed to find 95% of the right people, and then 99%.</p>
+</section>
+<section>
+  <h3>What else was checked</h3>
+  <p>Whoever the index finds, the people they know had to be exactly right. In the last question the graph comes first and every vector is compared, so all of its answers had to be exact.</p>
+</section>
+<section>
+  <h3>Before you compare</h3>
+  <p>The vectors are made by a program, in groups. Vectors from a language model may be easier or harder to search.</p>
+  <p>Do not read a small gap as a difference. The maintainer of this survey works on FalkorDB, one of the systems timed.</p>
+</section>
+</div>
+</section>
+{% endblock %}
+{% block main %}
+{% for view in graph.views %}
+<section>
+<h2 id="{{ view.id }}">{{ view.name if view.workload != "load" else "Loading, with the vectors and their index" }}</h2>
+<p class="prose">{{ view.question if view.workload != "load" else "Load the graph and the vectors, and build the index." }}</p>
+<div class="times">
+{% for label, group in view.groups if group %}
+<div class="scroll">
+<table>
+  <caption>{{ label }}</caption>
+  <thead><tr>
+    {{ m.head("System", first="ascending", sorted=true) }}
+    <th scope="col" class="where"><span class="sr">Range</span><span class="axis" aria-hidden="true">{% for text, at in view.axis %}<i style="left:{{ at }}%">{{ text }}</i>{% endfor %}</span></th>
+    {{ m.head(view.unit, kind="num", first="ascending") }}
+    {% if view.workload == "load" %}{{ m.head("Memory, MB", kind="num", first="ascending") }}{% else %}{{ m.head("99th percentile", kind="num", first="ascending") }}{% endif %}
+    {% if view.workload.startswith("nearest") %}{{ m.head("Found", kind="num", first="descending") }}{% endif %}
+    {{ m.head("Passes differ by", kind="num", first="ascending") }}
+  </tr></thead>
+  <tbody>
+  {% for item in group %}
+  <tr>
+    {{ m.name(item.row) }}
+    <td class="where"><span class="track" title="{{ item["from"] | measure }} to {{ item.to | measure }}">{% for text, at in view.axis %}<i class="tick" style="left:{{ at }}%"></i>{% endfor %}<i class="reach" style="left:{{ item.start }}%;width:{{ (item.end - item.start) | round(2) }}%"></i><i class="dot" style="left:{{ item.at }}%"></i></span></td>
+    <td class="num" data-sort="{{ item.value }}">{{ item.value | measure }}</td>
+    {% if view.workload == "load" %}<td class="num" data-sort="{{ item.memory }}">{{ (item.memory / 1e6) | measure }}</td>{% else %}<td class="num" data-sort="{{ item.high }}">{{ item.high | measure }}</td>{% endif %}
+    {% if view.workload.startswith("nearest") %}<td class="num" data-sort="{{ item.found }}">{{ "%.1f" | format(item.found * 100) }}%</td>{% endif %}
+    <td class="num{{ " uneven" if item.spread > even }}" data-sort="{{ item.spread }}">{{ "Uneven, " if item.spread > even }}{{ ((item.spread - 1) * 100) | round | int }}%</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
+</div>
+</section>
+{% endfor %}
+<h2 id="width">How widely they search</h2>
+<p class="prose">The width is how many people an index looks at before it gives the ten nearest. Equal widths are not equal work, because the indexes differ. “By default” is what a system does if nobody changes it.</p>
+<div class="scroll">
+<table>
+  <thead><tr>{{ m.head("System", first="ascending", sorted=true) }}<th scope="col">Index</th>{{ m.head("Width by default", kind="num", first="ascending") }}{{ m.head("Found by default", kind="num", first="descending") }}{{ m.head("Width for 95%", kind="num", first="ascending") }}{{ m.head("Width for 99%", kind="num", first="ascending") }}</tr></thead>
+  <tbody>
+  {% for item in searches %}
+  <tr>{{ m.name(item.row) }}<td>{{ item.index }}</td><td class="num" data-sort="{{ item.one.default_width }}">{{ item.one.default_width | int }}</td><td class="num" data-sort="{{ item.one.default_found }}">{{ "%.1f" | format(item.one.default_found * 100) }}%</td>{% for level in (95, 99) %}<td class="num" data-sort="{{ item.wide[level].width if item.wide[level] else 1e9 }}">{{ item.wide[level].width | int if item.wide[level] else "–" }}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if graph.failures %}
+<h2>What failed</h2>
+<dl class="prose">
+{% for row in rows | sort(attribute="name", case_sensitive=false) if row.id in graph.failures %}<dt>{{ m.link(row) }}</dt>
+{% for why in graph.failures[row.id] %}<dd>{{ why.name }}: {{ {"timeout": "too slow", "crash": "crashed", "error": "failed"}[why.status] }} in {{ why.passes }} of {{ graph.times[row.id].passes }} passes{% if why.detail %}. {{ why.detail | reason | truncate(200) }}{% endif %}</dd>
+{% endfor %}
+{% endfor %}
+</dl>
+{% endif %}
+<h2>Which systems are here</h2>
+<p class="prose">Those we have timed whose own project makes a vector index. AgensGraph, Apache AGE, DuckPGQ and GraphQLite can use an index that another project makes, and were not tried.</p>
+<h2>How it was measured</h2>
+<p class="prose">One client asks 300 questions of each kind, again and again until the answers no longer come faster, and then they are timed. A number is the middle one of at least {{ graph.times.values() | map(attribute="passes") | min }} passes, each on another machine from GitHub with the same processor model, AMD EPYC 7763. Every setting of an index but the width of the search is its default. <a href="https://github.com/AviAvni/graph-database-survey/blob/main/docs/BENCHMARKS.md#vector-search-and-relationships">All rules</a></p>
+{% endblock %}

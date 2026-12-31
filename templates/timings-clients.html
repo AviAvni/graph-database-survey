@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Timings, more clients{% endblock %}
+{% set one = graph.times.values() | first %}
+{% block parts %}{% for part in crowds %}<a href="#{{ part.id }}">{{ part.name }}</a>{% endfor %}<a href="#how-it-was-measured">How it was measured</a>{% endblock %}
+{% block head %}
+<section class="title">
+<h1>Timings</h1>
+{{ m.rounds(rounds, graph) }}
+<p class="lead">How many requests per second {{ graph.times | length }} systems answer when 1, 4, 16 or 64 clients ask at once. The graph has {{ graph.people | number }} people and {{ (graph.people * 10) | number }} relationships. The times are from {{ graph.times.values() | map(attribute="measured") | max | date }}.</p>
+<div class="columns panel">
+<section>
+  <h3>What the clients ask</h3>
+  <p>Of the requests, 40% are lookups, 40% are one-step traversals and 20% add a person. Each client sends its next request as soon as it has the last answer.</p>
+</section>
+<section>
+  <h3>How to read the lines</h3>
+  <p>Each line shows the requests per second with 1, 4, 16 and 64 clients. All lines have the same scale, on which each step up is a multiple.</p>
+  <p>Every system had two processors, so a rate that doubles from one client to more is already good use of them.</p>
+</section>
+<section>
+  <h3>Before you compare</h3>
+  <p>“Our limit” means that the program that asks could not ask faster, so the number would say nothing about the system.</p>
+  <p>Embedded systems share their two processors with the program that asks. Servers do not. The maintainer of this survey works on FalkorDB, one of the systems timed.</p>
+</section>
+</div>
+</section>
+{% endblock %}
+{% block main %}
+{% for part in crowds %}
+<section>
+<h2 id="{{ part.id }}">{{ part.name }}</h2>
+{% if part.id == "not-synced" %}<p class="note">These writes are confirmed before they are sure to be on the disk, so a power loss can undo them.</p>{% endif %}
+{% for label, lines in part.groups %}
+<div class="scroll">
+<table class="crowds">
+  <caption>{{ label }}, requests per second</caption>
+  <thead><tr>{{ m.head("System", first="ascending", sorted=true) }}<th scope="col">1 to 64 clients</th>{% for cell in lines[0].cells %}{{ m.head(cell.count ~ (" client" if cell.count == 1 else " clients"), kind="num", first="descending") }}{% endfor %}{{ m.head("Best, compared with 1", kind="num", first="descending") }}{{ m.head("99th percentile with 16, ms", kind="num", first="ascending") }}</tr></thead>
+  <tbody>
+  {% for line in lines %}
+  <tr>{{ m.name(line.row) }}
+    <td><svg class="crowd" viewBox="0 0 132 34" width="132" height="34" aria-hidden="true"><polyline points="{{ line.points | join(" ") }}"/>{% for point in line.points %}{% set x, y = point.split(",") %}<circle cx="{{ x }}" cy="{{ y }}" r="2.6"/>{% endfor %}</svg></td>
+    {% for cell in line.cells %}<td class="num{{ " uneven" if cell.item and cell.item.spread > even }}" data-sort="{{ cell.item.value if cell.item else -1 }}"{% if cell.item %} title="{{ cell.item["from"] | measure }} to {{ cell.item.to | measure }}"{% elif cell.why %} title="{{ cell.why.detail | reason }}"{% endif %}>{% if cell.item %}{{ cell.item.value | measure }}{% elif cell.limited %}<span class="none">Our limit</span>{% elif cell.why %}<span class="none">Failed</span>{% else %}–{% endif %}</td>{% endfor %}
+    <td class="num" data-sort="{{ line.gain or 0 }}">{% if line.gain %}{{ line.gain | measure }} times{% else %}–{% endif %}</td>
+    {% set middle = line.cells[2].item %}<td class="num" data-sort="{{ middle.high if middle else 1e9 }}">{{ middle.high | measure if middle else "–" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
+</section>
+{% endfor %}
+{% if graph.failures %}
+<h2>What failed</h2>
+<dl class="prose">
+{% for row in rows | sort(attribute="name", case_sensitive=false) if row.id in graph.failures %}<dt>{{ m.link(row) }}</dt>
+{% for why in graph.failures[row.id] %}<dd>{{ why.name }}{{ ", synced" if why.synced }}: {{ {"timeout": "too slow", "crash": "crashed", "error": "failed"}[why.status] }} in {{ why.passes }} of {{ graph.times[row.id].passes }} passes{% if why.detail %}. {{ why.detail | reason | truncate(200) }}{% endif %}</dd>
+{% endfor %}
+{% endfor %}
+</dl>
+{% endif %}
+<h2 id="how-it-was-measured">How it was measured</h2>
+<p class="prose">Each number of clients ran for ten seconds, after three seconds that do not count, on at least {{ graph.times.values() | map(attribute="passes") | min }} machines from GitHub with the same processor model, AMD EPYC 7763. A number is the middle one of these passes, and a marked one is uneven: its highest pass was more than 10% above the lowest. All answers were checked. Clients of a server are separate programs. Clients of an embedded system are threads of the program that contains it, because that is how such a system is used. A documented limit on waiting requests was raised where 64 clients would have exceeded it. <a href="https://github.com/AviAvni/graph-database-survey/blob/main/docs/BENCHMARKS.md#more-clients-at-once">All rules</a></p>
+{% endblock %}

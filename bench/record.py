@@ -9,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import clients, search
 from .workloads import WORKLOADS
 
 DATA = Path(__file__).parent.parent / "data"
@@ -31,6 +32,38 @@ def summary(result: dict) -> dict:
         if mode in result
     }
     return kept
+
+
+def more_questions() -> str:
+    """The same for the parts about many clients and vectors."""
+    crowds = [
+        {
+            "id": id,
+            "name": f"{count} client{'s' if count > 1 else ''}",
+            "question": "Of the requests, 40% are lookups, 40% are one-step traversals and 20% "
+            "are single writes. Each client sends the next one when it has the last answer.",
+        }
+        for id, count in zip(clients.WORKLOADS, clients.COUNTS, strict=True)
+    ]
+    ten = "Which ten people have the vectors that point most nearly the same way as this one"
+    searches = [
+        {"id": f"{kind}_{level}", "name": f"{name}, {level}% found", "question": question}
+        for kind, name, question in (
+            ("nearest", "Nearest", f"{ten}?"),
+            ("nearest_known", "Nearest, then whom they know",
+             f"{ten}? How many different people do those ten know, and what is the sum of their "
+             "ids?"),
+        )
+        for level in search.WANTED
+    ]  # fmt: skip
+    exact = {
+        "id": "known_nearest",
+        "name": "Known, then nearest",
+        "question": "Of all people that this person can reach in at most two steps, which ten "
+        "have the nearest vectors? Every one of them is compared, so the answer is exact.",
+    }
+    found = {"clients": crowds, "vectors": [*searches, exact]}
+    return json.dumps(found, indent=1) + "\n"
 
 
 def questions() -> str:
@@ -76,6 +109,7 @@ def main() -> None:
             target.write_text(json.dumps(new, indent=1, ensure_ascii=False) + "\n")
     if not options.check:
         (DATA / "workloads.json").write_text(questions())
+        (DATA / "more_workloads.json").write_text(more_questions())
     print(f"{len(paths)} results, {len(different)} different from data/bench")
     if options.check and different:
         sys.exit("Run python -m bench.record on these results and review the changes.")

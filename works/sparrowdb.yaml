@@ -1,0 +1,271 @@
+version: 0.1.27
+repo: ryaker/SparrowDB
+ref: v0.1.27
+checked: 2026-12-31
+storing:
+  title: A file for each property, and a log of new relationships
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: Each property of the people has its own file, with 8 bytes for each person. Ana’s place in it is the number of her node. A short name or an age fits in those bytes.
+      show:
+        - id: name
+          name: File for name
+          head: [place, name]
+          rows:
+            - [p0 0, p0 Ana]
+            - [p1 1, p1 Ben]
+            - [p2 2, p2 Cara]
+        - id: age
+          name: File for age
+          beside: true
+          head: [age]
+          rows:
+            - [p0 31]
+            - [p1 25]
+            - [p2 42]
+      code:
+        - file: crates/sparrowdb-storage/src/node_store.rs
+          line: 206
+          text: self.label_dir(label_id).join(format!("col_{col_id}.bin"))
+        - file: crates/sparrowdb-storage/src/node_store.rs
+          line: 1158
+          text: let node_id = ((label_id as u64) << 32) | (slot as u64);
+        - file: crates/sparrowdb-storage/src/node_store.rs
+          line: 356
+          text: Value::Bytes(b) if b.len() <= MAX_INLINE_BYTES => Ok(val.to_u64()),
+    - text: A new KNOWS relationship is added at the end of a log, as the two nodes and the number of its table. The log is kept in the order of writing.
+      show:
+        - id: delta
+          name: KNOWS, log
+          head: [from, to]
+          rows:
+            - [p0 Ana, p1 Ben]
+            - [p0 Ana, p2 Cara]
+            - [p1 Ben, p3 Dan]
+            - [p2 Cara, p3 Dan]
+            - [p2 Cara, p4 Eve]
+      code:
+        - file: crates/sparrowdb/src/write_tx.rs
+          line: 983
+          text: es.create_edge(src, rel_table_id, dst)?;
+        - file: crates/sparrowdb-storage/src/edge_store.rs
+          line: 167
+          text: file.write_all(&record.encode()).map_err(Error::Io)?;
+    - text: A CHECKPOINT command, which the user must give, turns the log into lists of neighbours. One file holds each person’s outgoing list and another the incoming lists.
+      show:
+        - id: fwd
+          name: Outgoing
+          rows:
+            - [p0 Ana, p1 Ben, p2 Cara]
+            - [p1 Ben, p3 Dan]
+            - [p2 Cara, p3 Dan, p4 Eve]
+        - id: bwd
+          name: Incoming
+          beside: true
+          rows:
+            - [p1 Ben, p0 Ana]
+            - [p2 Cara, p0 Ana]
+            - [p3 Dan, p1 Ben, p2 Cara]
+            - [p4 Eve, p2 Cara]
+      code:
+        - file: crates/sparrowdb-storage/src/edge_store.rs
+          line: 306
+          text: let fwd = CsrForward::build(n_nodes, edges);
+        - file: crates/sparrowdb-storage/src/edge_store.rs
+          line: 307
+          text: let bwd = CsrBackward::build(n_nodes, edges);
+        - file: crates/sparrowdb-storage/src/edge_store.rs
+          line: 210
+          text: self.truncate_delta()?;
+asking:
+  title: One start person at a time, a hop at a time
+  picture:
+    kind: plan
+    style: batch
+    tray: Rows
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b:Person)'
+      - '      -[:KNOWS]->(c:Person)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Try every person
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: name
+        name: Read names
+      - does: give
+        name: Return rows
+    data:
+      name: KNOWS, sorted for this query
+      zone: Memory
+      widths: [2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: A query of this shape has code of its own. It first reads the whole relationship log, and any stored lists, and sorts them by who knows whom.
+      show: [plan]
+      code:
+        - file: crates/sparrowdb-execution/src/engine/scan.rs
+          line: 939
+          text: self.execute_two_hop(m, &column_names)
+        - file: crates/sparrowdb-execution/src/engine/hop.rs
+          line: 1069
+          text: for r in self.read_delta_for(rid as u32) {
+        - file: crates/sparrowdb-execution/src/engine/hop.rs
+          line: 1045
+          text: CsrForward::build(max_n, &edges)
+    - text: No index is used. Every person is tried in turn, and each name is read from its file and compared with Ana.
+      show: [find]
+      code:
+        - file: crates/sparrowdb-execution/src/engine/hop.rs
+          line: 1267
+          text: for src_slot in 0..hwm_src {
+        - file: crates/sparrowdb-execution/src/engine/hop.rs
+          line: 1291
+          text: if !self.matches_prop_filter(&src_props, &src_node_pat.props) {
+        - file: crates/sparrowdb-storage/src/node_store.rs
+          line: 627
+          text: let bytes = match fs::read(&path) {
+    - text: For Ana, the engine looks up the people that Ana knows. That gives Ben and Cara.
+      show: [hop1]
+      code:
+        - file: crates/sparrowdb-execution/src/engine/hop.rs
+          line: 1621
+          text: 'let mid_slots: Vec<u64> = hop1_mid_candidates(src_slot);'
+    - text: Then it looks up the list of each of them. Ben leads to Dan, and Cara to Dan and Eve. Dan stays twice, once for each way there.
+      show: [hop2]
+      code:
+        - file: crates/sparrowdb-execution/src/engine/hop.rs
+          line: 1624
+          text: for &f in hop2_csr.neighbors(mid_slot) {
+        - file: crates/sparrowdb-execution/src/engine/hop.rs
+          line: 1635
+          text: mid_fof_pairs.push((mid_slot, fv));
+    - text: The names of the people found are read together, and all the rows are returned when the whole query has run.
+      show: [give]
+      code:
+        - file: crates/sparrowdb-execution/src/engine/hop.rs
+          line: 1667
+          text: self.snapshot.store.batch_read_node_props_nullable(
+        - file: crates/sparrowdb-execution/src/engine/hop.rs
+          line: 1821
+          text: rows.push(row);
+sharing:
+  title: One writer at a time, and a second one is turned away
+  picture:
+    kind: clients
+    keeps: one
+    locks: all
+    reads: latest
+    label: One value in the column file
+  steps:
+    - text: SparrowDB runs inside one program, and no other can open the database meanwhile. Say the clients are its threads. A long read takes no lock and finds 31.
+      show: [read]
+      code:
+        - file: crates/sparrowdb/src/db.rs
+          line: 97
+          text: let db_lock = crate::process_lock::ProcessLock::acquire(path)?;
+        - file: crates/sparrowdb-storage/src/node_store.rs
+          line: 627
+          text: let bytes = match fs::read(&path) {
+    - text: The first writer takes the only writer’s place in the database, then finds Ana and holds 32 in memory.
+      show: [start first]
+      code:
+        - file: crates/sparrowdb/src/db.rs
+          line: 2259
+          text: let mut tx = self.begin_write()?;
+        - file: crates/sparrowdb/src/types.rs
+          line: 388
+          text: .compare_exchange(
+    - text: Writers for Ben and for Ana come while it is there. Neither waits. Each gets an error at once, even the one for Ben, and has to try again.
+      show: [fail second, fail third]
+      code:
+        - file: crates/sparrowdb/src/db.rs
+          line: 389
+          text: let guard = WriteGuard::try_acquire(&self.inner).ok_or(Error::WriterBusy)?;
+    - text: The first writer commits. It forces its change to a log and writes 32 over 31 in the file.
+      show: [commit first]
+      code:
+        - file: crates/sparrowdb/src/write_tx.rs
+          line: 927
+          text: write_mutation_wal(
+        - file: crates/sparrowdb/src/write_tx.rs
+          line: 1032
+          text: .upsert_node_col(NodeId(*node_raw), *col_id, &staged.new_value)?;
+    - text: The long read looks at Ana again. It reads the file as it now is, and finds 32.
+      show: [see, end]
+      code:
+        - file: crates/sparrowdb-storage/src/node_store.rs
+          line: 627
+          text: let bytes = match fs::read(&path) {
+  note:
+    about: With the Rust read transaction it is the same
+    text: A query run through a read transaction also reads the column files as they are when it gets to them.
+    code:
+      - file: crates/sparrowdb/src/read_tx.rs
+        line: 126
+        text: NodeStore::open(&self.inner.path)?,
+      - file: crates/sparrowdb/src/read_tx.rs
+        line: 138
+        text: engine.execute_statement(bound.inner)?
+saving:
+  title: The log is forced to disk before the call returns
+  picture:
+    kind: disk
+    files:
+      - name: Column files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. SparrowDB takes the writer’s place, finds Ana and holds the new value in memory.
+      show: [change, hold]
+      code:
+        - file: crates/sparrowdb/src/db.rs
+          line: 2287
+          text: let matching_ids = engine.scan_match_mutate(mm)?;
+        - file: crates/sparrowdb/src/db.rs
+          line: 2299
+          text: tx.set_property(*node_id, prop, sv.clone())?;
+    - text: At commit, the old and new values and a commit mark are written to a log, and the log is forced to disk.
+      show: [log, force]
+      code:
+        - file: crates/sparrowdb/src/wal_codec.rs
+          line: 174
+          text: WalRecordKind::NodeUpdate,
+        - file: crates/sparrowdb/src/wal_codec.rs
+          line: 263
+          text: wal.append(WalRecordKind::Commit, txn, WalPayload::Empty)?;
+        - file: crates/sparrowdb-storage/src/wal/writer.rs
+          line: 266
+          text: self.file.sync_all()?;
+    - text: Then 32 is written over 31 in the column file. That file is not forced to disk.
+      show: [apply]
+      code:
+        - file: crates/sparrowdb-storage/src/node_store.rs
+          line: 1280
+          text: file.write_all(&self.encode_value(value)?.to_le_bytes())
+    - text: The call returns. Each time the database is opened, the logged changes are applied again, which puts back a value the column file has lost.
+      show: [answer]
+      code:
+        - file: crates/sparrowdb/src/db.rs
+          line: 105
+          text: let max_replayed_txn_id = replay_wal_mutations(path, None)?;
+        - file: crates/sparrowdb/src/db.rs
+          line: 3896
+          text: node_store.upsert_node_col(node_id_typed, *col_id, &value)?;

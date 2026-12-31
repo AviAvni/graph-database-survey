@@ -1,0 +1,311 @@
+version: 1.0.0
+repo: colliery-io/graphqlite
+ref: v1.0.0
+checked: 2026-12-31
+storing:
+  title: SQLite tables for nodes, relationships and properties
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: The graph lives in ordinary SQLite tables, here in a database file. A node is a row that holds only its id. A second table says which labels it has.
+      show:
+        - id: nodes
+          name: nodes
+          head: [id]
+          rows:
+            - [p0 1]
+            - [p1 2]
+        - id: labels
+          name: node_labels
+          beside: true
+          head: [node_id, label]
+          rows:
+            - [p0 1, Person]
+            - [p1 2, Person]
+      code:
+        - file: src/backend/executor/cypher_schema.c
+          line: 29
+          text: |-
+            "CREATE TABLE IF NOT EXISTS nodes ("
+                "  id INTEGER PRIMARY KEY AUTOINCREMENT"
+        - file: src/backend/executor/cypher_schema.c
+          line: 48
+          text: |-
+            "CREATE TABLE IF NOT EXISTS node_labels ("
+                "  node_id INTEGER NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,"
+                "  label TEXT NOT NULL,"
+    - text: Properties are kept apart, one row for each value, in a table for its type. So Ana’s name is in one table and her age in another.
+      show:
+        - id: text
+          name: node_props_text
+          head: [node_id, key, value]
+          rows:
+            - [p0 1, name, p0 Ana]
+            - [p1 2, name, p1 Ben]
+        - id: int
+          name: node_props_int
+          beside: true
+          head: [node_id, key, value]
+          rows:
+            - [p0 1, age, p0 31]
+            - [p1 2, age, p1 25]
+      code:
+        - file: src/backend/executor/cypher_schema.c
+          line: 63
+          text: |-
+            "CREATE TABLE IF NOT EXISTS node_props_text ("
+                "  node_id INTEGER NOT NULL REFERENCES nodes(id) ON DELETE CASCADE,"
+                "  key_id INTEGER NOT NULL REFERENCES property_keys(id),"
+        - file: src/backend/executor/cypher_schema.c
+          line: 829
+          text: |-
+            snprintf(sql, sizeof(sql), "INSERT OR REPLACE INTO %s (node_id, key_id, value) VALUES (?, ?, ?)",
+                             gql_node_prop_tables[ti]);
+    - text: Every property table is also indexed by key and value, without being asked. That is how Ana is found by her name. The key itself is stored as a small number.
+      show:
+        - id: byname
+          name: key, value, node_id
+          rows:
+            - [name, p0 Ana, p0 1]
+            - [name, p1 Ben, p1 2]
+      code:
+        - file: src/backend/executor/cypher_schema.c
+          line: 155
+          text: CREATE INDEX IF NOT EXISTS idx_node_props_text_key_value ON node_props_text(key_id, value, node_id)
+        - file: src/backend/executor/cypher_schema.c
+          line: 677
+          text: INSERT INTO property_keys (key) VALUES (?)
+    - text: All relationships share one table, each row with its start, end and type. One index begins with the start and one with the end, so a hop can go either way.
+      show:
+        - id: edges
+          name: edges
+          head: [id, source, target, type]
+          rows:
+            - [k0 1, p0 1, p1 2, KNOWS]
+            - [k1 2, p0 1, p2 3, KNOWS]
+            - [k2 3, p1 2, p3 4, KNOWS]
+      code:
+        - file: src/backend/executor/cypher_schema.c
+          line: 137
+          text: CREATE INDEX IF NOT EXISTS idx_edges_source ON edges(source_id, type)
+        - file: src/backend/executor/cypher_schema.c
+          line: 140
+          text: CREATE INDEX IF NOT EXISTS idx_edges_target ON edges(target_id, type)
+asking:
+  title: Cypher becomes SQL, and SQLite joins row by row
+  picture:
+    kind: plan
+    style: row
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index on names
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: other
+        name: Not the same twice?
+      - does: name
+        name: Read name
+      - does: give
+        name: Add to the answer
+    data:
+      name: Index on edges by start and type
+      zone: Disk
+      widths: [1, 1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, KNOWS, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, KNOWS, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p4 Eve]
+  steps:
+    - text: The Cypher becomes one SQL query that joins the tables. CROSS JOIN tells SQLite to keep the hops in the written order. The same text sent again reuses the prepared query.
+      show: [plan]
+      code:
+        - file: src/backend/transform/transform_match.c
+          line: 3395
+          text: sql_join(ctx->unified_builder, SQL_JOIN_CROSS, get_graph_table(ctx, "edges"), edge_alias, NULL);
+        - file: src/backend/executor/cypher_executor.c
+          line: 870
+          text: stmt_cache_entry *hit = stmt_cache_find(executor, query);
+    - text: The query starts from the table of text properties. Its index on key and value leads to Ana, and a second table confirms that she is a Person.
+      show: [find]
+      code:
+        - file: src/backend/transform/transform_match.c
+          line: 2120
+          text: sql_from(ctx->unified_builder, get_graph_table(ctx, prop_table), prop_alias);
+        - file: src/backend/executor/cypher_schema.c
+          line: 155
+          text: CREATE INDEX IF NOT EXISTS idx_node_props_text_key_value ON node_props_text(key_id, value, node_id)
+    - text: The index on edges leads from Ana to Ben, and from Ben to Dan. His name is then looked up. SQLite finishes this row before it starts the next.
+      show: [row1]
+      code:
+        - file: src/backend/transform/transform_match.c
+          line: 685
+          text: |-
+            dbuf_appendf(&rel_cond, "%s.source_id = %s AND %s.target_id = %s",
+                                          edge_alias, source_id_ref, edge_alias, target_id_ref);
+        - file: src/backend/executor/cypher_schema.c
+          line: 137
+          text: CREATE INDEX IF NOT EXISTS idx_edges_source ON edges(source_id, type)
+    - text: Ben knows nobody else, so SQLite goes back to Ana’s next relationship, to Cara, who knows Dan. A test makes sure the two relationships of a row differ.
+      show: [row2]
+      code:
+        - file: src/backend/transform/transform_match.c
+          line: 1946
+          text: |-
+            snprintf(where_buf, sizeof(where_buf), "%s.id <> %s.id",
+                                         edge_aliases[i], edge_aliases[j]);
+    - text: Cara also knows Eve, the last row. The extension has collected every row, and hands them to the program together, as one JSON text.
+      show: [row3]
+      code:
+        - file: src/backend/executor/executor_match.c
+          line: 386
+          text: while (first_step_rc == SQLITE_ROW) {
+        - file: src/extension.c
+          line: 475
+          text: jw_result(context, &w);
+sharing:
+  title: One writer at a time, and a long read holds up the commit
+  picture:
+    kind: clients
+    keeps: one
+    locks: all
+    reads: snapshot
+    label: One database file
+  steps:
+    - text: A long read starts. By default SQLite uses a rollback journal. The query holds a shared lock on the whole file until it ends, and finds that Ana is 31.
+      show: [read]
+      code:
+        - repo: sqlite/sqlite
+          ref: version-3.51.3
+          file: src/pager.c
+          line: 5268
+          text: rc = pager_wait_on_lock(pPager, SHARED_LOCK);
+    - text: A write to Ana starts. It takes the one write lock of the file, so only one write proceeds at a time. To commit, it must wait until no one is reading.
+      show: [start first]
+      code:
+        - file: src/backend/executor/cypher_executor.c
+          line: 1008
+          text: sqlite3_exec(executor->db, "SAVEPOINT graphqlite_query", NULL, NULL, NULL) == SQLITE_OK;
+        - repo: sqlite/sqlite
+          ref: version-3.51.3
+          file: src/pager.c
+          line: 6429
+          text: rc = pager_wait_on_lock(pPager, EXCLUSIVE_LOCK);
+    - text: Writes to Ben and to Ana arrive while the first waits to commit. No new reader is let in now, so both wait before reading. Python and Rust wait up to 5 seconds by default.
+      show: [wait second + wait third]
+      code:
+        - repo: sqlite/sqlite
+          ref: version-3.51.3
+          file: src/os_unix.c
+          line: 1979
+          text: lock.l_start = PENDING_BYTE;
+        - repo: rusqlite/rusqlite
+          ref: v0.39.0
+          file: src/inner_connection.rs
+          line: 118
+          text: ffi::sqlite3_busy_timeout(db, 5000);
+        - repo: python/cpython
+          ref: v3.13.0
+          file: Modules/_sqlite/clinic/connection.c.h
+          line: 64
+          text: double timeout = 5.0;
+    - text: The long read looks at Ana again and still finds 31, as nothing could be committed while it ran.
+      show: [see]
+      code:
+        - file: src/backend/executor/executor_match.c
+          line: 182
+          text: if (build_query_results(executor, stmt, return_clause, result, ctx) < 0) {
+    - text: The read ends and the first write commits. The waiting writes then take their turns, one at a time, each reading the newest data.
+      show: [end, commit first, go second, commit second, go third, commit third]
+      code:
+        - file: src/backend/executor/cypher_executor.c
+          line: 1054
+          text: if (sqlite3_exec(executor->db, "RELEASE graphqlite_query", NULL, NULL, NULL) != SQLITE_OK) {
+  note:
+    about: A write can also fail at once
+    text: A write that has read its match while another holds the write lock is refused without waiting, even if it changes someone else. The program must try again. A read longer than the wait makes waiting writes fail too.
+    code:
+      - repo: sqlite/sqlite
+        ref: version-3.51.3
+        file: src/btree.c
+        line: 3712
+        text: |-
+          }while( (rc&0xFF)==SQLITE_BUSY && pBt->inTransaction==TRANS_NONE &&
+                    btreeInvokeBusyHandler(pBt) );
+      - file: src/backend/executor/cypher_executor.c
+        line: 1041
+        text: if (result && sqlite_error_is_busy(executor->db)) mark_busy(result);
+saving:
+  title: The new page is forced into the file before the answer
+  picture:
+    kind: disk
+    files:
+      - name: Database file
+        holds: data
+  steps:
+    - text: A client sets Ana’s age to 32. The extension runs the write as one SQLite transaction, unless the program has opened a larger one.
+      show: [change, hold]
+      code:
+        - file: src/backend/executor/cypher_executor.c
+          line: 1008
+          text: sqlite3_exec(executor->db, "SAVEPOINT graphqlite_query", NULL, NULL, NULL) == SQLITE_OK;
+    - text: The page with Ana’s age is changed in memory. Before the file is touched, the old page is copied to a rollback journal, and the journal is forced to disk.
+      show: [apply]
+      code:
+        - repo: sqlite/sqlite
+          ref: version-3.51.3
+          file: src/pager.c
+          line: 6608
+          text: rc = syncJournal(pPager, 0);
+    - text: The new page is written into the database file, which is forced to disk as SQLite does by default. Deleting the journal then makes the change count.
+      show: [file]
+      code:
+        - repo: sqlite/sqlite
+          ref: version-3.51.3
+          file: src/pager.c
+          line: 6669
+          text: rc = sqlite3PagerSync(pPager, zSuper);
+        - repo: sqlite/sqlite
+          ref: version-3.51.3
+          file: src/pager.c
+          line: 2107
+          text: rc = sqlite3OsDelete(pPager->pVfs, pPager->zJournal, pPager->extraSync);
+        - repo: sqlite/sqlite
+          ref: version-3.51.3
+          file: src/pager.c
+          line: 5057
+          text: sqlite3PagerSetFlags(pPager, (SQLITE_DEFAULT_SYNCHRONOUS+1)|PAGER_CACHESPILL);
+    - text: Only then does the call return to the program. Neither the extension nor its Python and Rust packages change how SQLite saves.
+      show: [answer]
+      code:
+        - file: src/backend/executor/cypher_executor.c
+          line: 1054
+          text: if (sqlite3_exec(executor->db, "RELEASE graphqlite_query", NULL, NULL, NULL) != SQLITE_OK) {
+        - file: bindings/python/src/graphqlite/connection.py
+          line: 427
+          text: conn = sqlite3.connect(str(database), **kwargs)
+        - file: bindings/rust/src/connection.rs
+          line: 34
+          text: let conn = rusqlite::Connection::open(path)?;
+  note:
+    about: The removal of the journal is not forced
+    text: By default SQLite does not force the directory to disk after deleting the journal. A power cut just then could bring the journal back and undo the last change. PRAGMA synchronous=EXTRA forces it.
+    code:
+      - repo: sqlite/sqlite
+        ref: version-3.51.3
+        file: src/pager.c
+        line: 2107
+        text: rc = sqlite3OsDelete(pPager->pVfs, pPager->zJournal, pPager->extraSync);

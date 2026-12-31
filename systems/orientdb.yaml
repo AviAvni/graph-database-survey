@@ -203,7 +203,7 @@ features:
     evidence: https://orientdb.dev/docs/3.2.x/internals/Write-Ahead-Log.html
     quote: 'Flush is performed every second in background thread (it is trade off between performance and durability).'
     confirmed_by_run: true
-    note: Atomic multi statement transactions. By default the write-ahead log is flushed about once a second, not on each commit.
+    note: Atomic multi statement transactions. By default the write-ahead log is flushed about once a second, not on each commit. In our test, a change was lost when the program was killed right after the answer.
   isolation_level:
     value: repeatable_read
     version: "3.2.59"
@@ -224,9 +224,9 @@ features:
     version: "3.2.59"
     checked: 2026-12-27
     evidence: https://github.com/orientechnologies/orientdb/blob/3.2.59/core/src/main/java/com/orientechnologies/orient/core/config/OGlobalConfiguration.java
-    quote: 'Indicates whether a force sync should be performed during WAL page flush'
+    quote: 'Maximum interval between WAL commits (in ms.)'
     confirmed_by_run: true
-    note: Settings such as storage.wal.syncOnPageFlush and storage.wal.commitTimeout.
+    note: The setting is storage.wal.commitTimeout, in milliseconds. Another one, storage.wal.syncOnPageFlush, is declared but nothing in the source code reads it.
   # Running it
   embedded:
     value: yes

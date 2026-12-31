@@ -227,7 +227,7 @@ features:
     evidence: https://github.com/turing-db/turingdb#readme
     quote: '**Fully [ACID](https://docs.turingdb.ai/concepts/snapshots) with snapshot isolation**: transactions are atomic and consistent'
     confirmed_by_run: true
-    note: Writes are grouped in a change and become durable when it is submitted.
+    note: Writes are grouped in a change and become durable when it is submitted. By the source code, the list of commits is not forced to disk, so a power cut can still lose the last ones.
   isolation_level:
     value: snapshot
     version: "3.1"

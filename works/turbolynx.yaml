@@ -1,0 +1,291 @@
+version: d54b52a
+repo: turbolynx-dslab/TurboLynx
+ref: d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9
+checked: 2026-12-31
+storing:
+  title: Columns and neighbour lists in blocks of rows, on disk
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: An import writes the people into blocks of rows called extents, with a column for each property. A person’s place is the extent’s number and the row in it.
+      show:
+        - id: person
+          name: Person, extent 0
+          head: [row, name, age]
+          rows:
+            - [p0 0, p0 Ana, p0 31]
+            - [p1 1, p1 Ben, p1 25]
+            - [p2 2, p2 Cara, p2 42]
+      code:
+        - file: src/loader/bulkload_pipeline.cpp
+          line: 1084
+          text: ExtentID new_eid = bulkload_ctx.ext_mng.CreateExtent(*(bulkload_ctx.client.get()), data, *partition_cat, *property_schema_cat);
+        - file: src/include/storage/delta_store.hpp
+          line: 44
+          text: return (uint64_t(extent_id) << 32) | uint64_t(row_offset);
+    - text: The extent also gets a column of outgoing KNOWS lists, one list for each of its people. An entry holds the neighbour’s place and the relationship’s number.
+      show:
+        - id: out
+          name: KNOWS, outgoing
+          rows:
+            - [p0 0, p1 1, p2 2]
+            - [p1 1, p3 3]
+            - [p2 2, p3 3, p4 4]
+      code:
+        - file: src/loader/bulkload_pipeline.cpp
+          line: 825
+          text: adj_list_buffers[cur_vertex_localextentID].store((uint32_t)cur_src_seqno, ve.dst_pid, ve.epid);
+        - file: src/loader/bulkload_pipeline.cpp
+          line: 766
+          text: bulkload_ctx.ext_mng.AppendChunkToExistingExtent(
+    - text: A second column holds the incoming lists, built by reading the same file again. So a query can follow KNOWS from either end.
+      show:
+        - id: in
+          name: KNOWS, incoming
+          beside: true
+          rows:
+            - [p1 1, p0 0]
+            - [p2 2, p0 0]
+            - [p3 3, p1 1, p2 2]
+            - [p4 4, p2 2]
+      code:
+        - file: src/loader/bulkload_pipeline.cpp
+          line: 1608
+          text: |-
+            reader.GetDstColumnInfo(src_column_idx, bwd_src_label); // Reverse
+                        reader.GetSrcColumnInfo(dst_column_idx, bwd_dst_label); // Reverse
+        - file: src/loader/bulkload_pipeline.cpp
+          line: 1807
+          text: AppendFlatAdjListChunk(bulkload_ctx, LogicalType::BACKWARD_ADJLIST, cur_part_id,
+    - text: A later change leaves the extent as it is. The person’s whole record is written to a log file, and the new copy is kept in memory.
+      show:
+        - id: delta
+          name: Changed, in memory
+          head: [name, age]
+          rows:
+            - [p0 Ana, p0 32]
+        - id: wal
+          name: delta.wal
+          beside: true
+          rows:
+            - [p0 Ana, p0 32]
+      code:
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1370
+          text: wal->LogUpdateNodeV2(target_logical_pid, logical_id, keys,
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1375
+          text: AppendNodeDeltaRow(h, target_logical_pid, std::move(keys),
+  note:
+    about: Without an import it is different
+    text: People and relationships made with CREATE start in memory and in the log. A checkpoint later moves the people into extents. The new relationships stay in memory and in the log.
+    code:
+      - file: src/main/capi/turbolynx-c.cpp
+        line: 3910
+        text: uint32_t inmem_eid = delta_store.GetOrAllocateInMemoryExtentID(
+      - file: src/main/capi/turbolynx-c.cpp
+        line: 3977
+        text: duckdb::LogAndApplyInsertEdge(h->database->instance->wal_writer.get(),
+      - file: src/main/capi/turbolynx-c.cpp
+        line: 1797
+        text: wal.LogInsertEdge((uint16_t)epid, src_vid, entry.dst_vid,
+asking:
+  title: Chunks of rows pushed from one operator to the next
+  picture:
+    kind: plan
+    style: batch
+    size: 1,024
+    tray: Rows
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Scan for Ana
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: other
+        name: Not the same twice?
+      - does: name
+        name: Read names
+      - does: give
+        name: Give to client
+    data:
+      name: Outgoing KNOWS lists
+      zone: Disk
+      widths: [2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: An optimiser turns the query into a plan, choosing the joins by cost. Operators pass rows on in chunks of up to 1,024. The picture shows joins that use the lists.
+      show: [plan]
+      code:
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 2436
+          text: h->planner->execute(boundQuery.get());
+        - file: src/include/common/vector_size.hpp
+          line: 17
+          text: '#define STANDARD_VECTOR_SIZE 1024'
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 4607
+          text: exec->ExecutePipeline();
+    - text: There is no index on names. The names of the people are read through and tested, a chunk at a time, and Ana’s place comes out.
+      show: [find]
+      code:
+        - file: src/execution/execution/physical_operator/physical_node_scan.cpp
+          line: 934
+          text: |-
+            else if (filter_pushdown_type == FilterPushdownType::FP_EQ) {
+                        res = context.client->graph_storage_wrapper->doScan(
+    - text: Ana’s place says which extent holds her list. The list is read, and the chunk now has two rows, one for Ben and one for Cara.
+      show: [hop1]
+      code:
+        - file: src/execution/execution/physical_operator/physical_adjidxjoin.cpp
+          line: 728
+          text: |-
+            context.client->graph_storage_wrapper->getAdjListFromVid(
+                                *state.adj_it, state.adj_col_idxs[state.adj_idx], state.prev_eid,
+    - text: The chunk goes through the next join. Ben leads to Dan, and Cara to Dan and Eve. A test drops any row that used one relationship twice.
+      show: [hop2]
+      code:
+        - file: src/converter/cypher2orca_converter.cpp
+          line: 2430
+          text: |-
+            CExpression *ne = CUtils::PexprScalarCmp(
+                                            mp_, cur_id, prev.id_colref,
+                                            IMDType::EcmptNEq);
+    - text: Names are fetched by place. The result chunks are collected, and the client gets them when the whole plan has run.
+      show: [give]
+      code:
+        - file: src/execution/execution/physical_operator/physical_id_seek.cpp
+          line: 460
+          text: doSeekColumnar(context, seek_input, chunk, state, state.target_eids,
+        - file: src/execution/execution/physical_operator/physical_produce_results.cpp
+          line: 143
+          text: state.resultChunks.push_back(move(copyChunk));
+sharing:
+  title: Each opening keeps its own changes, and no writer waits
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: Changes, a copy for each program
+  steps:
+    - text: Say each client is a program that has opened the same database. Opening loads the logged changes into its own memory. A long read finds that Ana is 31.
+      show: [read]
+      code:
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1534
+          text: duckdb::WALReader::Replay(string(dbname), h->database->instance->delta_store,
+    - text: A second program sets Ana’s age. It logs the new record and changes its own copy. The first program does not see it.
+      show: [start first]
+      code:
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1370
+          text: wal->LogUpdateNodeV2(target_logical_pid, logical_id, keys,
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1375
+          text: AppendNodeDeltaRow(h, target_logical_pid, std::move(keys),
+    - text: Two more programs write, one to Ben and one to Ana. Nothing checks for the others. Opening takes a shared lock only, and all add to the same log.
+      show: [start second + start third]
+      code:
+        - file: src/storage/cache/chunk_cache_manager.cc
+          line: 107
+          text: fl.l_type   = F_RDLCK;
+        - file: src/storage/wal.cpp
+          line: 75
+          text: fd_ = ::open(path_.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+    - text: There are no transactions. Each write is done once its record is in the log. The record logged last for Ana is the one a later opening keeps.
+      show: [commit first, commit second, commit third]
+      code:
+        - file: src/storage/wal.cpp
+          line: 221
+          text: if (Fdatasync(fd_) != 0) {
+        - file: src/storage/wal.cpp
+          line: 750
+          text: ds.InvalidateCurrentVersion(logical_id);
+    - text: The long read looks at Ana again. Its program has not read the log since it opened the database, so it still finds 31.
+      show: [see, end]
+      code:
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1534
+          text: duckdb::WALReader::Replay(string(dbname), h->database->instance->delta_store,
+  note:
+    about: Writing the data files is different
+    text: A checkpoint writes the data files. That needs the only lock on them, so it fails while another program has the database open.
+    code:
+      - file: src/storage/cache/chunk_cache_manager.cc
+        line: 204
+        text: fl.l_type   = F_WRLCK;
+      - file: src/storage/cache/chunk_cache_manager.cc
+        line: 210
+        text: '"Cannot acquire write lock: another reader or writer is active. "'
+saving:
+  title: Each changed record is forced to the log before the call returns
+  picture:
+    kind: disk
+    files:
+      - name: Data files
+        holds: data
+      - name: Log of changes
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. TurboLynx first runs the MATCH to find Ana, then takes a copy of her record and puts the new age in it.
+      show: [change, hold]
+      code:
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1336
+          text: if (!SnapshotCurrentNodeRecord(h, *chunk, row, logical_id,
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1349
+          text: ApplySetItemsToSnapshot(keys, values, property_items);
+    - text: The whole new record is added to a log file, and the log is forced to disk. With no transactions, each changed record is logged and forced on its own.
+      show: [log, force]
+      code:
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1370
+          text: wal->LogUpdateNodeV2(target_logical_pid, logical_id, keys,
+        - file: src/storage/wal.cpp
+          line: 208
+          text: ssize_t n = ::write(fd_, p, remaining);
+        - file: src/storage/wal.cpp
+          line: 221
+          text: if (Fdatasync(fd_) != 0) {
+    - text: Then the old record in memory is marked as gone, the new one is added, and the call returns. Opening the database later replays the log.
+      show: [apply, answer]
+      code:
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1374
+          text: InvalidateCurrentNodeVersion(delta_store, logical_id);
+        - file: src/main/capi/turbolynx-c.cpp
+          line: 1534
+          text: duckdb::WALReader::Replay(string(dbname), h->database->instance->delta_store,
+  note:
+    about: At a checkpoint it is different
+    text: After 10,000 changed records, by default, a checkpoint moves them into the data files and empties the log. It writes the catalogue of those files without forcing it to disk.
+    code:
+      - file: src/main/capi/turbolynx-c.cpp
+        line: 3749
+        text: static idx_t g_auto_compact_row_threshold = 10000;
+      - file: src/catalog/catalog_serializer.cpp
+        line: 57
+        text: |-
+          out_.close();
+              std::filesystem::rename(tmp_path_, final_path);
+      - file: src/main/capi/turbolynx-c.cpp
+        line: 1776
+        text: context.db->wal_writer->Truncate();

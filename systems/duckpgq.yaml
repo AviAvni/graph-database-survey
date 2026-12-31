@@ -34,7 +34,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://duckpgq.org/documentation/property_graph/
     quote: 'The tables will be divided into vertex tables and edge tables, having a primary key-foreign key relationship.'
-    note: A property graph is a layer over DuckDB tables. Path queries build lists of neighbours (CSR) in memory when they run.
+    note: A property graph is a layer over DuckDB tables. Path queries build lists of neighbours (CSR) in memory when they run, unless the user has created a CSR index, which keeps them.
   engine:
     value: DuckDB's
     version: "1.0.0"

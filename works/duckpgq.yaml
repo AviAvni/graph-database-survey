@@ -1,0 +1,313 @@
+version: 1.0.0
+repo: cwida/duckpgq-extension
+ref: 6840929e7b7dd68b9887af766e3f2fec070defef
+checked: 2026-12-31
+storing:
+  title: Ordinary DuckDB tables, with a graph described on top
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: People and who knows whom are two ordinary DuckDB tables, here in a database file. “Ana knows Ben” is one row, with Ana’s id and Ben’s id.
+      show:
+        - id: person
+          name: Person
+          head: [id, name, age]
+          rows:
+            - [p0 1, p0 Ana, p0 31]
+            - [p1 2, p1 Ben, p1 25]
+            - [p2 3, p2 Cara, p2 42]
+        - id: knows
+          name: Knows
+          beside: true
+          head: [src, dst]
+          rows:
+            - [p0 1, p1 2]
+            - [p0 1, p2 3]
+            - [p1 2, p3 4]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/table/row_group.cpp
+          line: 987
+          text: col_data.Scan(transaction, state.vector_index, state.column_scans[i], result.data[i], max_count);
+        - file: src/core/functions/table/create_property_graph.cpp
+          line: 352
+          text: table = GetPropertyGraphTableEntry(context, *edge_table);
+    - text: DuckDB cuts a table into groups of 122,880 rows, and keeps each column of a group apart. So a query reads only the columns that it needs.
+      show:
+        - id: names
+          name: name column
+          rows:
+            - [p0 Ana]
+            - [p1 Ben]
+            - [p2 Cara]
+        - id: ages
+          name: age column
+          beside: true
+          rows:
+            - [p0 31]
+            - [p1 25]
+            - [p2 42]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/storage_manager.cpp
+          line: 458
+          text: idx_t row_group_size = DEFAULT_ROW_GROUP_SIZE;
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/table/row_group.cpp
+          line: 987
+          text: col_data.Scan(transaction, state.vector_index, state.column_scans[i], result.data[i], max_count);
+    - text: CREATE PROPERTY GRAPH checks that every id in Knows belongs to a person. It copies no data, and only writes the description of the graph into one more table.
+      show:
+        - id: graph
+          name: __duckpgq_internal
+          head: [graph, table, from, to]
+          rows:
+            - [g, Person, '', '']
+            - [g, Knows, src, dst]
+      code:
+        - file: src/core/functions/table/create_property_graph.cpp
+          line: 482
+          text: pg_info->verified &= VerifyEdgeTable(context, *new_conn, edge_table);
+        - file: src/duckpgq_state.cpp
+          line: 364
+          text: run("INSERT INTO __duckpgq_internal VALUES " + StringUtil::Join(rows, ", "));
+  note:
+    about: A path of any length is different
+    text: For a path of any length, DuckPGQ first collects from the tables who is next to whom, in lists in memory. A pattern of fixed length, as here, does not need them.
+    code:
+      - file: src/core/functions/table/match.cpp
+        line: 230
+        text: AddPathFinding(final_select_node, conditions, previous_vertex_element->variable_binding,
+      - file: src/core/functions/table/match.cpp
+        line: 228
+        text: '} else if (edge_subpath->upper > 1) {'
+asking:
+  title: The pattern becomes joins, which DuckDB runs in batches
+  picture:
+    kind: plan
+    style: batch
+    size: 2,048
+    tray: Rows
+    query:
+      - FROM GRAPH_TABLE (g MATCH
+      - '  (a:Person WHERE a.name = ''Ana'')'
+      - '  -[:Knows]->(b:Person)-[:Knows]->(c:Person)'
+      - '  COLUMNS (c.name))'
+    plan:
+      - does: find
+        name: Find Ana
+      - does: hop1
+        name: Join Knows
+      - does: hop2
+        name: Join Knows
+      - does: other
+        name: Join Person
+      - does: give
+        name: Give names
+    data:
+      name: Knows table, read by each join
+      zone: Disk
+      widths: [1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: DuckPGQ rewrites the pattern into an ordinary SQL query with joins. Nothing is asked about b, and id is Person’s primary key, so the two Knows rows are joined directly. DuckDB then picks the order of the joins.
+      show: [plan]
+      code:
+        - file: src/core/functions/table/match.cpp
+          line: 331
+          text: node = TranslateMatch(context, *duckpgq_state, *branches[0], *pg_table, PGQMatchNumberSQL(0, 1), true);
+        - file: src/core/functions/table/match_vertex_elimination.cpp
+          line: 263
+          text: if (!HasUniqueConstraint(*vertex_table, keys)) {
+    - text: DuckDB reads the Person table and keeps the row whose name is Ana. Rows travel in chunks of up to 2,048, and this one has a single row.
+      show: [find]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/execution/operator/scan/physical_table_scan.cpp
+          line: 181
+          text: function.function(context.client, data, chunk);
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/include/duckdb/common/vector_size.hpp
+          line: 16
+          text: '#define DEFAULT_STANDARD_VECTOR_SIZE 2048U'
+    - text: The first join puts one side into a hash table and runs the other past it. As drawn, Ana’s id is in the table, and the rows of Knows are checked against it, leaving Ben and Cara.
+      show: [hop1]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/execution/physical_plan/plan_comparison_join.cpp
+          line: 244
+          text: auto &join = Make<PhysicalHashJoin>(op, left, right, std::move(op.conditions), op.join_type,
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/execution/operator/join/physical_hash_join.cpp
+          line: 2327
+          text: sink.hash_table->Probe(state.scan_structure, state.lhs_join_keys, state.join_key_state, state.probe_state);
+    - text: A second join does the same from Ben and Cara. A row of Knows now starts where one of the first join ended. Ben leads to Dan, Cara to Dan and Eve.
+      show: [hop2]
+      code:
+        - file: src/core/functions/table/match_vertex_elimination.cpp
+          line: 379
+          text: "conditions.push_back(make_uniq<ComparisonExpression>(\n\t\t\t\t    ExpressionType::COMPARE_EQUAL,\n\t\t\t\t    CreateColumnRefExpression(reference.edge_keys[position], reference.edge_alias),\n\t\t\t\t    CreateColumnRefExpression(representative_column, representative.edge_alias)));"
+    - text: A last join with Person finds the names of the three rows, Dan, Dan and Eve. They leave the query as one small chunk.
+      show: [give]
+      code:
+        - file: src/core/functions/table/match_vertex_elimination.cpp
+          line: 360
+          text: "conditions.push_back(CreateMatchJoinExpression(reference.vertex_keys, reference.edge_keys, vertex_alias,\n\t\t\t\t                                               reference.edge_alias));"
+sharing:
+  title: Readers keep their snapshot, and a clashing write is refused
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: Tables, with older values kept
+  steps:
+    - text: A long read starts, as one query on its own connection. Its transaction notes which changes were committed by then, and sees only those. It finds that Ana is 31.
+      show: [read]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/transaction/duck_transaction_manager.cpp
+          line: 95
+          text: SnapshotView view(transaction_id, VisibilityBound::Before(start_time));
+    - text: A write sets Ana’s age to 32. It takes no lock that stops readers. The new value is kept as a new version, and the old one stays for those who started earlier.
+      show: [start first]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/execution/operator/persistent/physical_update.cpp
+          line: 180
+          text: table.Update(update_state, context.client, tableref, row_ids, columns, update_chunk);
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/table/update_segment.cpp
+          line: 1458
+          text: CheckForConflicts(UpdateInfo::Get(root_pin).next, transaction, ids, sel, count,
+    - text: A write to Ben goes ahead, as it changes another row. A write to Ana’s age finds a change to her row that it cannot see, and fails at once. The program must try again.
+      show: [start second + fail third]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/table/update_segment.cpp
+          line: 683
+          text: '} else if (info.version_number.load() >= transaction.view.visibility_bound) {'
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/table/update_segment.cpp
+          line: 691
+          text: throw TransactionException("Conflict on update!");
+    - text: The other two writes commit, one after the other, while the long read is still running.
+      show: [commit first, commit second]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/transaction/duck_transaction_manager.cpp
+          line: 358
+          text: held_wal_lock = storage_manager.GetWALLock();
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/transaction/duck_transaction_manager.cpp
+          line: 403
+          text: error = transaction.Commit(db, info, std::move(commit_state));
+    - text: The long read looks at Ana again. The new value was committed after it started, so it still finds 31. It ends, and the old values can be cleared away.
+      show: [see, end + forget]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/include/duckdb/transaction/update_info.hpp
+          line: 82
+          text: if (info.AppliesToTransaction(view)) {
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/transaction/duck_transaction_manager.cpp
+          line: 453
+          text: CleanupTransactions();
+saving:
+  title: The log is forced to disk before the query returns
+  picture:
+    kind: disk
+    files:
+      - name: Database file
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32 with an UPDATE. The graph is made of these tables, so this is a plain DuckDB write. The change is first held by its transaction.
+      show: [change, hold]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/execution/operator/persistent/physical_update.cpp
+          line: 180
+          text: table.Update(update_state, context.client, tableref, row_ids, columns, update_chunk);
+    - text: A statement on its own commits when it ends. The change is written to the write-ahead log, and the log is forced to disk.
+      show: [log, force]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/transaction/duck_transaction.cpp
+          line: 249
+          text: undo_buffer.WriteToWAL(*wal, commit_state.get());
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/write_ahead_log.cpp
+          line: 574
+          text: writer->Sync();
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/common/local_file_system.cpp
+          line: 846
+          text: bool sync_success = ::fdatasync(fd) == 0;
+    - text: Only then does the query return to the program.
+      show: [apply, answer]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/main/client_context_execution.cpp
+          line: 110
+          text: transaction.Commit();
+    - text: Later the database file takes in the changes, by default when the log passes 16 MiB, and the log starts afresh. After a crash, the log is replayed when the file is opened.
+      show: [file, empty]
+      code:
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/storage_manager.cpp
+          line: 981
+          text: if (expected_wal_size > config.checkpoint_wal_size) {
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/storage_manager.cpp
+          line: 925
+          text: checkpointer->CreateCheckpoint();
+        - repo: duckdb/duckdb
+          ref: 8d78114e90a53823803660bf821f6073ac87da8c
+          file: src/storage/storage_manager.cpp
+          line: 596
+          text: wal = WriteAheadLog::Replay(context, *this, wal_path);
+  note:
+    about: Without a file name nothing is saved
+    text: DuckDB opened without a file name keeps all tables in memory only. Then nothing is left after the program ends.
+    code:
+      - repo: duckdb/duckdb
+        ref: 8d78114e90a53823803660bf821f6073ac87da8c
+        file: src/storage/storage_manager.cpp
+        line: 162
+        text: path = IN_MEMORY_PATH;

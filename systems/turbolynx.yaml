@@ -49,7 +49,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/turbolynx-dslab/TurboLynx/blob/d54b52aa3cf4ab5e43fb1b45ccf882dfc2f179c9/docs/documentation/internals/storage.md
     quote: 'A write-lock holder blocks all readers and vice versa.'
-    note: A file lock between processes.
+    note: A file lock between processes. By the source code, a SET alone only adds to the log and doesn't take this lock; it is taken when the data files are written.
   execution:
     value: In batches, on several processors
     version: "d54b52a"

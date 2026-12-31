@@ -1,0 +1,250 @@
+version: 4.0.2
+repo: surrealdb/surrealdb
+ref: v4.0.2
+checked: 2026-12-31
+storing:
+  title: Records and their graph keys in one sorted map, in memory
+  picture:
+    kind: tables
+    zone: Memory
+  steps:
+    - text: By default everything is in memory, as keys in sorted order. Every person is a record, and its key names the table person and the record’s id.
+      show:
+        - id: people
+          name: Records of person
+          head: [key, value]
+          rows:
+            - ['person, ana', 'p0 {name:"Ana", age:31}']
+            - ['person, ben', 'p1 {name:"Ben", age:25}']
+      code:
+        - file: surrealdb/server/src/cli/start.rs
+          line: 63
+          text: "#[arg(default_value = \"memory\")]\n\tpath: String,"
+        - repo: surrealdb/surrealmx
+          ref: v1.1.0
+          file: src/tx.rs
+          line: 1091
+          text: let entry = self.database.datastore.get_or_insert_with(key.clone(), || {
+    - text: “Ana knows Ben” is made with RELATE. It becomes a record of its own in the table knows, which names both ends.
+      show:
+        - id: knows
+          name: Records of knows
+          head: [key, value]
+          rows:
+            - ['knows, 1', 'k0 {in: ana, out: ben}']
+      code:
+        - file: surrealdb/core/src/exec/vm/write_storage.rs
+          line: 671
+          text: "row.current.put(&IN, Value::RecordId(l));\n\t\t\trow.current.put(&OUT, Value::RecordId(r));"
+    - text: Each end gets a graph key that sorts next to it, outgoing on Ana and incoming on Ben. The key ends with the person at the other end.
+      show:
+        - id: keys
+          name: Graph keys of person
+          rows:
+            - [p0 ana, out, k0 knows 1, p1 ben]
+            - [p1 ben, in, k0 knows 1, p0 ana]
+      code:
+        - file: surrealdb/core/src/exec/vm/write_storage.rs
+          line: 611
+          text: "let ltr = pointer_key(&ctx, &l, Dir::Out, &rid, &r)?;\n\t\t\tlet rtl = pointer_key(&ctx, &r, Dir::In, &rid, &l)?;"
+        - file: surrealdb/core/src/exec/vm/write_storage.rs
+          line: 1382
+          text: "(\"target_table\", KeyField::Str(target.table.as_str())),\n\t\t\t(\"target_key\", KeyField::Id(&target.key)),"
+    - text: The record of the relationship gets two graph keys too, one to each end. So one RELATE writes a record and four keys.
+      show:
+        - id: edgekeys
+          name: Graph keys of knows
+          rows:
+            - [k0 knows 1, in, p0 ana]
+            - [k0 knows 1, out, p1 ben]
+      code:
+        - file: surrealdb/core/src/exec/vm/write_storage.rs
+          line: 636
+          text: "let etl = graph_key(&ctx, &rid, Dir::In, &l)?;\n\t\t\t\tlet etr = graph_key(&ctx, &rid, Dir::Out, &r)?;"
+asking:
+  title: One hop at a time for all rows, along the graph keys
+  picture:
+    kind: plan
+    style: batch
+    tray: Ids
+    query:
+      - person:ana->knows->person
+      - '          ->knows->person.name;'
+    plan:
+      - does: find
+        name: Start at the id
+      - does: hop1
+        name: Follow knows
+      - does: hop2
+        name: Follow knows
+      - does: give
+        name: Read names
+    data:
+      name: Graph keys, outgoing
+      zone: Memory
+      widths: [2, 2, 2]
+      rows:
+        - of: 0
+          cells: [p0 ana, knows 1, p1 ben]
+        - of: 0
+          cells: [p0 ana, knows 2, p2 cara]
+        - of: 1
+          cells: [p1 ben, knows 3, p3 dan]
+        - of: 2
+          cells: [p2 cara, knows 4, p3 dan]
+        - of: 2
+          cells: [p2 cara, knows 5, p4 eve]
+  steps:
+    - text: The query is run by a small program. It takes the hops of the path one after another, each for everything the hop before has reached.
+      show: [plan]
+      code:
+        - file: surrealdb/core/src/exec/vm/graph.rs
+          line: 419
+          text: for (at_hop, hop) in self.spec.hops.iter().enumerate() {
+    - text: The query starts at the record id person:ana. Nobody has to be searched for.
+      show: [find]
+      code:
+        - file: surrealdb/core/src/exec/vm/graph.rs
+          line: 468
+          text: extract_record_ids_into(value, &mut sources);
+    - text: Ana’s outgoing knows keys are read in order. For a user with full rights, such as root, each key gives the person at once, and no knows record is read.
+      show: [hop1]
+      code:
+        - file: surrealdb/core/src/exec/vm/ir_lower/graph.rs
+          line: 568
+          text: Some(vertex) if fuse => through_hop(hop, *vertex)?,
+        - file: surrealdb/core/src/exec/vm/graph.rs
+          line: 1983
+          text: untargeted.extend(reach(targets, dir, decoded.edge, decoded.target, None, out));
+    - text: The same is then done for Ben and Cara. Dan is reached twice, once through each of them, and stays twice in the list.
+      show: [hop2]
+      code:
+        - file: surrealdb/core/src/exec/vm/graph.rs
+          line: 890
+          text: for group in sources.chunks(SOURCES_PER_FILL) {
+    - text: Then .name reads the records of Dan, Dan and Eve, and the list of names goes to the client in one answer.
+      show: [give]
+      code:
+        - file: surrealdb/core/src/exec/vm/access/field.rs
+          line: 89
+          text: Box::pin(field_of_record(rid, name, &ctx, slot)).await?
+sharing:
+  title: Nobody waits, and a write that loses a clash is run again
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: Records, with older versions
+  steps:
+    - text: A long read starts. The query has a transaction of its own, which reads the data as it was when it began. It finds that Ana is 31.
+      show: [read]
+      code:
+        - file: surrealdb/kvs-mem/src/lib.rs
+          line: 102
+          text: let txn = db.transaction(write);
+        - repo: surrealdb/surrealmx
+          ref: v1.1.0
+          file: src/tx.rs
+          line: 1233
+          text: let res = self.fetch_in_datastore(lookup, self.version);
+    - text: A write to Ana starts. It locks nothing. Its change is kept in its own transaction until it commits.
+      show: [start first]
+      code:
+        - repo: surrealdb/surrealmx
+          ref: v1.1.0
+          file: src/tx.rs
+          line: 1387
+          text: self.writeset.insert(key, Some(val));
+    - text: Two more writes start, one to Ben and one to Ana. Neither waits.
+      show: [start second + start third]
+      code:
+        - file: surrealdb/kvs-mem/src/lib.rs
+          line: 106
+          text: txn.with_snapshot_isolation()
+        - file: surrealdb/core/src/dbs/executor.rs
+          line: 3819
+          text: .transaction(transaction_type)
+    - text: The first two commit. A commit checks whether someone else has committed one of the same keys since it began. Ben’s write has no such clash.
+      show: [commit first, commit second]
+      code:
+        - repo: surrealdb/surrealmx
+          ref: v1.1.0
+          file: src/tx.rs
+          line: 921
+          text: .read(s, |tx| self.check_concurrent_commit(tx, &commit_entry, has_writes));
+    - text: The third write finds a clash and is refused. For a statement outside BEGIN, the server runs it again from the start, up to ten runs, and here it then commits.
+      show: [commit third]
+      code:
+        - repo: surrealdb/surrealmx
+          ref: v1.1.0
+          file: src/tx.rs
+          line: 2584
+          text: return Err(Error::KeyWriteConflict);
+        - file: surrealdb/core/src/dbs/executor.rs
+          line: 74
+          text: 'const STATEMENT_CONFLICT_ATTEMPTS: u32 = 10;'
+        - file: surrealdb/core/src/dbs/executor.rs
+          line: 3594
+          text: "stmt = next;\n\t\t\tattempt += 1;"
+    - text: The long read looks at Ana again and still finds 31, as when it began. It ends, and the old versions it needed can then be dropped.
+      show: [see, end + forget]
+      code:
+        - repo: surrealdb/surrealmx
+          ref: v1.1.0
+          file: src/tx.rs
+          line: 1125
+          text: let remaining = w.map(|w| v.gc_older_versions(w));
+  note:
+    about: Between BEGIN and COMMIT it is different
+    text: In a transaction that the client opens with BEGIN, the server does not run anything again. The later of two writers of Ana gets a transaction conflict and has to retry.
+    code:
+      - file: surrealdb/core/src/dbs/executor.rs
+        line: 403
+        text: Some(QueryError::TransactionConflict)
+      - file: surrealdb/kvs/src/err.rs
+        line: 86
+        text: '#[error("Transaction conflict: {0}. This transaction can be retried")]'
+saving:
+  title: Nothing is written to disk unless a path asks for it
+  picture:
+    kind: disk
+    files:
+      - name: Write-ahead log
+        holds: log
+        'off': true
+  steps:
+    - text: A client sets Ana’s age to 32. The change is first collected in the transaction, in memory.
+      show: [change, hold]
+      code:
+        - repo: surrealdb/surrealmx
+          ref: v1.1.0
+          file: src/tx.rs
+          line: 1387
+          text: self.writeset.insert(key, Some(val));
+    - text: The commit puts the new version into the data in memory, where others can now see it.
+      show: [apply]
+      code:
+        - repo: surrealdb/surrealmx
+          ref: v1.1.0
+          file: src/tx.rs
+          line: 1035
+          text: let entry = Self::publish_merge(&self.database, version, Merge::new(writeset));
+    - text: The client gets its answer. A server started without a path, as the Docker image also does by default, has written nothing to disk, so a restart starts empty.
+      show: [answer]
+      code:
+        - file: surrealdb/kvs-mem/src/lib.rs
+          line: 351
+          text: inner.commit().map_err(kvs_error)?;
+        - file: surrealdb/kvs-mem/src/lib.rs
+          line: 183
+          text: Database::new_with_options(opts)
+    - text: To keep data, start with a surrealkv path. Then by default every commit, such as a new age of 33, goes to a log that is forced to disk before the client is answered.
+      show: ['on', change, log, force, apply, answer]
+      code:
+        - file: surrealdb/kvs-surrealkv/src/cnf.rs
+          line: 87
+          text: "} else {\n\t\tSyncMode::Every"
+        - file: surrealdb/kvs-surrealkv/src/lib.rs
+          line: 257
+          text: "inner.set_durability(if self.sync && sync {\n\t\t\tDurability::Immediate"

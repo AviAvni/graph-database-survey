@@ -1,0 +1,296 @@
+version: 4.0.0
+repo: arangodb/arangodb
+ref: v4.0.0
+checked: 2026-12-31
+storing:
+  title: Documents and sorted indexes on disk, in RocksDB
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: Every person is a document in the collection Person. Its key in RocksDB is the collection’s number and a number for the document. The value is the whole document.
+      show:
+        - id: docs
+          name: Documents
+          head: [key, value]
+          rows:
+            - [Person 101, 'p0 {_key:"ana",age:31}']
+            - [Person 102, 'p1 {_key:"ben",age:25}']
+      code:
+        - file: arangod/RocksDBEngine/RocksDBKey.cpp
+          line: 245
+          text: |-
+            uint64ToPersistent(*_buffer, objectId);
+              uint64ToPersistent(*_buffer, documentId.id());
+        - file: arangod/RocksDBEngine/RocksDBCollection.cpp
+          line: 1571
+          text: key, rocksdb::Slice(doc.startAs<char>(), byteSize));
+    - text: The primary index leads from a document’s _key to that number. This is how the document of “Person/ana” is found.
+      show:
+        - id: primary
+          name: Primary index of Person
+          head: [_key, number]
+          rows:
+            - [p0 ana, p0 101]
+            - [p1 ben, p1 102]
+      code:
+        - file: arangod/RocksDBEngine/RocksDBKey.cpp
+          line: 257
+          text: |-
+            uint64ToPersistent(*_buffer, indexId);
+              _buffer->append(primaryKey.data(), primaryKey.size());
+    - text: “Ana knows Ben” is a document too, in the edge collection KNOWS. Its _from names Ana and its _to names Ben.
+      show:
+        - id: knows
+          name: Documents of KNOWS
+          head: [key, value]
+          rows:
+            - [KNOWS 201, k0 from ana to ben]
+            - [KNOWS 202, k1 from ana to cara]
+      code:
+        - file: arangod/RocksDBEngine/RocksDBIndexFactory.cpp
+          line: 144
+          text: |-
+            if (TRI_COL_TYPE_EDGE == col.type()) {
+                indexes.emplace_back(std::make_shared<RocksDBEdgeIndex>(
+                    IndexId::edgeFrom(), col, def, StaticStrings::FromString));
+    - text: An edge collection gets an edge index on _from. Its keys sort Ana’s relationships side by side, and each entry holds the node at the other end.
+      show:
+        - id: from
+          name: _from
+          rows:
+            - [p0 ana 201, p1 ben]
+            - [p0 ana 202, p2 cara]
+            - [p1 ben 203, p3 dan]
+      code:
+        - file: arangod/RocksDBEngine/RocksDBKey.cpp
+          line: 271
+          text: |-
+            _buffer->append(vertexId.data(), vertexId.length());
+              _buffer->push_back(_stringSeparator);
+              uint64ToPersistent(*_buffer, documentId.id());
+        - file: arangod/RocksDBEngine/RocksDBEdgeIndex.cpp
+          line: 832
+          text: RocksDBValue value = RocksDBValue::EdgeIndexValue(toFrom.stringView());
+    - text: A second edge index, on _to, holds the same relationships the other way round. So “who knows Dan?” is answered the same way.
+      show:
+        - id: to
+          name: _to
+          beside: true
+          rows:
+            - [p1 ben 201, p0 ana]
+            - [p2 cara 202, p0 ana]
+            - [p3 dan 203, p1 ben]
+      code:
+        - file: arangod/RocksDBEngine/RocksDBIndexFactory.cpp
+          line: 147
+          text: |-
+            indexes.emplace_back(std::make_shared<RocksDBEdgeIndex>(
+                    IndexId::edgeTo(), col, def, StaticStrings::ToString));
+asking:
+  title: A traversal follows the edge index, and rows travel in batches
+  picture:
+    kind: plan
+    style: batch
+    size: 1,000
+    tray: Batch
+    query:
+      - FOR a IN Person FILTER a.name == 'Ana'
+      - '  FOR c IN 2..2 OUTBOUND a KNOWS'
+      - '    RETURN c.name'
+    plan:
+      - does: find
+        name: Index on name
+      - does: hop1
+        name: Traverse, step 1
+      - does: hop2
+        name: Traverse, step 2
+      - does: give
+        name: Return names
+    data:
+      name: Edge index on _from
+      zone: Disk
+      widths: [1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Person/ana, p1 Person/ben]
+        - of: 0
+          cells: [p0 Person/ana, p2 Person/cara]
+        - of: 1
+          cells: [p1 Person/ben, p3 Person/dan]
+        - of: 2
+          cells: [p2 Person/cara, p3 Person/dan]
+        - of: 2
+          cells: [p2 Person/cara, p4 Person/eve]
+  steps:
+    - text: The query becomes a plan of blocks that pass rows on in batches of up to 1,000. One traversal block takes both steps along KNOWS.
+      show: [plan]
+      code:
+        - file: arangod/Aql/ExecutionBlock.h
+          line: 67
+          text: static constexpr size_t ProductionDefaultBatchSize = 1000;
+        - file: arangod/Aql/Executor/TraversalExecutor.cpp
+          line: 432
+          text: |-
+            while (!output.isFull()) {
+                if (traversalEnumerator()->isDone()) {
+    - text: An index on name, which the user has made, finds Ana without reading everybody.
+      show: [find]
+      code:
+        - file: arangod/Aql/Executor/IndexExecutor.cpp
+          line: 540
+          text: return _cursor->nextDocument(_documentProducer, output.numRowsLeft());
+    - text: The traversal reads Ana’s entries in the edge index, which give Ben and Cara. No relationship document is read. Entries once read are also cached in memory.
+      show: [hop1]
+      code:
+        - file: arangod/Graph/Cursors/SingleServerEdgeCursor.cpp
+          line: 336
+          text: VPackSlice edge = covering.at(coveringPosition);
+        - file: arangod/RocksDBEngine/RocksDBEdgeIndex.cpp
+          line: 440
+          text: auto finding = _cache->find(cacheKey.data(),
+    - text: It goes on depth first, with the edge index entries of Ben and then of Cara, or the other way round. A relationship is not used twice in one path.
+      show: [hop2]
+      code:
+        - file: arangod/Graph/TraverserOptions.cpp
+          line: 50
+          text: mode(Order::DFS),
+        - file: arangod/Graph/Enumerators/OneSidedEnumerator.cpp
+          line: 170
+          text: auto cursor = _provider.createNeighbourCursor(step, posPrevious);
+    - text: Only the people at the end of a path are read as documents, through the primary index. The names go back to the client.
+      show: [give]
+      code:
+        - file: arangod/Aql/Executor/TraversalExecutor.cpp
+          line: 394
+          text: currentPath->lastVertexToVelocyPack(*tmp.get());
+        - file: arangod/Graph/Providers/SingleServer/VertexLookup.cpp
+          line: 68
+          text: _trx->documentFastPathLocal(
+sharing:
+  title: Readers keep a snapshot, and a second writer is refused
+  picture:
+    kind: clients
+    keeps: values
+    locks: record
+    reads: snapshot
+    label: Documents, with older ones kept
+  steps:
+    - text: A long read starts. The query takes one snapshot of the database and uses it to the end. It finds that Ana is 31, and locks nothing.
+      show: [read]
+      code:
+        - file: arangod/RocksDBEngine/Methods/RocksDBReadOnlyMethods.cpp
+          line: 33
+          text: |-
+            _readOptions.snapshot =
+                  _db->GetSnapshot();  // must call ReleaseSnapshot later
+    - text: A write to Ana starts. It locks her key. The new version of her document stays in the writer’s transaction until it commits.
+      show: [start first]
+      code:
+        - file: arangod/RocksDBEngine/RocksDBPrimaryIndex.cpp
+          line: 667
+          text: s = mthds->GetForUpdate(_cf, key.string(), &val);
+    - text: A write to Ben runs at the same time. Another write query for Ana waits about a millisecond for the lock, then fails with error 1200. The client has to try again.
+      show: [start second + fail third]
+      code:
+        - file: arangod/RocksDBEngine/Methods/RocksDBTrxBaseMethods.cpp
+          line: 402
+          text: trxOpts.lock_timeout = 1;
+        - file: lib/Basics/RocksDBUtils.cpp
+          line: 133
+          text: |-
+            return {TRI_ERROR_ARANGO_CONFLICT,
+                            "timeout waiting to lock key " + status.ToString()};
+    - text: The other two writes commit. A query that began before such a commit, and then wants to change the same document, gets error 1200 too.
+      show: [commit first, commit second]
+      code:
+        - file: arangod/RocksDBEngine/Methods/RocksDBTrxBaseMethods.cpp
+          line: 516
+          text: rocksdb::Status s = _rocksTransaction->Commit();
+        - repo: arangodb/rocksdb
+          ref: c84d6c650760a22d0b30fefadd58aa340e91b8d8
+          file: utilities/transactions/pessimistic_transaction.cc
+          line: 1104
+          text: s = ValidateSnapshot(column_family, key, &tracked_at_seq);
+    - text: The long read looks at Ana again and still finds 31, from its snapshot. When it ends, the snapshot is released, and RocksDB can later drop the old version.
+      show: [see, end + forget]
+      code:
+        - file: arangod/RocksDBEngine/Methods/RocksDBReadOnlyMethods.cpp
+          line: 58
+          text: return _db->Get(_readOptions, cf, key, val);
+        - file: arangod/RocksDBEngine/Methods/RocksDBReadOnlyBaseMethods.cpp
+          line: 64
+          text: _db->ReleaseSnapshot(_readOptions.snapshot);
+  note:
+    about: A single write through the document API waits
+    text: A write of one document through the HTTP document API takes its snapshot after the lock. It waits up to a second for another writer, instead of failing at once.
+    code:
+      - file: arangod/RestHandler/RestDocumentHandler.cpp
+        line: 610
+        text: trxOpts.avoidSnapshot = !isMultiple;  // for now we only enable this for
+      - file: arangod/RocksDBEngine/Methods/RocksDBTrxBaseMethods.cpp
+        line: 394
+        text: trxOpts.lock_timeout = 1000;
+saving:
+  title: Answer first, force the log to disk a moment later
+  picture:
+    kind: disk
+    files:
+      - name: RocksDB data files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A query sets Ana’s age to 32. The new version of her document is first collected in the transaction, in memory.
+      show: [change, hold]
+      code:
+        - file: arangod/RocksDBEngine/RocksDBCollection.cpp
+          line: 1924
+          text: |-
+            s = mthds->PutUntracked(RocksDBColumnFamilyManager::get(
+                                          RocksDBColumnFamilyManager::Family::Documents),
+    - text: On commit, RocksDB adds the change to its write-ahead log and to a table in memory. The log is not forced to disk yet.
+      show: [log, apply]
+      code:
+        - file: arangod/RocksDBEngine/Methods/RocksDBTrxBaseMethods.cpp
+          line: 516
+          text: rocksdb::Status s = _rocksTransaction->Commit();
+    - text: By default a commit does not wait for the disk, so the client gets its answer now.
+      show: [answer]
+      code:
+        - file: arangod/RocksDBEngine/Methods/RocksDBTrxBaseMethods.cpp
+          line: 552
+          text: if (_state->waitForSync()) {
+        - file: arangod/RestServer/DatabaseFeatureOptions.h
+          line: 33
+          text: bool defaultWaitForSync = false;
+    - text: A thread in the background forces the log to disk, by default every 100 milliseconds. Until then a power cut can lose the latest commits.
+      show: [force]
+      code:
+        - file: arangod/RocksDBEngine/RocksDBEngineOptions.h
+          line: 43
+          text: uint64_t syncInterval = 100;
+        - file: arangod/RocksDBEngine/RocksDBSyncThread.cpp
+          line: 90
+          text: rocksdb::Status status = db->SyncWAL();
+    - text: Later, when the table in memory is full, RocksDB writes it to sorted data files. When the server starts, it replays what is only in the log.
+      show: [file]
+      code:
+        - file: arangod/RocksDBEngine/RocksDBOptionFeature.cpp
+          line: 280
+          text: result.write_buffer_size = static_cast<size_t>(_options.writeBufferSize);
+        - file: arangod/RocksDBEngine/RocksDBEngine.cpp
+          line: 740
+          text: rocksdb::Status status = rocksdb::TransactionDB::Open(
+  note:
+    about: With waitForSync it is different
+    text: A collection, or a single request or query, can ask for waitForSync. Then the log is forced to disk before the client is answered.
+    code:
+      - file: arangod/RocksDBEngine/RocksDBCollection.cpp
+        line: 932
+        text: |-
+          if (_logicalCollection.waitForSync() && !options.isRestore) {
+                options.waitForSync = true;
+      - file: arangod/RocksDBEngine/Methods/RocksDBTrxBaseMethods.cpp
+        line: 556
+        text: return engine.syncThread()->syncWal();

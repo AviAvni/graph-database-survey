@@ -228,6 +228,7 @@ features:
     evidence: https://surrealdb.com/docs/learn/database-basics/transactions
     quote: 'A SurrealKV database syncs each commit to disk before it confirms it'
     confirmed_by_run: true
+    note: With SurrealKV on disk. The server started without a path keeps the data in memory only.
   isolation_level:
     value: serializable
     version: "4.0.2"
@@ -235,7 +236,7 @@ features:
     evidence: https://surrealdb.com/docs/reference/query-language/statements/begin
     quote: 'The in-memory engine (SurrealMX) and SurrealDS offer serializable isolation'
     confirmed_by_run: true
-    note: The default on-disk engine, SurrealKV, offers only snapshot isolation and refuses SERIALIZABLE. SurrealDS is paid.
+    note: SERIALIZABLE must be asked for. The default is snapshot, in memory too; in our test two transactions that each read what the other changed were both accepted. SurrealKV, the on-disk engine, offers only snapshot isolation. SurrealDS is paid.
   concurrent_writers:
     value: yes
     version: "4.0.2"

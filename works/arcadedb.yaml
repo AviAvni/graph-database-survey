@@ -1,0 +1,293 @@
+version: 26.12.1
+repo: ArcadeData/arcadedb
+ref: 26.12.1
+checked: 2026-12-31
+storing:
+  title: Records in pages, with each node’s lists of neighbours beside them
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: Every person is a record in a page of the Person file. The record’s id holds the file’s number and a position, and the position says which page and which slot in it.
+      show:
+        - id: person
+          name: Person file
+          head: [id, name, age]
+          rows:
+            - ['#1:0', p0 Ana, p0 31]
+            - ['#1:1', p1 Ben, p1 25]
+            - ['#1:2', p2 Cara, p2 42]
+      code:
+        - file: engine/src/main/java/com/arcadedb/engine/LocalBucket.java
+          line: 870
+          text: |-
+            final int pageId = (int) (rid.getPosition() / maxRecordsInPage);
+                final int positionInPage = (int) (rid.getPosition() % maxRecordsInPage);
+    - text: Before the name and age, a node’s record has two pointers, one to its list of outgoing relationships and one to its list of incoming ones.
+      show:
+        - id: heads
+          name: Pointers in them
+          beside: true
+          head: [out, in]
+          rows:
+            - ['#2:0', none]
+            - ['#2:1', '#3:0']
+            - ['#2:2', '#3:1']
+      code:
+        - file: engine/src/main/java/com/arcadedb/serializer/BinarySerializer.java
+          line: 318
+          text: |-
+            header.putInt(outEdges.getBucketId());
+                  header.putLong(outEdges.getPosition());
+        - file: engine/src/main/java/com/arcadedb/serializer/BinarySerializer.java
+          line: 327
+          text: |-
+            header.putInt(inEdges.getBucketId());
+                  header.putLong(inEdges.getPosition());
+    - text: “Ana knows Ben” is a record too, in the KNOWS file. It holds the ids of Ana and Ben, followed by any properties.
+      show:
+        - id: knows
+          name: KNOWS file
+          head: [id, from, to]
+          rows:
+            - ['k0 #4:0', 'p0 #1:0', 'p1 #1:1']
+            - ['k1 #4:1', 'p0 #1:0', 'p2 #1:2']
+      code:
+        - file: engine/src/main/java/com/arcadedb/serializer/BinarySerializer.java
+          line: 372
+          text: |-
+            serializeValue(database, header, BinaryTypes.TYPE_COMPRESSED_RID, out);
+                serializeValue(database, header, BinaryTypes.TYPE_COMPRESSED_RID, in);
+    - text: Ana’s outgoing list is a record in another file. Each entry has two ids, of the relationship and of the neighbour. The newest entry goes first.
+      show:
+        - id: out
+          name: Outgoing lists
+          head: [list, newest, before it]
+          rows:
+            - [p0 Ana, 'k1 #4:1 #1:2', 'k0 #4:0 #1:1']
+      code:
+        - file: engine/src/main/java/com/arcadedb/graph/MutableEdgeSegment.java
+          line: 106
+          text: |-
+            database.getSerializer().serializeValue(database, ridSerialized, BinaryTypes.TYPE_COMPRESSED_RID, edgeRID);
+                database.getSerializer().serializeValue(database, ridSerialized, BinaryTypes.TYPE_COMPRESSED_RID, vertexRID);
+        - file: engine/src/main/java/com/arcadedb/graph/MutableEdgeSegment.java
+          line: 115
+          text: buffer.move(CONTENT_START_POSITION, CONTENT_START_POSITION + ridSerializedSize, used - CONTENT_START_POSITION);
+    - text: By default a relationship is also entered at the other end. Ben’s incoming list says that Ana knows him, so “who knows Ben?” starts from Ben.
+      show:
+        - id: in
+          name: Incoming lists
+          head: [list, entries]
+          rows:
+            - [p1 Ben, 'k0 #4:0 #1:0']
+      code:
+        - file: engine/src/main/java/com/arcadedb/graph/GraphEngine.java
+          line: 789
+          text: appendToEdgeList(asVertexInternal(toVertex), Vertex.DIRECTION.IN, edgeRID, fromVertexRID);
+asking:
+  title: Batches of rows, by following each node’s list
+  picture:
+    kind: plan
+    style: batch
+    size: '100'
+    tray: Batch
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: name
+        name: Read name
+      - does: give
+        name: Give to client
+    data:
+      name: Lists of outgoing relationships
+      zone: Disk
+      widths: [1, 1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, 'k1 #4:1', p2 Cara]
+        - of: 0
+          cells: [p0 Ana, 'k0 #4:0', p1 Ben]
+        - of: 1
+          cells: [p1 Ben, 'k2 #4:2', p3 Dan]
+        - of: 2
+          cells: [p2 Cara, 'k4 #4:4', p4 Eve]
+        - of: 2
+          cells: [p2 Cara, 'k3 #4:3', p3 Dan]
+  steps:
+    - text: The Cypher becomes a plan of operators, chosen by estimated cost. Each operator asks the one below it for rows, up to 100 at a time.
+      show: [plan]
+      code:
+        - file: engine/src/main/java/com/arcadedb/query/opencypher/planner/CypherExecutionPlanner.java
+          line: 93
+          text: physicalPlan = optimizer.optimize();
+        - file: engine/src/main/java/com/arcadedb/query/opencypher/executor/CypherExecutionPlan.java
+          line: 577
+          text: resultSet = rootStep.syncPull(context, 100);
+    - text: With an index on names, which the user makes, the first operator finds Ana’s record.
+      show: [find]
+      code:
+        - file: engine/src/main/java/com/arcadedb/query/opencypher/executor/operators/NodeIndexSeek.java
+          line: 538
+          text: 'return wholeKey ? index.getForQuery(key) : index.rangeForQuery(true, key, true, key, true);'
+    - text: The next operator walks Ana’s outgoing list. The entries already name Cara and Ben, so the relationship records are not read, only the two neighbours.
+      show: [hop1]
+      code:
+        - file: engine/src/main/java/com/arcadedb/query/opencypher/executor/operators/ExpandAll.java
+          line: 217
+          text: '.getEdgesKnowingEndpoints(internal, arcadeDirection, edgeTypes) :'
+        - file: engine/src/main/java/com/arcadedb/query/opencypher/executor/operators/ExpandAll.java
+          line: 405
+          text: 'target = farEndIsIn ? edge.getInVertex() : edge.getOutVertex();'
+    - text: The second hop walks the lists of Cara and Ben. It drops a row that would use the same relationship twice.
+      show: [hop2]
+      code:
+        - file: engine/src/main/java/com/arcadedb/query/opencypher/executor/operators/ExpandAll.java
+          line: 186
+          text: while (buffer.size() < n) {
+        - file: engine/src/main/java/com/arcadedb/query/opencypher/executor/operators/ExpandAll.java
+          line: 253
+          text: if (currentInputUsedEdgeRids != null && currentInputUsedEdgeRids.contains(edge.getIdentity()))
+    - text: The names are read from the nodes that were reached, and the three rows go to the client.
+      show: [give]
+      code:
+        - file: engine/src/main/java/com/arcadedb/query/opencypher/executor/steps/ProjectReturnStep.java
+          line: 175
+          text: final ResultInternal projectedResult = projectResult(inputResult);
+sharing:
+  title: Writers take no lock until commit, then a clash makes one fail
+  picture:
+    kind: clients
+    keeps: one
+    locks: none
+    reads: latest
+    label: Committed pages, one copy
+  steps:
+    - text: A long read starts and finds that Ana is 31. By default the level is read committed, so it takes no snapshot of the database. It reads each page as last committed.
+      show: [read]
+      code:
+        - file: engine/src/main/java/com/arcadedb/database/LocalDatabase.java
+          line: 376
+          text: TRANSACTION_ISOLATION_LEVEL.READ_COMMITTED;
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 2597
+          text: final BasePage page = database.getPageManager().getImmutablePage(pageId, size, false, true);
+    - text: Here each write is a transaction that the client begins and commits. A write to Ana changes nothing shared yet. The transaction keeps the new age and its own copy of her page.
+      show: [start first]
+      code:
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 2364
+          text: final Record previousQueued = updatedRecords.put(rid, record);
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 2369
+          text: final MutablePage recordPage = bucket.fetchPageInTransaction(rid);
+    - text: Two more writes start, one to Ben and one to Ana. Neither waits, not even the second one for Ana. Each copies the page as it is committed now.
+      show: [start second + start third]
+      code:
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 2369
+          text: final MutablePage recordPage = bucket.fetchPageInTransaction(rid);
+    - text: The first write commits. It locks the files it changed, checks that nobody has changed its pages since it copied them, and publishes them.
+      show: [commit first]
+      code:
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 4976
+          text: lockedFiles = lockFilesInOrder(modifiedFiles);
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 5104
+          text: pageManager.checkPageVersion(p, false);
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 5404
+          text: database.getPageManager().publishPages(pagesToPublish, newPages, isAsyncFlush(), markPublicationStarted);
+    - text: Ben’s record is on the page that just changed. His writer changed only his slot, so the change is put onto the new page, and the commit succeeds.
+      show: [commit second]
+      code:
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 5117
+          text: '} else if (isLeader && isRebasableSlotPage(p)) {'
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 5145
+          text: final MutablePage rebased = rebaseSlots(ownPage);
+    - text: The other write to Ana meets a record that has changed. It is refused at commit, and the client has to run its transaction again.
+      show: [fail third]
+      code:
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 4462
+          text: '"Slot rebase not possible on page " + pageId + " slot " + slot + " (concurrent change to the same record). Please retry the operation");'
+    - text: The long read looks at Ana’s record again and finds 32. One query can meet two different ages.
+      show: [see, end]
+      code:
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 2597
+          text: final BasePage page = database.getPageManager().getImmutablePage(pageId, size, false, true);
+  note:
+    about: A statement sent on its own is run again
+    text: A Cypher write sent on its own, outside a transaction of the client, is its own transaction. When it loses such a clash, the database runs it again, 3 attempts in all by default.
+    code:
+      - file: engine/src/main/java/com/arcadedb/query/opencypher/query/OpenCypherQueryEngine.java
+        line: 874
+        text: '}, false, inTransactions ? 1 : execDb.getConfiguration().getValueAsInteger(GlobalConfiguration.TX_RETRIES));'
+saving:
+  title: Logged before the answer, but by default not forced to disk
+  picture:
+    kind: disk
+    files:
+      - name: Data files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. At first the change waits in its transaction, in memory.
+      show: [change, hold]
+      code:
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 2364
+          text: final Record previousQueued = updatedRecords.put(rid, record);
+    - text: On commit, the change is written to the write-ahead log. By default the log is not forced, so the operating system may still hold it in memory.
+      show: [log]
+      code:
+        - file: engine/src/main/java/com/arcadedb/engine/WALFile.java
+          line: 873
+          text: file.append(buffer.getByteBuffer());
+        - file: engine/src/main/java/com/arcadedb/GlobalConfiguration.java
+          line: 237
+          text: Integer.class, 0, integerRangeAsStrings(0, 2)),
+        - file: engine/src/main/java/com/arcadedb/engine/WALFile.java
+          line: 896
+          text: '} else if (sync == FlushType.YES_FULL) {'
+    - text: The changed page is then published in memory, where other clients see it, and the client is told. A power cut now can lose the change.
+      show: [apply, answer]
+      code:
+        - file: engine/src/main/java/com/arcadedb/database/TransactionContext.java
+          line: 5404
+          text: database.getPageManager().publishPages(pagesToPublish, newPages, isAsyncFlush(), markPublicationStarted);
+    - text: A background thread writes the page to its data file. When a log file has passed 64 MB, the data files are forced to disk, and then the old log file is dropped.
+      show: [file, empty]
+      code:
+        - file: engine/src/main/java/com/arcadedb/engine/PageManagerFlushThread.java
+          line: 909
+          text: if (pageManager.flushPage(page))
+        - file: engine/src/main/java/com/arcadedb/engine/TransactionManager.java
+          line: 3055
+          text: if (file != null && file.isOpen() && file.getSize() > MAX_LOG_FILE_SIZE) {
+        - file: engine/src/main/java/com/arcadedb/engine/TransactionManager.java
+          line: 3225
+          text: if (dropFiles && syncDataOnDrop && !database.getFileManager().syncFiles())
+  note:
+    about: A server in production mode does force the log
+    text: A server set to production mode, which is not the default, forces the log to disk before it answers, unless the flush setting was set by hand.
+    code:
+      - file: server/src/main/java/com/arcadedb/server/ArcadeDBServer.java
+        line: 690
+        text: GlobalConfiguration.TX_WAL_FLUSH.setValue(1);
+      - file: engine/src/main/java/com/arcadedb/GlobalConfiguration.java
+        line: 2040
+        text: '"development", Set.of((Object[]) new String[]{"development", "test", "production"})),'

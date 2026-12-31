@@ -42,7 +42,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://docs.arcadedb.com/arcadedb/concepts/transactions
     quote: 'The integrity check is made on commit. If the record has been saved by another transaction in the interim, then an ConcurrentModificationException will be thrown.'
-    note: Optimistic MVCC. Versions are kept per page, so changes to different records on one page can also conflict.
+    note: Optimistic MVCC. Versions are kept per page. By default, changes to different records on one page are merged, which worked in our test, though some large records can still conflict.
   execution:
     value: Large scans use several processors
     version: "26.12.1"

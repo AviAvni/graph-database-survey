@@ -50,7 +50,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/crates/sparrowdb-execution/src/engine/mod.rs
     quote: 'pipeline instead of the row-at-a-time engine.'
-    note: A batched pipeline for some query shapes is opt-in (execute_chunked).
+    note: By the source code, some query shapes go through a batched pipeline; the others run row by row.
 
 features:
   # Data model
@@ -228,7 +228,7 @@ features:
     checked: 2026-12-27
     evidence: https://github.com/ryaker/SparrowDB/blob/v0.1.27/docs/architecture.md
     quote: '**Snapshot isolation for property updates.**'
-    note: Documented for property updates seen by the Rust read transaction.
+    note: Documented for property updates seen by the Rust read transaction. By the source code, a Cypher query reads the current files and holds no snapshot.
   concurrent_writers:
     value: no
     version: "0.1.27"

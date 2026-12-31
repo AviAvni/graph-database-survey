@@ -1,0 +1,284 @@
+version: 3.2.59
+repo: orientechnologies/orientdb
+ref: 3.2.59
+checked: 2026-12-31
+storing:
+  title: Records that link to each other, kept in pages
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: Every person is a record. By default the Person class has a file for each processor core, and new records take turns. An id gives the file and a position, which a map turns into a page and a place.
+      show:
+        - id: person
+          name: Person files
+          head: [id, name, age]
+          rows:
+            - ['#12:0', p0 Ana, p0 31]
+            - ['#13:0', p1 Ben, p1 25]
+            - ['#14:0', p2 Cara, p2 42]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/cluster/v2/OPaginatedClusterV2.java
+          line: 650
+          text: |-
+            final OClusterPositionMapBucket.PositionEntry positionEntry =
+                        clusterPositionMap.get(clusterPosition, atomicOperation);
+        - file: core/src/main/java/com/orientechnologies/orient/core/metadata/schema/clusterselection/ORoundRobinClusterSelectionStrategy.java
+          line: 40
+          text: return clusters[(int) (pointer.getAndIncrement() % clusters.length)];
+        - file: core/src/main/java/com/orientechnologies/orient/core/config/OStorageConfigurationImpl.java
+          line: 260
+          text: '.setValue(OGlobalConfiguration.CLASS_MINIMUM_CLUSTERS, cpus > 64 ? 64 : cpus);'
+    - text: By default, “Ana knows Ben” is a record of its own, in one of the files of the Knows class. It links out to Ana and in to Ben, and could hold properties.
+      show:
+        - id: knows
+          name: Knows files
+          head: [id, out, in]
+          rows:
+            - ['k0 #20:0', 'p0 #12:0', 'p1 #13:0']
+            - ['k1 #21:0', 'p0 #12:0', 'p2 #14:0']
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/db/document/ODatabaseDocumentAbstract.java
+          line: 1174
+          text: edge = newEdgeInternal(iClassName);
+        - file: core/src/main/java/com/orientechnologies/orient/core/db/document/ODatabaseDocumentAbstract.java
+          line: 1175
+          text: |-
+            edge.setProperty("out", currentVertex.getRecord());
+                      edge.setProperty("in", inDocument.getRecord());
+    - text: Ana’s own record lists the ids of those relationship records, in a property called out_Knows.
+      show:
+        - id: links
+          name: In Person records
+          head: [name, out_Knows, in_Knows]
+          rows:
+            - [p0 Ana, '#20:0, #21:0', none]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/db/document/ODatabaseDocumentAbstract.java
+          line: 1191
+          text: OVertexDocument.createLink(outDocument, edge.getRecord(), outFieldName);
+    - text: Ben’s and Cara’s records list them as well, in in_Knows. So a relationship can be followed from either end.
+      show:
+        - id: links
+          name: In Person records
+          rows:
+            - [p1 Ben, '#22:0', '#20:0']
+            - [p2 Cara, '#23:0, #24:0', '#21:0']
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/db/document/ODatabaseDocumentAbstract.java
+          line: 1195
+          text: OVertexDocument.createLink(inDocument, edge.getRecord(), inFieldName);
+    - text: A short list stays inside the person’s record. By default, a list that grows past 40 links moves to a tree in a file of its own.
+      show:
+        - id: tree
+          name: A long list
+          head: [kept in]
+          rows:
+            - [a tree of links]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/db/record/ridbag/ORidBag.java
+          line: 304
+          text: |-
+            && delegate.size() >= topThreshold) {
+                    convertToTree();
+asking:
+  title: One row at a time, by following links from record to record
+  picture:
+    kind: plan
+    style: row
+    query:
+      - 'MATCH {class: Person, where: (name = ''Ana'')}'
+      - '      .out(''Knows''){as: b}.out(''Knows''){as: c}'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow Knows
+      - does: hop2
+        name: Follow Knows
+      - does: name
+        name: Read name
+      - does: give
+        name: Give to client
+    data:
+      name: Links, through relationship records
+      zone: Disk
+      widths: [1, 1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, '#20:0', p1 Ben]
+        - of: 0
+          cells: [p0 Ana, '#21:0', p2 Cara]
+        - of: 1
+          cells: [p1 Ben, '#22:0', p3 Dan]
+        - of: 2
+          cells: [p2 Cara, '#23:0', p3 Dan]
+        - of: 2
+          cells: [p2 Cara, '#24:0', p4 Eve]
+  steps:
+    - text: The SQL MATCH becomes a list of steps. Each step pulls rows from the one before it.
+      show: [plan]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/sql/executor/OMatchExecutionPlanner.java
+          line: 630
+          text: plan.chain(new MatchStep(context, edge, profilingEnabled));
+        - file: core/src/main/java/com/orientechnologies/orient/core/sql/executor/MatchStep.java
+          line: 87
+          text: upstream = getPrev().get().syncPull(ctx, nRecords);
+    - text: Ana is looked up first, as the plan expects few such people. With an index on names, which the user makes, not everyone has to be read.
+      show: [find]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/sql/executor/OMatchExecutionPlanner.java
+          line: 115
+          text: .filter(x -> x.getValue() < this.threshold)
+        - file: core/src/main/java/com/orientechnologies/orient/core/sql/executor/FetchFromIndexStep.java
+          line: 801
+          text: return index.streamEntries(toIndexKey(definition, value), orderAsc);
+    - text: Ana’s record links to a relationship record, and that one to Ben. Ben’s links lead the same way to Dan. This row goes on before the next one is made.
+      show: [row1]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/record/impl/OEdgeIterator.java
+          line: 80
+          text: final ORecord record = rec.getRecord();
+        - file: core/src/main/java/com/orientechnologies/orient/core/record/impl/OEdgeToVertexIterator.java
+          line: 32
+          text: return edge.getTo();
+    - text: Ben knows nobody else, so the step goes back to Ana’s list and takes her next relationship, to Cara. Cara leads to Dan.
+      show: [row2]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/sql/executor/MatchStep.java
+          line: 93
+          text: lastUpstreamRecord = upstream.next();
+    - text: Cara also knows Eve, which gives the last row. Then no step has more, and the query ends.
+      show: [row3]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/sql/executor/MatchStep.java
+          line: 81
+          text: |-
+            if (traverser != null && traverser.hasNext(ctx)) {
+                    nextResult = traverser.next(ctx);
+sharing:
+  title: Writers take no lock until commit, then a clash makes one fail
+  picture:
+    kind: clients
+    keeps: one
+    locks: none
+    reads: snapshot
+    label: One stored copy, and a cache in each session
+  steps:
+    - text: A long read starts and finds that Ana is 31. By default the level is read committed. The reading session keeps the record it loaded in its own cache.
+      show: [read]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/tx/OTransactionAbstract.java
+          line: 42
+          text: protected ISOLATION_LEVEL isolationLevel = ISOLATION_LEVEL.READ_COMMITTED;
+        - file: core/src/main/java/com/orientechnologies/orient/core/db/document/ODatabaseDocumentEmbedded.java
+          line: 1453
+          text: if (iUpdateCache) getLocalCache().updateRecord(iRecord);
+    - text: Here each write is a transaction that the client begins and commits. A write to Ana takes no lock. The new age stays with the transaction until it commits.
+      show: [start first]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/tx/OTransactionOptimistic.java
+          line: 450
+          text: recordOperation = addRecord(rec, operation, iClusterName);
+    - text: Two more writes start, one to Ben and one to Ana. Neither waits, not even the second one for Ana. Each works on the copy its own session holds.
+      show: [start second + start third]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/tx/OTransactionOptimistic.java
+          line: 450
+          text: recordOperation = addRecord(rec, operation, iClusterName);
+    - text: The first write commits. It locks the files it writes to for the length of the commit, checks that Ana’s record still has the version it read, and stores it.
+      show: [commit first]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/impl/local/OAbstractPaginatedStorage.java
+          line: 2430
+          text: lockClusters(clustersToLock);
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/impl/local/OAbstractPaginatedStorage.java
+          line: 5594
+          text: '} else if (v != iDatabaseVersion.get()) {'
+    - text: The write to Ben commits too. Versions belong to records, and nobody else has changed Ben’s.
+      show: [commit second]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/impl/local/OAbstractPaginatedStorage.java
+          line: 5603
+          text: iDatabaseVersion.incrementAndGet();
+    - text: The other write to Ana carries the old version of her record. Its commit is refused, and the client has to run the transaction again.
+      show: [fail third]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/conflict/OVersionRecordConflictStrategy.java
+          line: 61
+          text: |-
+            throw new OConcurrentModificationException(
+                      rid, iDatabaseVersion, iRecordVersion, ORecordOperation.UPDATED);
+    - text: The long read comes to Ana again. Its session still holds the record, and hands that out instead of reading storage. So it finds 31 again.
+      show: [see, end]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/db/document/ODatabaseDocumentEmbedded.java
+          line: 1380
+          text: record = getLocalCache().findRecord(rid);
+  note:
+    about: This is not a snapshot
+    text: The session holds records it loaded only while something still uses them. A record it has not loaded, or has let go, is read as it was last committed.
+    code:
+      - file: core/src/main/java/com/orientechnologies/orient/core/config/OGlobalConfiguration.java
+        line: 1194
+        text: ORecordCacheWeakRefs.class.getName()),
+saving:
+  title: Answer first, force the log to disk about once a second
+  picture:
+    kind: disk
+    files:
+      - name: Data files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. At first the change waits in its transaction, in memory.
+      show: [change, hold]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/tx/OTransactionOptimistic.java
+          line: 450
+          text: recordOperation = addRecord(rec, operation, iClusterName);
+    - text: On commit, the changes to the pages are described in log records. These are first only put in a queue in the database’s own memory.
+      show: [log]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/impl/local/paginated/atomicoperations/OAtomicOperationBinaryTracking.java
+          line: 467
+          text: writeAheadLog.log(updatePageRecord);
+    - text: The pages in the cache are changed, and the client gets its answer. It does not wait for the log. A crash of the database or a power cut now loses the change.
+      show: [apply, answer]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/impl/local/paginated/atomicoperations/OAtomicOperationBinaryTracking.java
+          line: 537
+          text: durablePage.restoreChanges(filePageChanges.changes);
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/impl/local/paginated/atomicoperations/OAtomicOperationsManager.java
+          line: 332
+          text: writeAheadLog.addEventAt(lsn, () -> atomicOperationsTable.persistOperation(operationId));
+    - text: A background thread writes the log out and forces it to disk, by default about once a second.
+      show: [force]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/impl/local/paginated/wal/cas/CASDiskWriteAheadLog.java
+          line: 1640
+          text: final boolean makeFSync = forceSync || ts - lastFSyncTs > fsyncInterval * 1_000_000L;
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/impl/local/paginated/wal/cas/CASDiskWriteAheadLog.java
+          line: 1928
+          text: walFile.force(true);
+        - file: core/src/main/java/com/orientechnologies/orient/core/config/OGlobalConfiguration.java
+          line: 536
+          text: |-
+            "Maximum interval between WAL commits (in ms.)",
+                  Integer.class,
+                  1000),
+    - text: Changed pages reach the data files later. A new part of the log starts about every 10 minutes. Then older pages are written out, through a safety copy, and old log is removed.
+      show: [file, empty]
+      code:
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/cache/local/OWOWCache.java
+          line: 3305
+          text: flushWriteCacheFromMinLSN(firstSegmentIndex, firstSegmentIndex + 1, chunkSize);
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/cache/local/OWOWCache.java
+          line: 2879
+          text: fsyncFiles = doubleWriteLog.write(containerBuffers, chunkFileIds, chunkPositions);
+        - file: core/src/main/java/com/orientechnologies/orient/core/storage/cache/local/OWOWCache.java
+          line: 874
+          text: writeAheadLog.cutAllSegmentsSmallerThan(segmentId);

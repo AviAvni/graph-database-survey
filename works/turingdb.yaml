@@ -1,0 +1,316 @@
+version: '3.1'
+repo: turing-db/turingdb
+ref: v3.1
+checked: 2026-12-31
+storing:
+  title: Unchangeable blocks of arrays and columns, in memory
+  picture:
+    kind: tables
+    zone: Memory
+  steps:
+    - text: The graph lives in blocks called data parts, which are never changed. Say one change added the example. Its relationships form an array sorted by where they start, so Ana’s stand together.
+      show:
+        - id: out
+          name: Part 1, by start
+          head: [from, to]
+          rows:
+            - [p0 0, p1 1]
+            - [p0 0, p2 2]
+            - [p1 1, p3 3]
+            - [p2 2, p3 3]
+            - [p2 2, p4 4]
+      code:
+        - file: storage/datapart/EdgeContainer.cpp
+          line: 26
+          text: rg::sort(outs, [&](const EdgeRecord& a, const EdgeRecord& b) {
+        - file: storage/datapart/DataPart.cpp
+          line: 176
+          text: _edges = EdgeContainer::create(_firstNodeID,
+    - text: A second copy of the array is sorted by where relationships end. So “who knows Dan?” is as easy to answer as “whom does Dan know?”
+      show:
+        - id: in
+          name: Part 1, by end
+          beside: true
+          head: [to, from]
+          rows:
+            - [p1 1, p0 0]
+            - [p2 2, p0 0]
+            - [p3 3, p1 1]
+            - [p3 3, p2 2]
+            - [p4 4, p2 2]
+      code:
+        - file: storage/datapart/EdgeContainer.cpp
+          line: 42
+          text: |-
+            ._nodeID = out._otherID,
+                                                      ._otherID = out._nodeID,
+        - file: storage/datapart/EdgeContainer.cpp
+          line: 50
+          text: rg::sort(ins, [&](const EdgeRecord& a, const EdgeRecord& b) {
+    - text: For each person the part notes where the relationships begin in the array and how many there are. A person’s number leads straight to that note.
+      show:
+        - id: runs
+          name: Outgoing, for each person
+          head: [person, first, count]
+          rows:
+            - [p0 Ana, '0', '2']
+            - [p1 Ben, '2', '1']
+            - [p2 Cara, '3', '2']
+      code:
+        - file: storage/indexers/EdgeIndexer.cpp
+          line: 116
+          text: currentNode->_outRange._first = i + patchOutEdgeCount;
+        - file: storage/indexers/EdgeIndexer.cpp
+          line: 223
+          text: return std::span(_edges->_outEdges).subspan(outRange._first, outRange._count);
+    - text: Names and ages are kept in columns, one for each property name. A column, like this one of ages, pairs people’s numbers with values, sorted by number.
+      show:
+        - id: age
+          name: Column age
+          head: [id, age]
+          rows:
+            - [p0 0, p0 31]
+            - [p1 1, p1 25]
+      code:
+        - file: storage/properties/PropertyContainer.h
+          line: 136
+          text: _values.push_back(*arg);
+        - file: storage/datapart/DataPart.cpp
+          line: 147
+          text: props->sort();
+    - text: A new age does not touch the old part. It goes into a column in a new part, and a read asks the newest part first.
+      show:
+        - id: age2
+          name: Part 2, age
+          beside: true
+          head: [id, age]
+          rows:
+            - [p0 0, p0 32]
+      code:
+        - file: storage/versioning/CommitWriteBuffer.cpp
+          line: 377
+          text: builder.addNodeProperty<Type>(nodeID, propID, std::forward<T>(val));
+        - file: storage/reader/GraphReader.cpp
+          line: 515
+          text: 'for (const auto& part : rv::reverse(parts)) {'
+asking:
+  title: Loops that pass rows on in large chunks
+  picture:
+    kind: plan
+    style: batch
+    size: 65,536
+    tray: Rows
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Scan names
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: name
+        name: Read names
+      - does: give
+        name: Give to client
+    data:
+      name: Relationships by start
+      zone: Memory
+      widths: [2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: The query is compiled into a program of loops, one inside another. Each loop hands its rows on in chunks of up to 65,536.
+      show: [plan]
+      code:
+        - file: query/interpreter/QueryInterpreterV3.cpp
+          line: 200
+          text: generator.generate(&ast);
+        - file: query/interpreter/QueryInterpreterV3.cpp
+          line: 254
+          text: interpreter.run();
+        - file: storage/iterators/ChunkConfig.h
+          line: 9
+          text: static constexpr size_t CHUNK_SIZE = 64ull*1024;
+    - text: There is no index on names that the query could use. It reads through the name column of everybody labelled Person, and picks out Ana’s number.
+      show: [find]
+      code:
+        - file: storage/iterators/ScanNodesByPropertyValueIterator.cpp
+          line: 286
+          text: return PropertyValueScan::equal(_values.data() + _offset, _ids.data() + _offset, rows, _value, hits);
+    - text: For each number in the chunk, each data part is asked for that person’s stretch of the array. Ana’s leads to Ben and Cara.
+      show: [hop1]
+      code:
+        - file: storage/iterators/GetOutEdgesIterator.cpp
+          line: 37
+          text: |-
+            const NodeID nodeID = *_nodeIt;
+                        _edges = indexer.getNodeOutEdges(nodeID);
+    - text: The next loop takes that whole chunk. Ben leads to Dan, and Cara to Dan and Eve. These three rows make a new chunk.
+      show: [hop2]
+      code:
+        - file: query/ir/exec/NLExecutor.cpp
+          line: 6767
+          text: chunkWriter->fill(rowBudget);
+        - file: query/ir/exec/NLExecutor.cpp
+          line: 6779
+          text: gatherColumn<NodeID>(loopData->getInput(), indices, gatheredNodeIDs);
+    - text: Only now are the names read, looking in the newest part first. The chunk of names goes to the client.
+      show: [give]
+      code:
+        - file: storage/iterators/GetPropertiesWithNullIterator.cpp
+          line: 81
+          text: |-
+            _partIt.skipToEnd();
+                while (_partIt.isNotStart()) {
+                    _partIt.prev();
+        - file: query/ir/exec/NLExecutor.cpp
+          line: 9562
+          text: context->getSink()->appendChunks(cols, offset, rowCount);
+sharing:
+  title: Readers keep their version, and a clashing write is refused
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: Commits, older ones kept
+  steps:
+    - text: A long read starts. It takes the newest commit once, a version of the graph that never changes, and finds that Ana is 31. It locks none of the data.
+      show: [read]
+      code:
+        - file: storage/versioning/VersionController.cpp
+          line: 79
+          text: return _head.load()->openTransaction();
+        - file: query/interpreter/QueryInterpreterV3.cpp
+          line: 110
+          text: GraphView view = txRes->viewGraph();
+    - text: A client writes inside a change, a private branch of the graph. The new age waits in the change’s own buffer, where others do not see it.
+      show: [start first]
+      code:
+        - file: storage/versioning/Change.cpp
+          line: 22
+          text: _base(_versionController->openTransaction(prevCommit->hash()).commitData())
+        - file: query/ir/exec/NLExecutor.cpp
+          line: 7718
+          text: writeBuffer->addNodeUpdate(raw[row], propsBuffer[row]);
+    - text: Two more changes start, one for Ben and one for Ana again. Neither waits, as each has a branch and a buffer of its own.
+      show: [start second + start third]
+      code:
+        - file: storage/versioning/VersionController.cpp
+          line: 139
+          text: return Change::create(this, ChangeID {_nextChangeID.fetch_add(1)}, base);
+        - file: storage/versioning/CommitBuilder.cpp
+          line: 249
+          text: _writeBuffer = std::make_unique<CommitWriteBuffer>(commitData().history().journal(), _view);
+    - text: The first change is submitted. It becomes the newest commit, which later queries see. The long read stays with the commit it took.
+      show: [commit first]
+      code:
+        - file: storage/versioning/VersionController.cpp
+          line: 152
+          text: _head.store(ptr);
+    - text: Submits take turns. Ben’s change finds no clash and goes on top. The third changed Ana, who has changed since it branched off, so it is refused.
+      show: [commit second, fail third]
+      code:
+        - file: storage/versioning/VersionController.cpp
+          line: 106
+          text: std::unique_lock<std::shared_mutex> uniqueLock(_mutex);
+        - file: storage/versioning/Change.cpp
+          line: 115
+          text: rebaser.checkConflicts(commitsSinceBranch);
+        - file: storage/versioning/ChangeConflictChecker.cpp
+          line: 220
+          text: |-
+            if (writes.writtenNodes.contains(newID)) {
+                        std::string errorMsg = fmt::format(
+                            "This change attempted to update Node {} "
+    - text: The long read looks at Ana again and still finds 31. The older commit is still there, as new commits are added beside it.
+      show: [see, end]
+      code:
+        - file: storage/versioning/VersionController.cpp
+          line: 151
+          text: _commits.emplace_back(std::move(commit));
+  note:
+    about: A new relationship can clash too
+    text: A change that adds a relationship is also refused if the person at either end has been changed by a commit made since the change branched off.
+    code:
+      - file: storage/versioning/ChangeConflictChecker.cpp
+        line: 156
+        text: if (writes.writtenNodes.contains(newSrc)) {
+      - file: storage/versioning/ChangeConflictChecker.cpp
+        line: 167
+        text: if (writes.writtenNodes.contains(newTgt)) {
+saving:
+  title: The data is forced to disk, but not the list of commits
+  picture:
+    kind: disk
+    files:
+      - name: Data files
+        holds: data
+      - name: List of commits
+        holds: log
+  steps:
+    - text: A client opens a change and sets Ana’s age to 32. The new age is kept in the change’s buffer, in memory.
+      show: [change, hold]
+      code:
+        - file: query/ir/exec/NLExecutor.cpp
+          line: 7718
+          text: writeBuffer->addNodeUpdate(raw[row], propsBuffer[row]);
+    - text: CHANGE SUBMIT builds a new data part with the new age, and makes its commit the newest one, in memory. Other queries now see 32.
+      show: [apply]
+      code:
+        - file: storage/versioning/CommitBuilder.cpp
+          line: 174
+          text: wb.applyUpdates(dpBuilder);
+        - file: storage/versioning/VersionController.cpp
+          line: 152
+          text: _head.store(ptr);
+    - text: Then the new part and commit are written to new files, which are forced to disk. Last, the commit is added to a list of commits. That list is not forced.
+      show: [log]
+      code:
+        - file: query/ir/exec/NLSystemExecutor.cpp
+          line: 268
+          text: if (const auto result = accessor.dumpGraph(graphName); !result) {
+        - file: io/fs/FilePageWriter.cpp
+          line: 86
+          text: |-
+            flush();
+                    sync();
+        - file: storage/dump/GraphDumper.cpp
+          line: 227
+          text: |-
+            writer.write(hash.get());
+                }
+
+                // Flush new entries at the end of the file before seeking
+    - text: The client gets its answer. A restart loads only the commits named in that list, so after a power cut the change can be missing.
+      show: [answer]
+      after: The list on disk need not name the change yet. It can be lost, although the client was told that it was made.
+      code:
+        - file: query/ir/exec/NLSystemExecutor.cpp
+          line: 273
+          text: setSingleRow(changes, changeID);
+        - file: storage/dump/GraphLoader.cpp
+          line: 67
+          text: const size_t numEntries = it.get<uint64_t>();
+  note:
+    about: If only the program stops, it is different
+    text: If the program stops but the computer keeps running, the operating system still writes the list, and the change is kept. Started with -in-memory, TuringDB writes no graph files.
+    code:
+      - file: io/fs/File.cpp
+        line: 129
+        text: const ssize_t nbytes = ::write(_fd, data, size);
+      - file: tools/turingdb/StartCmd.cpp
+        line: 56
+        text: config.setSyncedOnDisk(!_inMemory);

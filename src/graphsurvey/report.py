@@ -16,7 +16,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from . import codemap
 from .collect import SOURCES, WINDOW_DAYS, load_facts, load_history
 from .loader import load_yaml
-from .models import Checklist, System
+from .models import PICTURES, Checklist, System
 from .trends import compare_years, month_name, trend_view, year_spans
 
 MIN_GROWTH_DAYS = 28
@@ -453,6 +453,13 @@ def _reason(detail: str) -> str:
     return text[:1].upper() + text[1:] + "."
 
 
+def _dedent(code: str) -> str:
+    """Moves the lines after the first to the left, as far as they allow."""
+    first, *rest = code.rstrip("\n").split("\n")
+    extra = min((len(line) - len(line.lstrip()) for line in rest if line.strip()), default=0)
+    return "\n".join([first.lstrip(), *(line[max(0, extra - 2) :] for line in rest)])
+
+
 def _measure(value: float) -> str:
     """Three digits that matter: 1,230 and 12.3 and 0.0123."""
     if value >= 100:
@@ -507,8 +514,10 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         month=month_name,
         measure=_measure,
         reason=_reason,
+        dedent=_dedent,
     )
     env.globals.update(
+        explained=[row for row in rows if by_id[row["id"]].works],
         as_of=as_of,
         rows=rows,
         window=WINDOW_DAYS,
@@ -571,6 +580,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         "licences",
         "features",
         "architecture",
+        "works",
         "method",
     ):
         html = env.get_template(f"{page}.html").render(page=page, base="")
@@ -589,7 +599,16 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             sizes=[graph for graph in graphs if row["id"] in graph["times"]],
         )
         (out / "systems" / f"{row['id']}.html").write_text(html)
-    for asset in ("style.css", "table.js", "choose.js", "map.js", "icon.svg", "card.png"):
+    for asset in (
+        "style.css",
+        "table.js",
+        "choose.js",
+        "map.js",
+        "works.js",
+        "works.css",
+        "icon.svg",
+        "card.png",
+    ):
         shutil.copyfile(root / "templates" / asset, out / asset)
     (out / "code").mkdir()
     for row in rows:
@@ -597,6 +616,14 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             commit = facts[row["id"]]["code"]["commit"]
             text = codemap.script(row["id"], row["name"], row["repo"], commit, own)
             (out / "code" / f"{row['id']}.js").write_text(text)
+    (out / "works").mkdir()
+    side = env.get_template("works_macros.html").module.side
+    for row in rows:
+        if works := by_id[row["id"]].works:
+            sides = {key: str(side(row, works, key, "")) for key in PICTURES}
+            text = json.dumps(sides, ensure_ascii=False)
+            script = f"(globalThis.howTheyWork ??= {{}})[{json.dumps(row['id'])}] = {text};\n"
+            (out / "works" / f"{row['id']}.js").write_text(script)
     (out / "logos").mkdir()
     for id in sorted(logos & by_id.keys()):
         shutil.copyfile(root / "logos" / f"{id}.png", out / "logos" / f"{id}.png")

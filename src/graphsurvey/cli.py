@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from .collect import SOURCES, collect, load_facts
-from .pages import Pages
+from .pages import Pages, wrong_lines
 from .report import build
 from .sources import GitHub
 from .stale import find_all, sync_issues
@@ -77,6 +77,18 @@ def _stale(args: argparse.Namespace) -> int:
     return 0
 
 
+def _lines(args: argparse.Namespace) -> int:
+    _, systems = _load_or_exit(args.root)
+    chosen = [s for s in systems if s.works and (args.only is None or s.id in args.only)]
+    wrong = 0
+    for system in chosen:
+        problems = wrong_lines(system.works)
+        wrong += len(problems)
+        print(f"{system.id}: {len(system.works.code)} cited, {len(problems)} not found")
+        print(*[f"  - {problem}" for problem in problems], sep="\n", end="\n" if problems else "")
+    return 1 if wrong else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="survey")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="repository folder")
@@ -99,6 +111,10 @@ def main() -> int:
     command.add_argument("--as-of", type=date.fromisoformat, default=datetime.now(UTC).date())
     command.add_argument("--issues", metavar="OWNER/REPO", help="keep GitHub issues in step")
     command.set_defaults(run=_stale)
+
+    command = commands.add_parser("lines", help="check the lines of code that works/ cites")
+    command.add_argument("--only", nargs="*", metavar="ID", help="only these systems")
+    command.set_defaults(run=_lines)
 
     args = parser.parse_args()
     return args.run(args)

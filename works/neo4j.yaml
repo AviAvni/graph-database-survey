@@ -1,0 +1,240 @@
+version: 2026.11.0
+repo: neo4j/neo4j
+ref: 2026.11.0
+checked: 2026-12-31
+storing:
+  title: One record for each node, with its relationships inside, on disk
+  picture:
+    kind: records
+  steps:
+    - text: Every person gets a record in a file. All these records are equally long, so a person’s number leads straight to the right place.
+      code:
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/BareBoneSingleFileStore.java
+          line: 250
+          text: return id >>> pow2PageDivShift;
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/BareBoneSingleFileStore.java
+          line: 243
+          text: return (int) (id & pow2OffsetModMask) * recordAlignment;
+    - text: Half of the record, 64 bytes, is for labels and properties. Here that is the name and age.
+      code:
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/Stores.java
+          line: 126
+          text: private static final int DEFAULT_X1_SIZE = 64;
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/Stores.java
+          line: 128
+          text: new BaseRecordUnitSizes(DEFAULT_X1_SIZE, DEFAULT_X1_SIZE);
+    - text: The other half is for relationships. “Ana knows Ben” is written twice, as outgoing in Ana’s record and as incoming in Ben’s.
+      code:
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/GraphUpdates.java
+          line: 145
+          text: mutations.getIfAbsentPut(nodeId, Mutation::new).updateRelationships().track(relationship);
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/GraphUpdates.java
+          line: 150
+          text: |-
+            .getIfAbsentPut(otherNodeId, Mutation::new)
+                                .updateRelationships()
+                                .track(relationship);
+    - text: If something does not fit, it moves to a larger record in another file, and the first record says where.
+      code:
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/MutableNode.java
+          line: 327
+          text: boolean labelsFitsInX1 = labelsSize <= x1NodeDataSizeWithXd;
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/X1Record.java
+          line: 126
+          text: Bytes.put6BLong(cursor, xdId);
+    - text: A person with very many relationships outgrows that record too. Those relationships then move to a sorted tree in a file of its own.
+      code:
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/MutableRelationships.java
+          line: 288
+          text: if (!layouter.moveToDense(typesFilter)) {
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/dense/SingleRootDenseRelationshipStore.java
+          line: 65
+          text: private final GBPTree<NodeRelationshipKey, DenseValue> tree;
+asking:
+  title: One row at a time, by reading records
+  picture:
+    kind: plan
+    style: row
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: other
+        name: Not the same twice?
+      - does: name
+        name: Read name
+      - does: give
+        name: Give to client
+    data:
+      name: Records
+      zone: Disk
+      widths:
+        - 4
+        - 7
+        - 7
+        - 7
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 → Ben, p2 → Cara]
+        - of: 1
+          cells: [p1 Ben, p0 ← Ana, p3 → Dan]
+        - of: 2
+          cells: [p2 Cara, p0 ← Ana, p3 → Dan, p4 → Eve]
+        - of: 3
+          cells: [p3 Dan, p1 ← Ben, p2 ← Cara]
+        - of: 4
+          cells: [p4 Eve, p2 ← Cara]
+  steps:
+    - text: The query becomes a plan of six operators. Each asks the one below it for the next row.
+      show: [plan]
+      code:
+        - file: community/cypher/cypher/src/main/scala/org/neo4j/cypher/internal/CommunityRuntimeFactory.scala
+          line: 42
+          text: |-
+            ArraySeq(CommunitySchemaCommandRuntime, CommunitySlottedRuntime),
+                  CypherRuntimeOption.default
+        - file: community/cypher/interpreted-runtime/src/main/scala/org/neo4j/cypher/internal/runtime/interpreted/pipes/FilterPipe.scala
+          line: 34
+          text: input.filter(ctx => predicate(ctx, state) eq Values.TRUE)
+    - text: The index on names finds Ana. The row has a slot for each part of the pattern, and Ana fills the first.
+      show: [find]
+      code:
+        - file: community/cypher/slotted-runtime/src/main/scala/org/neo4j/cypher/internal/runtime/slotted/pipes/NodeIndexSeekSlottedPipe.scala
+          line: 66
+          text: entityIndexSeeker.indexSeek(state, index, needsValues, indexOrder, context, includeChangesFromThisTransaction)
+        - file: community/cypher/slotted-runtime/src/main/scala/org/neo4j/cypher/internal/runtime/slotted/SlottedRow.scala
+          line: 135
+          text: val longs = new Array[Long](slots.numberOfLongs)
+    - text: Ana’s record names Ben, and Ben’s names Dan. This row goes all the way up to the client before the next one is made.
+      show: [row1]
+      code:
+        - file: community/cypher/slotted-runtime/src/main/scala/org/neo4j/cypher/internal/runtime/slotted/pipes/ExpandAllSlottedPipe.scala
+          line: 75
+          text: read.singleNode(fromNode, nodeCursor)
+        - file: community/cypher/slotted-runtime/src/main/scala/org/neo4j/cypher/internal/runtime/slotted/pipes/ExpandAllSlottedPipe.scala
+          line: 90
+          text: toOffset.foreach(outputRow.setLongAt(_, otherNode))
+    - text: The client’s next row. Ben knows nobody else, so the first operator moves on to Cara, and she leads to Dan.
+      show: [row2]
+      code:
+        - file: community/cypher/slotted-runtime/src/main/scala/org/neo4j/cypher/internal/runtime/slotted/pipes/ExpandAllSlottedPipe.scala
+          line: 64
+          text: input.flatMap {
+    - text: And the last row. Cara also knows Eve. After that no operator has more, and the query ends.
+      show: [row3]
+      code:
+        - file: community/cypher/slotted-runtime/src/main/scala/org/neo4j/cypher/internal/runtime/slotted/pipes/ExpandAllSlottedPipe.scala
+          line: 133
+          text: |-
+            val outputRow = createOutputRow(selectionCursor.relationshipReference(), selectionCursor.otherNodeReference())
+                hasMore = selectionCursor.next()
+sharing:
+  title: Writers lock what they change, and readers see each commit
+  picture:
+    kind: clients
+    keeps: one
+    locks: record
+    reads: latest
+    label: Committed data, one copy
+  steps:
+    - text: A long read starts. It finds that Ana is 31. Reading takes no lock. If a record changes while it is being read, it is read again.
+      show: [read]
+      code:
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/X1Record.java
+          line: 113
+          text: '} while (cursor.shouldRetry());'
+    - text: A write locks Ana. Until it commits, the new age is kept with the transaction, and nobody else sees it.
+      show: [start first]
+      code:
+        - file: community/kernel/src/main/java/org/neo4j/kernel/impl/newapi/Operations.java
+          line: 1375
+          text: |-
+            assert value != NO_VALUE;
+                    acquireExclusiveNodeLock(node);
+        - file: community/kernel/src/main/java/org/neo4j/kernel/impl/newapi/Operations.java
+          line: 1425
+          text: |-
+            }
+                    ktx.txState().nodeDoAddProperty(node, propertyKey, value);
+    - text: Two more writes arrive. One changes Ben, who is free, so it runs at the same time. The other wants Ana, and must wait.
+      show: [start second + wait third]
+      code:
+        - file: community/lock/src/main/java/org/neo4j/kernel/impl/locking/forseti/ForsetiClient.java
+          line: 341
+          text: while ((existingLock = lockMap.putIfAbsent(resourceId, myExclusiveLock)) != null) {
+        - file: community/lock/src/main/java/org/neo4j/kernel/impl/locking/forseti/ForsetiClient.java
+          line: 356
+          text: waitFor(existingLock, resourceType, resourceId, EXCLUSIVE, tries++);
+    - text: The first write commits. Its lock is released, and the waiting write takes it.
+      show: [commit first, go third]
+      code:
+        - file: community/kernel/src/main/java/org/neo4j/kernel/impl/api/KernelTransactionImplementation.java
+          line: 1658
+          text: |-
+            leaseId = NO_LEASE;
+                        try {
+                            lockClient.close();
+    - text: The other two writes commit as well. Each commit writes over the old record.
+      show: [commit second, commit third]
+      code:
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/X1Record.java
+          line: 130
+          text: cursor.putBytes(data, 0, dataLength);
+    - text: The long read looks at Ana again, reads her record as it is now, and finds 40. So one query can meet two different ages.
+      show: [see, end]
+      code:
+        - file: community/block-storage-engine/src/main/java/org/neo4j/internal/blockformat/X1Record.java
+          line: 109
+          text: cursor.getBytes(data.array(), 0, dataSizeWithoutXd);
+saving:
+  title: Log on disk first, then answer
+  picture:
+    kind: disk
+    files:
+      - name: Data files
+        holds: data
+      - name: Transaction log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. Until the commit, the change exists only in its own transaction.
+      show: [change, hold]
+      code:
+        - file: community/kernel/src/main/java/org/neo4j/kernel/impl/newapi/Operations.java
+          line: 1425
+          text: |-
+            }
+                    ktx.txState().nodeDoAddProperty(node, propertyKey, value);
+    - text: On commit, the change is added to the transaction log, and the log is forced to disk.
+      show: [log, force]
+      code:
+        - file: community/kernel/src/main/java/org/neo4j/wal/BatchingTransactionAppender.java
+          line: 75
+          text: appendToLog(commands, appendIndex, logAppendEvent);
+        - file: community/kernel/src/main/java/org/neo4j/wal/BatchingTransactionAppender.java
+          line: 86
+          text: if (logFile.forceAfterAppend(logAppendEvent)) {
+    - text: Then the page that holds Ana is changed in memory, and the client gets its answer.
+      show: [apply, answer]
+      code:
+        - file: community/kernel/src/main/java/org/neo4j/kernel/impl/api/InternalTransactionCommitProcess.java
+          line: 80
+          text: applyToStore(batch, transactionWriteEvent, mode, memoryTracker);
+    - text: Later, by default about every 15 minutes, a checkpoint writes the changed pages to the data files. After a crash, only what came later has to be replayed from the log.
+      show: [file, clear]
+      code:
+        - file: community/configuration/src/main/java/org/neo4j/configuration/GraphDatabaseSettings.java
+          line: 576
+          text: newBuilder("db.checkpoint.interval.time", DURATION, ofMinutes(15)).build();
+        - file: community/kernel/src/main/java/org/neo4j/wal/checkpoint/CheckPointerImpl.java
+          line: 312
+          text: forceOperation.flushAndForce(flushEvent, asyncBlockAccessor, cursorContext);
+        - file: community/kernel/src/main/java/org/neo4j/kernel/recovery/TransactionLogsRecovery.java
+          line: 178
+          text: reverseAndForwardRecovery(

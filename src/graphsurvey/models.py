@@ -3,6 +3,7 @@
 import re
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal
+from urllib.parse import quote
 
 from pydantic import (
     AfterValidator,
@@ -196,6 +197,94 @@ class Architecture(Model):
         return self
 
 
+PICTURES = {
+    "storing": ("tables", "matrix", "records"),
+    "asking": ("plan", "batches"),
+    "sharing": ("clients",),
+    "saving": ("disk",),
+}
+
+
+class CodeLines(Model):
+    """Lines of source code, as they stand in the version that was read."""
+
+    file: Text
+    line: int
+    text: Annotated[str, StringConstraints(min_length=4)]
+    # Only for code of another project that is part of the system.
+    repo: Repo | None = None
+    ref: Text | None = None
+
+    @model_validator(mode="after")
+    def _is_code(self) -> "CodeLines":
+        if (self.repo is None) != (self.ref is None):
+            raise ValueError("'repo' and 'ref' belong together")
+        if self.text.lstrip().startswith(("//", "/*", "* ", "///", "# ")):
+            raise ValueError(f"{self.file} line {self.line}: a comment is not evidence")
+        return self
+
+    def url(self, works: "Works") -> str:
+        last = self.line + self.text.rstrip("\n").count("\n")
+        end = f"-L{last}" if last > self.line else ""
+        place = f"{self.repo or works.repo}/blob/{self.ref or works.ref}/{quote(self.file)}"
+        return f"https://github.com/{place}#L{self.line}{end}"
+
+
+class Step(Model):
+    text: Annotated[str, StringConstraints(min_length=1, max_length=260)]
+    code: Annotated[list[CodeLines], Field(min_length=1, max_length=3)]
+    show: list = []
+    after: Text | None = None
+
+
+class Aside(Model):
+    about: Text
+    text: Text
+    code: Annotated[list[CodeLines], Field(min_length=1, max_length=3)]
+
+
+class Answer(Model):
+    """One question about how a system works: a picture, and steps that each rest on code."""
+
+    title: Annotated[str, StringConstraints(min_length=1, max_length=75)]
+    picture: dict
+    steps: Annotated[list[Step], Field(min_length=3, max_length=7)]
+    note: Aside | None = None
+
+    def drawing(self) -> dict:
+        steps = [
+            step.model_dump(include={"show", "after"}, exclude_none=True) for step in self.steps
+        ]
+        return {**self.picture, "steps": steps}
+
+
+class Works(Model):
+    """How a system works, from works/<id>.yaml. The pictures are drawn by templates/works.js."""
+
+    version: Text
+    repo: Repo
+    ref: Text
+    checked: Checked
+    storing: Answer
+    asking: Answer
+    sharing: Answer
+    saving: Answer
+
+    @property
+    def code(self) -> list[CodeLines]:
+        answers = (self.storing, self.asking, self.sharing, self.saving)
+        parts = [part for a in answers for part in (*a.steps, *([a.note] if a.note else []))]
+        return [item for part in parts for item in part.code]
+
+    @model_validator(mode="after")
+    def _has_known_pictures(self) -> "Works":
+        for name, kinds in PICTURES.items():
+            kind = getattr(self, name).picture.get("kind")
+            if kind not in kinds:
+                raise ValueError(f"{name}: the picture must be one of: {', '.join(kinds)}")
+        return self
+
+
 class System(Model):
     id: Id
     name: Text
@@ -210,6 +299,7 @@ class System(Model):
     history: History = History()
     architecture: Architecture = Architecture()
     features: dict[Id, FeatureEntry] = {}
+    works: Works | None = None  # from works/<id>.yaml
 
     @property
     def judged(self) -> dict[str, FeatureEntry]:

@@ -10,7 +10,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from .loader import load_yaml
-from .models import Checklist, Feature, FeatureEntry, System
+from .models import Checklist, Feature, FeatureEntry, System, Works
 
 SUPPORT_VALUES = ("yes", "partial", "paid", "no", "unknown")
 
@@ -73,4 +73,11 @@ def load_survey(root: Path) -> tuple[Checklist | None, list[System], list[str]]:
             problem = _value_problem(feature, entry) if feature else "not in features.yaml"
             if problem:
                 problems.append(f"{where}: features.{feature_id}: {problem}")
+    known = {system.id: i for i, system in enumerate(systems)}
+    for path in sorted((root / "works").glob("*")):
+        if path.stem not in known or path.suffix != ".yaml":
+            problems.append(f"{path.relative_to(root)}: does not belong to a system")
+        elif works := _load(path, root, Works, problems):
+            place = known[path.stem]
+            systems[place] = systems[place].model_copy(update={"works": works})
     return checklist, systems, problems

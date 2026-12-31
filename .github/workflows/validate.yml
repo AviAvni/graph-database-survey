@@ -28,6 +28,12 @@ jobs:
       - name: Run the tests
         if: ${{ !cancelled() }}
         run: uv run pytest -q
+      - name: Look up the lines of code that changed explanations cite
+        if: ${{ !cancelled() }}
+        run: |
+          git fetch --quiet --depth=1 origin main
+          changed=$(git diff --name-only --diff-filter=d FETCH_HEAD -- works | sed 's|works/||; s|\.yaml$||')
+          uv run survey lines --only $changed
       - name: Check code style
         if: ${{ !cancelled() }}
         run: uv run ruff check . && uv run ruff format --check .

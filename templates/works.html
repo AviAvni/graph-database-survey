@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "works_macros.html" import player %}
+{% block title %}How they work{% endblock %}
+{% set columns = explained | sort(attribute="name", case_sensitive=false) | list %}
+{% block main %}
+<h1>How they work</h1>
+<p class="lead">Choose two systems and watch them keep the same small graph, answer the same question, serve several clients at once and save a change. Each person keeps one colour throughout. Every step was read in the source code of the version shown, and links to the lines it rests on.</p>
+<form class="filters" id="works-choice" data-example="{{ explained[0].id }}{% if explained | length > 1 %} {{ explained[1].id }}{% endif %}" hidden>
+  {% for number in ["First", "Second"] %}
+  <label>{{ number }} <select name="system">{% if not loop.first %}<option value="">None</option>{% endif %}{% for row in columns %}<option value="{{ row.id }}">{{ row.name }} {{ by_id[row.id].works.version }}</option>{% endfor %}</select></label>
+  {% endfor %}
+</form>
+<noscript><p class="notice">The comparison needs JavaScript. The page of each system has its steps as text.</p></noscript>
+{{ player() }}
+<p class="note">{% if explained | length < rows | length %}{{ explained | length }} of {{ rows | length }} systems so far. {% endif %}The pictures show the default settings, and are simplified: pages, blocks and caches hold far more than five people. The projects have not reviewed them. <a href="https://github.com/AviAvni/graph-database-survey/issues/new">Report an error</a></p>
+{% endblock %}

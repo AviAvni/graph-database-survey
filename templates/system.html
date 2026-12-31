@@ -3,6 +3,7 @@
 {% import "trend.html" as t %}
 {% from "entry.html" import design, entry %}
 {% from "map.html" import file, legend, rest, shading %}
+{% from "works_macros.html" import player %}
 {% block title %}{{ row.name }}{% endblock %}
 {% block about %}{{ row.name }}: version, licence, activity, code size, {{ checklist.features | length }} features and measured times, with a source for every answer.{% endblock %}
 {% block main %}
@@ -68,6 +69,11 @@
 <dl class="facts setup">
   {% for key, question in architecture.items() %}<dt>{{ question }}</dt><dd class="design">{{ design(system.architecture[key]) }}</dd>{% endfor %}
 </dl>
+{% endif %}
+{% if system.works %}
+<h2 id="how-it-works">How it works</h2>
+<p class="prose">Read in the source code of version {{ system.works.version }}, with its default settings. {% if explained | length > 1 %}<a href="{{ base }}works.html?systems={{ row.id }},{{ (explained | rejectattr("id", "equalto", row.id) | first).id }}">Watch it beside another system</a>{% endif %}</p>
+{{ player(row, system.works, base) }}
 {% endif %}
 <h2>Commits per month</h2>
 {{ t.legend() }}

@@ -11,6 +11,7 @@
 <dl>
   <dt>Version</dt><dd>The highest version among the project’s release tags, or the version in the file it releases from if it does not use tags. Pre-releases count only if there is nothing else.</dd>
   <dt>Own code</dt><dd>Counted with scc at the latest commit. Tests, documentation, examples, scripts, formal proofs, bundled libraries and generated files are sorted out by folder and file name, with corrections for each project.</dd>
+  <dt>How they work</dt><dd>Each step was read in the source code of the version shown and links to the lines it rests on. A program checks that the lines stand there, but not that they were understood correctly. The projects have not reviewed the pictures, so please <a href="https://github.com/AviAvni/graph-database-survey/issues/new">report an error</a> if you find one.</dd>
   <dt>Code maps</dt><dd>They show the same files as “Own code”. Branches are words such as “if”, “for” and “while”, as scc counts them. Commits are those of the last 90 days that changed a file, on the main branch and without merges. A renamed file starts again at zero.</dd>
   <dt>Trends</dt><dd>Commits on the default branch in each of the last 36 full months, and the dates of version tags. Months from before a repository was created are gray, and so are months we know belong to the project it was forked from.</dd>
   <dt>Star growth</dt><dd>The difference between our own weekly counts. GitHub shows when each star was given only to people with access to a repository, so those dates are not used.</dd>

@@ -20,7 +20,7 @@ ROOT = Path(__file__).parent.parent
 
 @pytest.fixture
 def copy(tmp_path):
-    for name in ("data", "logos", "systems", "templates"):
+    for name in ("data", "logos", "systems", "templates", "works"):
         shutil.copytree(ROOT / name, tmp_path / name)
     shutil.copy(ROOT / "features.yaml", tmp_path)
     return tmp_path

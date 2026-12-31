@@ -81,6 +81,10 @@ features:
 | `writers` | What happens when two transactions write at once? |
 | `execution` | How does one query run: row by row or in batches, on one processor or several? |
 
+### How it works
+
+The animated pictures come from [`works/`](../works) and have [their own guide](WORKS.md).
+
 ### Probes
 
 A probe is a small function in `probes/probe_<system>.py` that runs the database. Its name is the feature's `id`, and it confirms the recorded value, whatever that is: for a `no` or `partial` it shows what is missing. The tests check that every entry marked `confirmed_by_run` has a probe, that every probe has such an entry, and that the versions agree. Run one with:

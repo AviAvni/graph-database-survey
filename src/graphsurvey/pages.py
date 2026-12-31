@@ -6,8 +6,11 @@ import re
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
+from .models import Works
 from .sources import GitHub, SourceError
 
 GONE = object()
@@ -99,3 +102,25 @@ class Pages:
             return GONE if error.status in (404, 410) else None
         except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError):
             return None
+
+
+def wrong_lines(works: Works, read: Callable[[str, str], str] = _raw) -> list[str]:
+    """The cited lines that do not stand in their file at that place."""
+    files = sorted(
+        {(item.repo or works.repo, item.ref or works.ref, item.file) for item in works.code}
+    )
+    with ThreadPoolExecutor(8) as pool:
+        texts = dict(
+            zip(files, pool.map(lambda f: read(f[0], f"{f[1]}/{f[2]}"), files), strict=True)
+        )
+    problems = []
+    for item in works.code:
+        found = texts[item.repo or works.repo, item.ref or works.ref, item.file].splitlines()
+        cited = item.text.rstrip("\n").splitlines()
+        there = found[item.line - 1 : item.line - 1 + len(cited)]
+        # The first and last line can be parts of theirs. The rest stand as they are.
+        if len(there) < len(cited) or any(
+            want.strip() not in line for want, line in zip(cited, there, strict=True)
+        ):
+            problems.append(f"{item.file} line {item.line}: {cited[0].strip()}")
+    return problems

@@ -1,0 +1,206 @@
+version: 6.4.1
+repo: FalkorDB/FalkorDB
+ref: v6.4.1
+checked: 2026-12-31
+storing:
+  title: Tables of who knows whom, called matrices, in memory
+  picture:
+    kind: matrix
+  steps:
+    - text: Every person gets a number. The number is the person’s row and column in all the matrices, which grow with the number of people.
+      code:
+        - file: graph/src/graph/graph.rs
+          line: 3562
+          text: relationship_matrix.resize(self.node_cap, self.node_cap);
+    - text: Each relationship type has a matrix. “Ana knows Ben” is one entry, in Ana’s row and Ben’s column, and holds the relationship’s number. Empty cells take no space.
+      code:
+        - file: graph/src/graph/graphblas/tensor.rs
+          line: 619
+          text: self.dp.insert(s, d, id);
+        - file: graph/src/graph/graphblas/matrix.rs
+          line: 426
+          text: (GxB_SPARSE | GxB_HYPERSPARSE) as i32,
+    - text: The same matrix is also kept turned round, so that “who knows Dan?” is as easy to answer as “whom does Dan know?”
+      code:
+        - file: graph/src/graph/graphblas/tensor.rs
+          line: 608
+          text: self.mt.set(d, s, true);
+    - text: Each label has a matrix too. An entry on the diagonal says “this one is a Person”.
+      code:
+        - file: graph/src/graph/graph.rs
+          line: 2250
+          text: let diag = ids.iter().map(|&id| (id, id));
+        - file: graph/src/graph/graph.rs
+          line: 2252
+          text: self.labels_matices[lid as usize].set_all::<true>(diag);
+    - text: Names and ages are kept apart from the matrices, in blocks of 64 people. The number leads straight to the right block.
+      code:
+        - file: graph/src/graph/attribute_store.rs
+          line: 241
+          text: 'const BLOCK_CAP: usize = 64;'
+        - file: graph/src/graph/attribute_store.rs
+          line: 878
+          text: (id >> BLOCK_SHIFT, id & BLOCK_MASK)
+asking:
+  title: Many rows at once, by multiplying matrices
+  picture:
+    kind: batches
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+  steps:
+    - text: The query becomes a plan, which is to find Ana, follow KNOWS twice, and read the names. When the same text comes again, the kept plan is only fine-tuned.
+      code:
+        - file: graph/src/graph/graph.rs
+          line: 1471
+          text: if let Some(plan) = cache.get(query)
+        - file: graph/src/graph/graph.rs
+          line: 1476
+          text: let optimize_plan = optimize(&plan.plan, self, &param_values)?;
+    - text: The index on names finds Ana. Rows travel together in a batch of up to 1,024. This one has a single row.
+      code:
+        - file: graph/src/runtime/ops/node_by_index_scan.rs
+          line: 338
+          text: match g.query_index_nodes(self.index, &q) {
+        - file: graph/src/runtime/batch.rs
+          line: 82
+          text: 'pub const BATCH_SIZE: usize = 1024;'
+    - text: The batch is written as a small matrix, with a mark in Ana’s column. Multiplying it by the KNOWS matrix picks out Ana’s row, which is Ben and Cara.
+      code:
+        - file: graph/src/runtime/ops/cond_traverse.rs
+          line: 749
+          text: f.build(&row_idx_buf, &col_idx_buf);
+        - file: graph/src/runtime/ops/cond_traverse.rs
+          line: 750
+          text: m_merged.delta_lmxm_into(&mut f);
+    - text: Now the batch has two rows, and one multiplication takes both a step further. Ben leads to Dan, Cara to Dan and Eve.
+      code:
+        - file: graph/src/runtime/ops/cond_traverse.rs
+          line: 696
+          text: let nrows = active_subset.len() as u64;
+        - file: graph/src/runtime/ops/cond_traverse.rs
+          line: 1486
+          text: handled = self.expand_batch(&b, &active, &mut pending);
+    - text: Only now are the names read, for the whole batch at once. The three rows go to the client together.
+      code:
+        - file: graph/src/runtime/ops/project.rs
+          line: 69
+          text: columns.push(eval.eval_values(&tree.root(), batch, &active)?);
+sharing:
+  title: Readers keep their version, and writers take turns
+  picture:
+    kind: clients
+    keeps: versions
+    locks: none
+    reads: snapshot
+  steps:
+    - text: A long read starts. It takes hold of version 1 of the graph, and uses it until it ends.
+      show: [read]
+      code:
+        - file: src/graph_core.rs
+          line: 795
+          text: |-
+            session.with_graph(|tg| tg.graph.read())
+                };
+        - file: graph/src/graph/mvcc_graph.rs
+          line: 129
+          text: |-
+            self.graph.load_full()
+                }
+    - text: A write starts beside it. It makes its change in a private version, and copies only the parts that change.
+      show: [start first]
+      code:
+        - file: graph/src/graph/mvcc_graph.rs
+          line: 141
+          text: self.graph.load().new_version()
+        - file: graph/src/graph/attribute_store.rs
+          line: 910
+          text: let root = Arc::make_mut(&mut self.root);
+    - text: Two more writes arrive. They wait in a queue, even the one that changes someone else, because each graph takes one write at a time.
+      show: [wait second + wait third]
+      code:
+        - file: src/graph_core.rs
+          line: 1421
+          text: let send = session.with_graph(|tg| tg.sender.send(msg));
+        - file: src/graph_core.rs
+          line: 1956
+          text: |-
+            .write_loop
+                    .compare_exchange(false, true, Ordering::Acquire, Ordering::Acquire)
+    - text: The first write is done, and its version becomes the current one in a single swap. The next write starts from there. The long read notices nothing.
+      show: [commit first, go second]
+      code:
+        - file: graph/src/graph/mvcc_graph.rs
+          line: 383
+          text: let previous = self.graph.compare_and_swap(published, Arc::clone(&version));
+    - text: The other two writes follow, one after the other.
+      show: [commit second, go third, commit third, forget]
+      code:
+        - file: src/graph_core.rs
+          line: 1968
+          text: if let Ok(msg) = g.receiver.try_recv() {
+    - text: The long read looks at Ana again and still finds 31, as when it started. It ends, and with its last reader gone, version 1 is thrown away.
+      show: [see, end + forget]
+      code:
+        - file: graph/src/graph/mvcc_graph.rs
+          line: 128
+          text: pub fn read(&self) -> Arc<Graph> {
+  note:
+    about: With a full-text or vector index it is different
+    text: On a graph with a full-text or vector index it is different. There a write locks the graph, and waits for running reads.
+    code:
+      - file: src/query_session.rs
+        line: 467
+        text: if self.concurrent.get() && fork.is_some_and(|f| !f.has_redisearch_indexes()) =>
+saving:
+  title: Answer first, save to disk later
+  picture:
+    kind: disk
+    files:
+      - name: Snapshot file
+        holds: data
+      - name: Append-only file
+        holds: log
+        'off': true
+  steps:
+    - text: A client sets Ana’s age to 32. The change is made in memory, where the whole graph lives.
+      show: [change, apply]
+      code:
+        - file: src/graph_core.rs
+          line: 1888
+          text: g.graph.commit_concurrent(fork)
+    - text: The client gets its answer. Nothing has reached the disk yet, as the log of changes is off by default.
+      show: [answer]
+      code:
+        - file: src/graph_core.rs
+          line: 1118
+          text: session.release_locks();
+        - file: src/config.c
+          line: 3493
+          text: createBoolConfig("appendonly", NULL, MODIFIABLE_CONFIG | DENY_LOADING_CONFIG, server.aof_enabled, 0, NULL, updateAppendOnly),
+          repo: valkey-io/valkey
+          ref: 9.2.2
+    - text: Later, a snapshot of everything is written to a file. By default that is an hour after a change, or sooner if there are many.
+      show: [file]
+      code:
+        - file: src/server.c
+          line: 2515
+          text: appendServerSaveParams(60 * 60, 1);
+          repo: valkey-io/valkey
+          ref: 9.2.2
+        - file: src/redis_type.rs
+          line: 277
+          text: serializers::encoder::rdb_save_graph(rdb, &graph, &key_name);
+    - text: To lose less, switch on the append-only file. Every change, such as a new age of 33, is then also added to a log, which reaches the disk once a second.
+      show: ['on', change, apply, log, force]
+      code:
+        - file: src/graph_core.rs
+          line: 1920
+          text: buf.replicate(&CtxSink(ctx), key_name.as_bytes());
+        - file: src/aof.c
+          line: 1391
+          text: '} else if (server.aof_fsync == AOF_FSYNC_EVERYSEC && server.mstime - server.aof_last_fsync >= 1000) {'
+          repo: valkey-io/valkey
+          ref: 9.2.2
+      after: The log has the change. Up to a second of newer changes can be missing.

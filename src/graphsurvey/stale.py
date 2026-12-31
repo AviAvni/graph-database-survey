@@ -43,6 +43,11 @@ def find_reasons(system: System, facts: dict, as_of: date, pages: Pages) -> list
             f"Version {current} is out. Checked against {version}: {', '.join(sorted(names))}."
         )
 
+    if system.works and current and _release(system.works.version) < _release(current):
+        reasons.append(
+            f"Version {current} is out. How it works was read in {system.works.version}."
+        )
+
     checks = {
         "how it runs": system.run_modes.checked,
         "query languages": system.query_languages.checked,

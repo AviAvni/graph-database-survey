@@ -125,11 +125,12 @@ class CozoDB(System):
     )
     sync = "none"
     synced = "CozoDB has no setting that makes its RocksDB storage engine sync every commit."
-    # CozoDB has no defaults for these three: every index and every search has to give them.
+    # CozoDB has no defaults for these three: every index and every search has to give them. The
+    # documentation's example has an ef_construction of 20, with which the index misses many people.
     width = 20
     vectors = (
-        "HNSW with m 50, ef_construction 20 and ef 20, the values in the documentation's "
-        "examples, as CozoDB has no defaults"
+        "HNSW with m 16 and ef_construction 100, the lowest defaults of the other systems, as "
+        "CozoDB has none, and the ef 20 of the documentation's example"
     )
     note = (
         "Queries are CozoScript, a form of Datalog. It runs on the RocksDB engine; CozoDB's "
@@ -175,7 +176,7 @@ class CozoDB(System):
         # This builds the index over all rows before it returns.
         main.rows(
             "::hnsw create person_vector:near "
-            "{dim: 128, dtype: F32, fields: [v], distance: Cosine, m: 50, ef_construction: 20}"
+            "{dim: 128, dtype: F32, fields: [v], distance: Cosine, m: 16, ef_construction: 100}"
         )
 
     def connect(self):

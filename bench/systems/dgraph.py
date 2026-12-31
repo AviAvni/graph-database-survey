@@ -85,6 +85,9 @@ DISTANCE = """query q($source: int, $target: int) {
   shortest(from: uid(a), to: uid(b)) { knows }
 }"""
 
+# By default the server's cache may take 4,096 MB, which is all the memory that it gets here.
+CACHE = 1024
+
 
 class Session(Client):
     def __init__(self, address: str):
@@ -176,11 +179,13 @@ class Dgraph(System):
     defaults = "Commits reach the operating system but are not synced to disk before confirmation."
     sync = "option"
     synced = "--survive filesystem"
-    note = "DQL cannot order groups by their key, so the client sorts the cities."
+    note = (
+        "DQL cannot order groups by their key, so the client sorts the cities. The server's cache "
+        "may take 4 GB by default, which does not fit in the memory limit, so it is set to 1 GB."
+    )
 
     def convert(self, people, knows, folder):
         """The bulk loader reads RDF, not CSV."""
-        self.large = knows.stat().st_size > 100e6  # the medium graph has 17 MB
         folder.chmod(0o755)
         self.files = folder
         data, schema = folder / "graph.rdf.gz", folder / "graph.schema"
@@ -214,7 +219,7 @@ class Dgraph(System):
         start = (
             f"dgraph zero {quiet}{survive} > /tmp/zero.log 2>&1 &"
             " until [ -e /tmp/loaded ]; do sleep 0.05; done;"
-            f" exec dgraph alpha {quiet}{survive} -p /dgraph/out/0/p"
+            f" exec dgraph alpha {quiet}{survive} --cache size-mb={CACHE} -p /dgraph/out/0/p"
         )
         options = ["-v", f"{self.files}:/files:ro"]
         image = f"dgraph/dgraph:v{self.version}"
@@ -223,12 +228,8 @@ class Dgraph(System):
             yield
 
     def load(self, data, schema):
-        # The loader's defaults need more than 4 GB for the large graph, and these are its settings
-        # for less.
-        less = ["--mapoutput_mb", "256", "--num_go_routines", "1"]
         docker(
             "exec", self.box, "dgraph", "bulk", "-f", f"/files/{data.name}",
-            *(less if self.large else []),
             "-s", f"/files/{schema.name}", "--zero", "localhost:5080",
             "--out", "/dgraph/out", "--tmp", "/tmp/bulk",
         )  # fmt: skip

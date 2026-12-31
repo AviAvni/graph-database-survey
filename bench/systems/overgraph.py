@@ -184,10 +184,7 @@ class OverGraph(System):
                 added = self.database.batch_upsert_nodes(nodes)
                 ids.update(zip((row["id"] for row in rows), added, strict=True))
         with knows.open() as source:
-            for number, rows in enumerate(batches(csv.DictReader(source))):
-                # So that the relationships of the large graph do not pile up in memory.
-                if number and number % 100 == 0:
-                    self.database.flush()
+            for rows in batches(csv.DictReader(source)):
                 self.database.batch_upsert_edges(
                     [
                         {

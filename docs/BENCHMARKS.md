@@ -50,9 +50,9 @@ The exact wording in Cypher is in [`workloads.py`](../bench/workloads.py). A sys
 The workloads are the same as on the other two graphs, and so are the limits: two processors, 4 GB of memory, 20 minutes to load and 120 seconds for a request.
 
 - **A system that needs more memory than it gets has a result too.** The report says so instead of giving a time. Before we call it that, we make sure that our own setup is not the reason.
-- **Files may be loaded in several steps,** and a loader may get less memory than its default if its documentation says how. We use either only where loading everything at once fails, and the system's page says so.
+- **Files may be loaded in several steps** where loading everything at once fails.
 - **Totals may be added up from parts,** as on the `medium` graph.
-- **These rules were completed after a first attempt** with all systems, on 31 December 2026. In it, ArcadeDB, CozoDB, Dgraph, GraphQLite, HugeGraph and NebulaGraph failed for reasons that looked like ours: one request with the whole file, one transaction for all relationships, a loader with settings for larger machines, or our own count of the totals.
+- **These rules were completed after a first attempt** with all systems, on 31 December 2026. In it, ArcadeDB, CozoDB, Dgraph, Grafeo, GraphQLite, HugeGraph and NebulaGraph failed for reasons that were ours: one request with the whole file, one transaction for all relationships, all of them in one Python list, or our own count of the totals.
 
 `uv run python -m bench.run SYSTEM large` runs this part.
 
@@ -128,7 +128,7 @@ On the `small` graph every workload that a system supports has to finish. On `me
 
 ## Settings
 
-- Each system runs with its documented defaults.
+- Each system runs with its documented defaults. The exceptions are memory settings that do not fit in the 4 GB which every system gets: the Java heaps of HugeGraph and JanusGraph, and the cache of Dgraph's server.
 - Writes are timed twice: with the defaults, and with every commit synced to disk before it is confirmed. A system that cannot do that is marked as such. The defaults differ a lot in what a power loss can destroy, so the two are never mixed in one table.
 
 ### Checking what is synced

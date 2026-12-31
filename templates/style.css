@@ -260,6 +260,7 @@ details.passage { display: inline; margin: 0; font-size: .88rem; }
 .tally output { font-weight: 600; font-size: 1.08rem; }
 .tally button { font: inherit; color: var(--link); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
 /* The ranking that a reader makes. */
+.to-ranks { display: none; }
 .ranking[hidden] { display: none; } .ranking h2 { margin: 0 0 .5rem; font-size: 1.1rem; } .ranking { grid-template-columns: 21rem minmax(0, 1fr); margin-bottom: 3rem; }
 .wants fieldset { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border: 0; margin: 0; padding: .16rem 0; }
 .wants legend { float: left; padding: 0; margin-right: auto; font-size: .95rem; line-height: 1.3; } .wants fieldset label { display: inline-flex; padding: .3rem .12rem; cursor: pointer; }
@@ -289,6 +290,7 @@ details.passage { display: inline; margin: 0; font-size: .88rem; }
 
 @media (max-width: 60rem) {
   .needs, .ranking { grid-template-columns: minmax(0, 1fr); }
+  .to-ranks:not([hidden]) { display: block; position: sticky; bottom: .8rem; margin-top: 1rem; padding: .7rem; border-radius: 8px; text-align: center; font-weight: 600; text-decoration: none; background: var(--mark); color: var(--page); }
 }
 @media (max-width: 45rem) {
   .compare tbody th { min-width: 8rem; }

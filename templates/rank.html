@@ -21,12 +21,13 @@
   {% endfor %}
   </details>
   {% endfor %}
+  <a class="to-ranks" href="#matches" hidden>See your ranking</a>
 </div>
-<div class="matches">
+<div class="matches" id="matches">
   <div class="tally"><output>Nothing chosen yet</output>
     <label>Runs as <select name="mode"><option value="">Any</option><option value="embedded">Embedded</option><option value="server">Server</option><option value="extension">Extension</option></select></label>
     <button type="reset">Start again</button> <a id="best" hidden>Compare the first three</a></div>
-  <p class="empty">Choose something on this page, for example “Vector index” under Search and AI. Each choice has four steps, from not important to very important.</p>
+  <p class="empty">Open a group and choose what you care about. Each choice has four steps, from not important to very important.</p>
   <table id="ranks" hidden>
     <thead><tr><th scope="col" class="num">Place</th><th scope="col">System</th><th scope="col">Points of 100</th></tr></thead>
     <tbody>

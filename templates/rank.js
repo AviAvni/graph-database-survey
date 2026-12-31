@@ -71,6 +71,7 @@
       table.tBodies[0].append(row);
     }
     table.hidden = !count;
+    form.querySelector(".to-ranks").hidden = !count;
     form.querySelector(".empty").hidden = count > 0;
     form.querySelector(".legend-note").hidden = !count;
     form.querySelector("output").textContent = count ? `${found.length} systems, by ${count} ${count === 1 ? "thing" : "things"} that matter${count === 1 ? "s" : ""} to you` : "Nothing chosen yet";

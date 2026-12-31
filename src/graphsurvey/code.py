@@ -15,12 +15,14 @@ CATEGORIES = ("product", "support", "vendored", "generated")
 
 # Programming languages only: data, configuration and documentation are not code size.
 LANGUAGES = {
-    "Assembly", "C", "C Header", "C#", "C++", "C++ Header", "CUDA", "Clojure", "Cython", "Dart",
-    "Elixir", "Erlang", "Flex", "Go", "Groovy", "Haskell", "JSX", "Java", "JavaScript", "Julia",
-    "Kotlin", "LEX", "Lean", "Lua", "Metal", "Objective C", "Objective C++", "Perl", "PHP",
+    "Assembly", "Blood", "C", "C Header", "C#", "C++", "C++ Header", "CUDA", "Clojure", "Cython",
+    "Dart", "Elixir", "Erlang", "Flex", "Go", "Groovy", "Haskell", "JSX", "Java", "JavaScript",
+    "Julia", "Kotlin", "LEX", "Lean", "Lua", "Metal", "Objective C", "Objective C++", "Perl", "PHP",
     "Prolog", "Python", "R", "Ruby", "Rust", "SQL", "Scala", "Svelte", "Swift", "TypeScript",
     "TypeScript Typings", "Vue", "Yacc", "Zig",
 }  # fmt: skip
+# Languages that scc does not know, counted by the rules of one with the same comments and texts.
+UNKNOWN_TO_SCC = ["*.blood:Blood:Rust"]
 MERGED = {
     "C Header": "C",
     "C++ Header": "C++",
@@ -42,7 +44,7 @@ SUPPORT_DIRS = {
 # Packages such as omnigraph-bench or janusgraph-backend-testutils.
 SUPPORT_SUFFIX = re.compile(r"[-_](test|tests|testutils|bench|benches|benchmark|benchmarks)$")
 SUPPORT_FILES = re.compile(
-    r"_tests?\.(go|py|cc|cpp|zig|exs|rs)$|(^|/)test_[^/]*\.(py|c|cc|cpp)$|(^|/)conftest\.py$"
+    r"_tests?\.(go|py|cc|cpp|zig|exs|rs|blood)$|(^|/)test_[^/]*\.(py|c|cc|cpp)$|(^|/)conftest\.py$"
     r"|\.(test|spec)\.[jt]sx?$|Test(s|Case|Base|Suite)?\.(java|kt|scala|cs|swift)$"
     r"|(^|/)tests?\.(rs|py)$"
 )
@@ -89,7 +91,8 @@ def tool_version() -> str:
 
 def list_files(folder: Path) -> list[tuple[str, str, int, bool]]:
     """(path, language, code lines, generated) for every source file."""
-    command = ["scc", "--by-file", "--format", "json", "--gen", "--no-cocomo", "."]
+    command = ["scc", "--by-file", "--format", "json", "--gen", "--no-cocomo"]
+    command += [part for rule in UNKNOWN_TO_SCC for part in ("--count-as-pattern", rule)] + ["."]
     done = subprocess.run(
         command, cwd=folder, capture_output=True, text=True, check=True, timeout=600
     )

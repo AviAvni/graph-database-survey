@@ -1,0 +1,29 @@
+id: capillary
+name: capillary
+repo: MiraBuildsAI/capillary
+
+run_modes:
+  value: [embedded]
+  checked: 2026-12-31
+  evidence: https://github.com/MiraBuildsAI/capillary#readme
+
+query_languages:
+  value: [Cypher]
+  checked: 2026-12-31
+  evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+
+license:
+  spdx: MIT
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: 78b1822840387254cb7ddb62ceab14df4462bb57
+  checked: 2026-12-31
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+code:
+  support: [samples/, speed/, tck/]
+
+features: {}

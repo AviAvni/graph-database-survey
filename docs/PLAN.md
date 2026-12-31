@@ -1,11 +1,11 @@
 # Plan: a graph database survey that keeps itself current
 
-Status: phases 1, 2 and 4 are built. The features of all 34 systems have been assessed. The benchmark of phases 3 and 5 runs 30 systems. The report shows which workloads each one gets right, and how long 28 of them took on the small and the medium graph. The large graph needs a dedicated machine. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions come next.
-Repository facts in this document were read on 2026-12-27.
+Status: phases 1, 2 and 4 are built. The features of all 36 systems have been assessed. The benchmark of phases 3 and 5 runs 32 systems. The report shows which workloads each one gets right, and how long 28 of them took on the small and the medium graph. The large graph needs a dedicated machine. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions come next.
+Repository facts in this document were read on 2026-12-27, and those of Oxigraph and capillary on 2026-12-31.
 
 ## 1. Goal
 
-Compare 34 graph databases from several angles, from popularity and code size to licences, features and measured performance. The report is generated from data in this repository and refreshed by CI.
+Compare 36 graph databases from several angles, from popularity and code size to licences, features and measured performance. The report is generated from data in this repository and refreshed by CI.
 
 Principles:
 
@@ -36,6 +36,7 @@ Principles:
 | [Kuzu](https://github.com/kuzudb/kuzu) | embedded | Cypher | MIT | 4,026 | 2025-10-10, archived |
 | [Omnigraph](https://github.com/ModernRelay/omnigraph) | embedded, server | own language (`.gq`) | MIT | 3,606 | 2026-12-27 |
 | [Apache HugeGraph](https://github.com/apache/hugegraph) | server | Gremlin, Cypher | Apache-2.0 | 3,243 | 2026-12-27 |
+| [Oxigraph](https://github.com/oxigraph/oxigraph) | embedded, server | SPARQL | Apache-2.0 or MIT | 2,146 | 2026-12-29 |
 | [LadybugDB](https://github.com/LadybugDB/ladybug) | embedded | Cypher | MIT | 2,048 | 2026-12-25 |
 | [TuGraph](https://github.com/TuGraph-family/tugraph-db) | server | Cypher, GQL | Apache-2.0 | 1,764 | 2026-05-11 |
 | [AgensGraph](https://github.com/skaiworldwide-oss/agensgraph) | server, a PostgreSQL fork | openCypher, GQL, SQL | Apache-2.0 | 1,523 | 2026-10-29 |
@@ -53,6 +54,7 @@ Principles:
 | [TurboLynx](https://github.com/turbolynx-dslab/TurboLynx) | embedded | Cypher | MIT | 41 | 2026-08-18 |
 | [froGQL](https://github.com/pleiad/frogql) | embedded | GQL | MIT | 16 | 2026-12-23 |
 | [IssunDB](https://github.com/IssunDB/issun-db) | embedded, server | Cypher | Apache-2.0 or MIT | 11 | 2026-11-11 |
+| [capillary](https://github.com/MiraBuildsAI/capillary) | embedded | Cypher | MIT | 2 | 2026-12-31 |
 
 The evidence for how each system runs, its query languages and its licence is in [`systems/`](../systems). "Last commit" is on the default branch.
 
@@ -60,7 +62,7 @@ Archived and dormant projects stay in the report, clearly marked, because people
 
 ### Not included
 
-- **RDF stores** such as [Oxigraph](https://github.com/oxigraph/oxigraph), [QLever](https://github.com/ad-freiburg/qlever) and [Apache Jena](https://github.com/apache/jena) use a different data model and SPARQL. They would need their own benchmark, so they suit a later edition.
+- **Most RDF stores,** such as [QLever](https://github.com/ad-freiburg/qlever) and [Apache Jena](https://github.com/apache/jena) use a different data model and SPARQL. Oxigraph stands for them in this edition. It gets the same graph as RDF, and has no shortest path query.
 - **Inactive projects:** Cayley and IndraDB have had no commits on their default branch for over a year. RyuGraph, another Kuzu fork, has had none since December 2025. RedisGraph was succeeded by FalkorDB.
 
 ## 3. What the report will compare
@@ -112,7 +114,7 @@ vector_index:
 | Lines of code | Kuzu has 585,000 lines of code, but only 172,000 are its own product code. Two-thirds of what looked like TurboLynx code is a bundled optimizer, and much of FalkorDB's is formal proofs. | Use one counting tool at a recorded commit. Sort files with general rules, and correct them per system. Compare product code only, and show the rest. |
 | Current version | GitHub's "latest release" is a 2017 alpha for Neo4j and an extension package for Relate. It trails the newest tag for Memgraph and LatticeDB. OverGraph, TurboLynx, ArangoDB and DuckPGQ have no GitHub releases. Tag lists for TypeDB and HugeGraph start with years-old versions. | Each system declares a tag pattern, and the highest matching version wins. TurboLynx has no tags, so it uses the newest commit. DuckPGQ stopped tagging in 2024, so its version is read from DuckDB's extension repository. |
 | Default branch | Neo4j's is currently `release/2026.11`, so it is likely to change. | Look it up on every run. |
-| Licence | GitHub cannot identify 7 of the 34: FalkorDB, SurrealDB, HydraDB, Memgraph, ArangoDB, JanusGraph and TuringDB. | Record licences by hand. CI flags any change to the licence file. |
+| Licence | GitHub cannot identify 7 of the 36: FalkorDB, SurrealDB, HydraDB, Memgraph, ArangoDB, JanusGraph and TuringDB. | Record licences by hand. CI flags any change to the licence file. |
 | Issues | Closed-issue rates mean little on small projects: LatticeDB has 10 issues in total, FalkorDB 2,462. | Always show the count beside the rate. |
 
 Lines of code describe size, not quality, and part of a product may live in another repository. The report will say so.

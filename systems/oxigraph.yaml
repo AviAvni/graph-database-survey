@@ -1,0 +1,428 @@
+id: oxigraph
+name: Oxigraph
+repo: oxigraph/oxigraph
+
+run_modes:
+  value: [embedded, server]
+  checked: 2026-12-31
+  evidence: https://github.com/oxigraph/oxigraph#readme
+
+query_languages:
+  value: [SPARQL]
+  checked: 2026-12-31
+  evidence: https://github.com/oxigraph/oxigraph#readme
+
+license:
+  spdx: Apache-2.0 OR MIT
+  osi_approved: true
+  file: LICENSE-APACHE
+  reviewed_blob: 16fe87b06e802f094b3fbb0894b137bca2b16ef1
+  checked: 2026-12-31
+
+version_source:
+  type: tag
+  pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
+
+architecture:
+  storage:
+    value: Quads as sorted keys in several orders, with a dictionary for long strings
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
+    quote: 'nine tables for different quad orders and one table for the list of existing named graphs'
+    note: 'Three orders for the default graph and six for named graphs. The data is RDF, so there are no node records.'
+  engine:
+    value: RocksDB
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/README.md
+    quote: 'graph database based on the [RocksDB](https://rocksdb.org/) key-value store.'
+    note: 'An in-memory store of its own is used when no directory is given.'
+  writers:
+    value: Several at once; conflicts between them are not detected
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
+    quote: 'It leads to some read/write conflicts not being detected'
+    note: 'With RocksDB. The in-memory store allows one write transaction at a time.'
+  execution:
+    value: Row by row, on one processor
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
+    quote: 'The evaluation of each query is currently single threaded for simplicity.'
+    note: 'The same page describes an iterator (Volcano) model.'
+
+features:
+  # Data model
+  property_graph:
+    value: partial
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/README.md
+    quote: 'with preliminary support for 1.2 RDF and SPARQL drafts.'
+    note: 'An RDF database. Node properties and types are ordinary triples. Properties on a relationship need RDF 1.2 triple terms, whose support is preliminary.'
+    confirmed_by_run: true
+  rdf:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/README.md
+    quote: 'Oxigraph is a graph database implementing the [SPARQL](https://www.w3.org/TR/sparql11-overview/) standard.'
+    confirmed_by_run: true
+  typed_schema:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The README, the wiki and the source were searched; no schema or type declarations were found.'
+  constraints:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The README, the wiki and the source were searched; no constraints or SHACL validation were found.'
+  nested_values:
+    value: no
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://docs.rs/oxigraph/0.5.14/oxigraph/model/enum.Term.html
+    quote: 'It is the union of IRIs, blank nodes, literals and triples'
+    note: 'A value is a single RDF term; there is no list or map type. A list can only be modelled as a chain of triples.'
+    confirmed_by_run: true
+  temporal_spatial:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/lib/spargeo/README.md
+    quote: 'WKT and GeoJSON inputs are honoured under the CRS84 reference system only.'
+    note: 'XSD date and time literals, and GeoSPARQL geometry literals with a partial set of functions. The server and the Python and JavaScript packages include it; Rust programs add the spargeo crate.'
+    confirmed_by_run: true
+  # Querying
+  opencypher:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation describes SPARQL only and does not mention openCypher.'
+  gql:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation does not mention GQL.'
+  other_languages:
+    value: [SPARQL]
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/README.md
+    quote: 'Oxigraph is a graph database implementing the [SPARQL](https://www.w3.org/TR/sparql11-overview/) standard.'
+    note: 'SPARQL query, update and federated query.'
+    confirmed_by_run: true
+  variable_length_paths:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/lib/spargebra/src/algebra.rs
+    quote: 'ZeroOrMore(Box<Self>), OneOrMore(Box<Self>),'
+    note: 'SPARQL property paths such as + and *. A hop range with numbers, such as 1 to 3, cannot be written.'
+    confirmed_by_run: true
+  shortest_paths:
+    value: unknown
+    checked: 2026-12-31
+    note: 'Only SPARQL property paths, which do not return paths or lengths, were found.'
+  user_functions:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/python/src/store.rs
+    quote: 'dictionary of custom functions mapping function names to their definition.'
+    note: 'Registered per query from Rust, Python or JavaScript. The server cannot load them without a custom build.'
+    confirmed_by_run: true
+  graph_algorithms:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation and source were searched; no graph algorithms were found.'
+  # Search and AI
+  vector_index:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation does not mention vectors or embeddings.'
+  full_text_index:
+    value: partial
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/lib/spargebra/src/parser.rs
+    quote: 'i("CONTAINS") _ "(" _ a:Expression() _ "," _ b:Expression() _ ")"'
+    confirmed_by_run: true
+    note: SPARQL's CONTAINS and REGEX match text without ranking. No text index is documented.
+  graph_vector_queries:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation does not mention vector search.'
+  mcp_server:
+    value: unknown
+    checked: 2026-12-31
+    note: 'No MCP server was found in the repository or the project''s GitHub organization.'
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/README.md
+    quote: 'graph database based on the [RocksDB](https://rocksdb.org/) key-value store.'
+    confirmed_by_run: true
+  in_memory:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/python/README.md
+    quote: 'One of the store is in-memory, and the other one is disk based.'
+    confirmed_by_run: true
+  object_storage:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation does not mention it.'
+  property_indexes:
+    value: partial
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
+    quote: 'nine tables for different quad orders and one table for the list of existing named graphs'
+    note: 'Every triple is indexed automatically, so exact values are found through an index. Users cannot create indexes, and range filters are applied to the matches.'
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation does not mention it.'
+  branching:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/python/src/store.rs
+    quote: 'but hard links will be used to point to the original database immutable snapshots.'
+    note: 'A backup opens as a separate, writable database. It shares files with the original only on the same file system. There is no merging.'
+    confirmed_by_run: true
+  # Transactions
+  acid:
+    value: partial
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/python/src/store.rs
+    quote: 'Flushes are automatically done using background threads but might lag a little bit.'
+    note: 'An update request or a transaction is atomic. Commits are not synced to disk (RocksDB''s default, which the source does not change), so a power loss can lose confirmed commits.'
+    confirmed_by_run: true
+  isolation_level:
+    value: repeatable_read
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
+    quote: 'Oxigraph ensure the "repeatable read" isolation level'
+    note: 'Some read/write conflicts between transactions are not detected. The wiki says the in-memory store is serializable.'
+    confirmed_by_run: true
+  concurrent_writers:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
+    quote: 'It leads to some read/write conflicts not being detected, if a write happens between'
+    note: 'With RocksDB, several write transactions can be open and all commit, even when they change the same data. The in-memory store allows one.'
+    confirmed_by_run: true
+  durability_settings:
+    value: partial
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/python/src/store.rs
+    quote: 'Flushes all buffers and ensures that all writes are saved on disk.'
+    note: 'There is no setting. Rust and Python programs can call flush() after a write; the server has no such option.'
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/README.md
+    quote: 'It is also usable as [a Rust library](https://crates.io/crates/oxigraph) and as [a Python library](https://pyoxigraph.readthedocs.io/).'
+    confirmed_by_run: true
+  server:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/README.md
+    quote: 'It also allows spawning an HTTP server on top of the database.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/README.md
+    quote: 'docker run --rm ghcr.io/oxigraph/oxigraph --help'
+    confirmed_by_run: true
+  linux:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/releases/tag/v0.5.14
+    quote: 'oxigraph_v0.5.14_x86_64_linux_gnu'
+    confirmed_by_run: true
+  macos:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/releases/tag/v0.5.14
+    quote: 'oxigraph_v0.5.14_aarch64_apple'
+  windows:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/releases/tag/v0.5.14
+    quote: 'oxigraph_v0.5.14_x86_64_windows_msvc.exe'
+  webassembly:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/js/README.md
+    quote: 'This package provides a JavaScript API on top of [Oxigraph](https://crates.io/crates/oxigraph), compiled with WebAssembly.'
+    note: 'The npm package. It offers an in-memory store only.'
+    confirmed_by_run: true
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The README and documentation do not mention a hosted service.'
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
+    quote: 'Making Oxigraph distributed is not a goal'
+    note: 'No replication. A read-only opening of the same files is not a copy on another machine.'
+  automatic_failover:
+    value: no
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
+    quote: 'Making Oxigraph distributed is not a goal'
+    note: 'No replication or clustering.'
+  sharding:
+    value: no
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
+    quote: 'Making Oxigraph distributed is not a goal'
+    note: 'One database is on one machine.'
+  distributed_queries:
+    value: partial
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/README.md
+    quote: '[SPARQL Federated Query](https://www.w3.org/TR/sparql-federated-query/).'
+    note: 'SERVICE sends part of a query to another SPARQL endpoint. Oxigraph does not spread its own data over machines.'
+    confirmed_by_run: true
+  # Operations
+  online_backup:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/python/src/store.rs
+    quote: 'Creates database backup into the `target_directory`.'
+    note: 'A RocksDB checkpoint, called from Rust or Python. The server has no backup endpoint, and the backup command must not run beside a writing server.'
+    confirmed_by_run: true
+  bulk_import:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/README.md
+    quote: 'It is also possible to load RDF data offline using bulk loading:'
+    note: 'RDF files. CSV and Parquet are not read.'
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/src/cli.rs
+    quote: 'Dump the store content into a file'
+    note: 'To RDF formats such as N-Quads and TriG.'
+    confirmed_by_run: true
+  metrics:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The server''s documented actions have no metrics endpoint. No other monitoring output was found.'
+  query_plans:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/src/cli.rs
+    quote: 'Print to stderr a human-readable explanation of the query evaluation'
+    note: 'From the command line and the Rust library; --stats adds run statistics.'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation does not mention it.'
+  # Security
+  authentication:
+    value: no
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/README.md
+    quote: 'You can do so by using a nginx basic authentication in an additional docker container'
+    note: 'The server has no authentication; the documentation puts a proxy in front.'
+    confirmed_by_run: true
+  role_based_access:
+    value: no
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/README.md
+    quote: 'You can do so by using a nginx basic authentication in an additional docker container'
+    note: 'No users or permissions. The documented proxy can only restrict paths such as /update.'
+    confirmed_by_run: true
+  encryption_in_transit:
+    value: no
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/src/main.rs
+    quote: 'eprintln!("Listening for requests at http://{bind}");'
+    note: 'The server speaks plain HTTP and has no certificate option. TLS needs a proxy.'
+    confirmed_by_run: true
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation does not mention it.'
+  audit_log:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation does not mention it.'
+  # Integration
+  bolt:
+    value: no
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/src/cli.rs
+    quote: 'Oxigraph command line toolkit and SPARQL HTTP server'
+    note: 'The only server protocol is HTTP.'
+    confirmed_by_run: true
+  http_api:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/README.md
+    quote: 'allows evaluating SPARQL queries against the server repository'
+    confirmed_by_run: true
+  client_languages:
+    value: [JavaScript, Python, Rust]
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/README.md
+    quote: '[JavaScript bindings for Oxigraph](./js)'
+    note: 'The Rust library, pyoxigraph and the oxigraph npm package.'
+  command_line:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/README.md
+    quote: 'It is packaged as a command-line tool allowing to manipulate RDF files, query them using SPARQL'
+    confirmed_by_run: true
+  visual_interface:
+    value: yes
+    version: "0.5.14"
+    checked: 2026-12-31
+    evidence: https://github.com/oxigraph/oxigraph/blob/v0.5.14/cli/README.md
+    quote: 'The server provides an HTML UI, based on [YASGUI](https://yasgui.triply.cc), with a form to execute SPARQL requests.'
+    confirmed_by_run: true
+  change_stream:
+    value: unknown
+    checked: 2026-12-31
+    note: 'The documentation does not mention it.'

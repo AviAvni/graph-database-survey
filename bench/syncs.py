@@ -37,9 +37,24 @@ exec strace -f -y -s 0 -e trace=openat,{",".join(SYNCS + WRITING)} $(printf -- '
 """
 
 
+def family(pid: int) -> list[int]:
+    """This process and all that it started, because some libraries run in a program beside it."""
+    parents = {}
+    for path in Path("/proc").glob("[0-9]*/stat"):
+        try:  # the name of the program is in brackets and can hold anything
+            parents[int(path.parent.name)] = int(path.read_text().rpartition(")")[2].split()[1])
+        except OSError:  # it has just ended
+            continue
+    found = [pid]
+    for one in found:
+        found += [child for child, parent in parents.items() if parent == one]
+    return found
+
+
 def watchers(kind: str, log: Path) -> list[subprocess.Popen]:
     if kind == "embedded":
-        commands = [["sh", "-c", WATCH, "watch", str(os.getpid())]]
+        watched = " ".join(map(str, family(os.getpid())))
+        commands = [["sh", "-c", WATCH, "watch", watched]]
     else:
         boxes = docker("ps", "-q", "--filter", f"label={LABEL}").split()
         start = ["docker", "run", "--rm", "--label", LABEL, *TRACER]

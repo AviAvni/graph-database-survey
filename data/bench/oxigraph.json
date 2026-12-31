@@ -1,0 +1,48 @@
+{
+ "name": "Oxigraph",
+ "version": "0.5.14",
+ "kind": "embedded",
+ "client": "Python library, pyoxigraph 0.5.14, queries in SPARQL",
+ "loader": "Store.bulk_load() from N-Triples, then Store.optimize()",
+ "defaults": "A commit is written but not synced to disk, so a power loss can undo it.",
+ "sync": "none",
+ "synced": "No setting syncs each commit. The program can call Store.flush() to write everything out.",
+ "note": "It stores RDF, which has no properties on relationships. The year of each one is a triple about the relationship, as RDF 1.2 allows, so a relationship takes three triples. People are found by their IRI, which ends in the id.",
+ "size": "small",
+ "measured": "2026-12-31",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "unsupported",
+    "detail": "SPARQL has no shortest path query, and a query cannot return how many steps a property path took."
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

@@ -129,3 +129,15 @@ def test_people_that_an_index_leaves_out_count_as_not_found(searches, monkeypatc
     searches.system.narrowest = 1
     found = searches.run("nearest_95")
     assert found["tries"][8] == pytest.approx(0.8) and found["width"] == 10
+
+
+def test_no_question_is_repeated_word_for_word(searches, monkeypatch):
+    asked, right = [], Exact.nearest
+
+    def remember(self, vector, width):
+        asked.append(tuple(vector))
+        return right(self, vector, width)
+
+    monkeypatch.setattr(Exact, "nearest", remember)
+    assert searches.run("nearest_95")["found"] == 1
+    assert len(asked) == len(set(asked)) > 300 * 3

@@ -39,6 +39,7 @@ class Searches:
             given["vector"] = [float(part) for part in given["vector"]]
         self.system, self.alive = system, alive
         self.tries: dict[int, float] = {}
+        self.rounds = 0
         whole = array("q")
         whole.frombytes((data / "known.bin").read_bytes())
         self.people = whole[0]
@@ -56,12 +57,18 @@ class Searches:
         found = {id for one in ids for id in self.known[self.start[one - 1] : self.start[one]]}
         return [len(found), sum(found)]
 
+    def reworded(self) -> Callable[[list[float]], list[float]]:
+        """Makes the vectors of a round longer than those of any other. Their directions, and so the
+        right answers, stay the same, but no answer can come from a cache of earlier ones."""
+        self.rounds += 1
+        return lambda vector, times=self.rounds: [part * times for part in vector]
+
     def part_found(self, client: Client, width: int) -> float:
         """Which part of the right people a search of this width finds, over all questions."""
         if width not in self.tries:
-            right = 0
+            right, reworded = 0, self.reworded()
             for vector, expected in self.cases["nearest"]:
-                ids = plain(client.nearest(vector, width))
+                ids = plain(client.nearest(reworded(vector), width))
                 self.check_people(ids)
                 right += len(set(ids) & set(expected))
                 self.alive()
@@ -78,19 +85,19 @@ class Searches:
 
     def one_pass(self, client: Client, workload: str, width: int) -> tuple[list[float], float]:
         """The times, and which part of the right people was found."""
-        times, right = [], 0
+        times, right, reworded = [], 0, self.reworded()
         for given, expected in self.cases[
             "known_nearest" if workload == "known_nearest" else "nearest"
         ]:
             if workload == "known_nearest":
-                ids, took = timed(client.known_nearest, given["id"], given["vector"])
+                ids, took = timed(client.known_nearest, given["id"], reworded(given["vector"]))
                 check(given["id"], sorted(expected), sorted(plain(ids)))
             elif workload == "nearest":
-                ids, took = timed(client.nearest, given, width)
+                ids, took = timed(client.nearest, reworded(given), width)
                 ids = plain(ids)
                 self.check_people(ids)
             else:
-                (ids, *known), took = timed(client.nearest_known, given, width)
+                (ids, *known), took = timed(client.nearest_known, reworded(given), width)
                 ids = plain(ids)
                 self.check_people(ids)
                 check(f"whom {ids} know", self.known_by(ids), known)

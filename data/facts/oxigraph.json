@@ -6,17 +6,17 @@
       "C": 71,
       "C++": 291,
       "JavaScript": 2,
-      "Python": 641,
-      "Rust": 78949,
+      "Python": 547,
+      "Rust": 76757,
       "TypeScript": 9
     },
     "lines": {
       "generated": 0,
-      "product": 79963,
-      "support": 4798,
+      "product": 77677,
+      "support": 7084,
       "vendored": 0
     },
-    "rules": "b2735240e939",
+    "rules": "a8f8e5d951f6",
     "tool": "scc 4.1.0"
   },
   "github": {

@@ -23,6 +23,9 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+code:
+  support: [lints/, testsuite/]
+
 architecture:
   storage:
     value: Quads as sorted keys in several orders, with a dictionary for long strings

@@ -26,4 +26,400 @@ version_source:
 code:
   support: [samples/, speed/, tck/]
 
-features: {}
+architecture:
+  storage:
+    value: Key-value records of node pages and of link lists, kept at both ends
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'Each link is stored at both of its ends, and labels and indexed properties are in an index too'
+    note: Most lists of links are stored in a row with those of nearby nodes, as storage/links.blood describes.
+  engine:
+    value: kv, the key-value store of the Blood project
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'It lets `kv`, the store that capillary is built on, use files.'
+    note: kv is a package of Blood, the language capillary is written in. It is by another project.
+  writers:
+    value: One at a time, in the one program that has the graph open
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/graph.blood
+    quote: 'An open graph. One program can hold a folder open at a time.'
+    note: Inside the program a change or a transaction has the graph to itself.
+  execution:
+    value: In batches of rows; one processor, or all of them with par_read
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+    quote: '`read` and `run` use one core. `par_read` and `par_run` use all of them:'
+    note: Batches are described in rows/run.blood.
+
+features:
+  # Data model
+  property_graph:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'Links have a kind and properties, and can be followed forwards, backwards or both at once.'
+    note: Nodes have any number of labels and properties.
+    confirmed_by_run: true
+  rdf:
+    value: unknown
+    checked: 2026-12-31
+    note: The README and the query documentation do not mention RDF.
+  typed_schema:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'Rules can say that no two things with a label have the same value in a property, or that all of them have the property.'
+    note: These two rules are the only ones. None declares the type of a property.
+    confirmed_by_run: true
+  constraints:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'Rules can say that no two things with a label have the same value in a property, or that all of them have the property.'
+    note: Unique and required properties, on nodes only. Set from Blood code, not from Cypher.
+    confirmed_by_run: true
+  nested_values:
+    value: partial
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'a date, a moment like `2026-12-24T18:30:00Z`, or a list of those.'
+    note: Lists only, and a list cannot hold a list. Maps cannot be stored.
+    confirmed_by_run: true
+  temporal_spatial:
+    value: partial
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+    quote: '| Places: `point`, `distance` | `RETURN point({x: 1, y: 2}) AS place` | Two properties with numbers |'
+    note: Dates and moments are stored types. There is no point or geometry type.
+    confirmed_by_run: true
+  # Querying
+  opencypher:
+    value: partial
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+    quote: 'capillary understands most of Cypher, the language of Neo4j.'
+    note: Reads and writes. The project says it passes 2,771 of the 3,897 openCypher tests; procedures, subqueries and durations are among what is missing.
+    confirmed_by_run: true
+  gql:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation does not mention GQL.
+  other_languages:
+    value: []
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'Or ask and change it with text, in Cypher, the language of Neo4j:'
+    note: Cypher is the only query language. Questions can also be built in Blood code.
+  variable_length_paths:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+    quote: '`*1..3` follows one, two or three links in a row, and gives a row for each way.'
+    confirmed_by_run: true
+  shortest_paths:
+    value: partial
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+    quote: '`shortestPath` finds a shortest way between two nodes.'
+    note: 'Unweighted: the number of links is what counts.'
+    confirmed_by_run: true
+  user_functions:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/text/functions.blood
+    quote: '"there''s no function called ${quoted(name)}'
+    note: The functions are a fixed list in the source, and there are no procedures.
+    confirmed_by_run: true
+  graph_algorithms:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/text/unsupported.blood
+    quote: '"CALL" | "YIELD" => ", because there are no procedures or subqueries"'
+    note: No procedures, and the list of functions has no graph algorithms. Shortest paths are the only search of this kind.
+    confirmed_by_run: true
+  # Search and AI
+  vector_index:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+    quote: '`vector.similarity.cosine` | `RETURN nullIf(1, 1) AS nothing`'
+    note: Listed under what does not work. The library has no vector search of its own.
+    confirmed_by_run: true
+  full_text_index:
+    value: partial
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+    quote: 'Texts can be compared by how they start or end, or by what is in them. Upper and lower case matter.'
+    note: Matching of parts of a text only, with no words or ranking.
+    confirmed_by_run: true
+  graph_vector_queries:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+    quote: '`vector.similarity.cosine` | `RETURN nullIf(1, 1) AS nothing`'
+    note: There is no vector search to combine with traversal.
+    confirmed_by_run: true
+  mcp_server:
+    value: unknown
+    checked: 2026-12-31
+    note: The repository and its documentation have no MCP server.
+  # Storage
+  on_disk:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'A graph can be much bigger than that, and then it reads from the disk more often.'
+    confirmed_by_run: true
+  in_memory:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/graph.blood
+    quote: 'A program that keeps a graph in memory with `std.sys.MemFs` also has to provide'
+    note: By giving the program the in-memory file system of Blood.
+    confirmed_by_run: true
+  object_storage:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation only describes graphs in a folder on a disk.
+  property_indexes:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'You can turn that off for one that nobody searches by, like a long text, and give two properties an index together.'
+    note: Every node property is indexed automatically, with ranges. Users turn indexes off or add one over two properties, from Blood code.
+    confirmed_by_run: true
+  time_travel:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation does not mention it.
+  branching:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/backup.blood
+    quote: 'This takes a few milliseconds, however big the graph is, because the backup shares its files with the graph.'
+    note: A backup opens as a separate, writable graph. It shares files with the original only where the disk allows. There is no merging.
+    confirmed_by_run: true
+  # Transactions
+  acid:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: '`Graph.transaction` does the same for changes with questions in between. A crash in the middle leaves nothing of it.'
+    note: From Blood code; Cypher has no BEGIN or COMMIT. Commits wait for the disk by default.
+    confirmed_by_run: true
+  isolation_level:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation names no isolation level. One program holds the graph, and a transaction has it to itself.
+  concurrent_writers:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/graph.blood
+    quote: 'An open graph. One program can hold a folder open at a time.'
+    note: A second program cannot open the folder, and a transaction has the graph to itself.
+    confirmed_by_run: true
+  durability_settings:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'With `wait_for_disk: false`, a change takes about 10 to 80 µs and not 500 or more.'
+    note: Without waiting, a power cut or a killed program can lose the newest changes.
+    confirmed_by_run: true
+  # Running it
+  embedded:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'A graph database that lives inside your Blood program.'
+    confirmed_by_run: true
+  server:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'It stores things and the links between them on disk, and answers questions about both. No server.'
+    note: A library inside the program.
+    confirmed_by_run: true
+  container_image:
+    value: unknown
+    checked: 2026-12-31
+    note: The repository has no Dockerfile and the documentation names no image.
+  linux:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'Built for Blood 0.0.25, and so far only tested on Linux with x86-64.'
+    note: Used as source code, as a Blood package.
+  macos:
+    value: unknown
+    checked: 2026-12-31
+    note: The README says it is so far only tested on Linux with x86-64. It neither claims nor rules out macOS.
+  windows:
+    value: unknown
+    checked: 2026-12-31
+    note: The README says it is so far only tested on Linux with x86-64. It neither claims nor rules out Windows.
+  webassembly:
+    value: partial
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'capillary can be built for WebAssembly, but there it only works in memory'
+    note: You build it yourself; the releases have no WebAssembly file. The project says it is only tried with a small graph.
+  managed_cloud:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation does not mention a hosted service.
+  # Scaling
+  read_replicas:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'A graph database that lives inside your Blood program.'
+    note: A library inside one program, with no replication.
+  automatic_failover:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'A graph database that lives inside your Blood program.'
+    note: A library inside one program, so there is no other machine to take over.
+  sharding:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'A graph database that lives inside your Blood program.'
+    note: One graph is one folder, used by one program.
+  distributed_queries:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'A graph database that lives inside your Blood program.'
+    note: Questions run inside one program.
+  # Operations
+  online_backup:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'Make a backup while the graph is in use. It''s a graph like any other, in a new folder:'
+    note: Called from Blood code. Changes wait while it is made, usually a few milliseconds.
+    confirmed_by_run: true
+  bulk_import:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: '`load_nodes`, `load_links`, `save_nodes` and `save_links` do the same with CSV.'
+    note: CSV and JSON lines, from Blood code.
+    confirmed_by_run: true
+  export:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/save.blood
+    quote: 'Saves everything to one JSON lines file, nodes first, in the order they were added to the graph.'
+    note: JSON lines or CSV. Rules and index settings are not in the files.
+    confirmed_by_run: true
+  metrics:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation does not mention it.
+  query_plans:
+    value: yes
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/docs/text-queries.md
+    quote: '`EXPLAIN` in front of a question or a change says how it would run, without running it.'
+    confirmed_by_run: true
+  slow_query_log:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation describes limits on time and memory for a question, but no log.
+  # Security
+  authentication:
+    value: unknown
+    checked: 2026-12-31
+    note: An embedded library. The documentation does not mention authentication.
+  role_based_access:
+    value: unknown
+    checked: 2026-12-31
+    note: An embedded library. The documentation does not mention roles.
+  encryption_in_transit:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'It stores things and the links between them on disk, and answers questions about both. No server.'
+    note: A library with no server, so no client connections.
+  encryption_at_rest:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation does not mention it.
+  audit_log:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation does not mention it.
+  # Integration
+  bolt:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'It stores things and the links between them on disk, and answers questions about both. No server.'
+    note: A library with no server.
+  http_api:
+    value: no
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'It stores things and the links between them on disk, and answers questions about both. No server.'
+    note: A library with no server.
+  client_languages:
+    value: [Blood]
+    version: "0.2.0"
+    checked: 2026-12-31
+    evidence: https://github.com/MiraBuildsAI/capillary/blob/v0.2.0/README.md
+    quote: 'A graph database that lives inside your Blood program.'
+  command_line:
+    value: unknown
+    checked: 2026-12-31
+    note: The repository has programs for speed tests, samples and Cypher tests, but no tool for queries is described.
+  visual_interface:
+    value: unknown
+    checked: 2026-12-31
+    note: The documentation does not mention it.
+  change_stream:
+    value: unknown
+    checked: 2026-12-31
+    note: A write returns the list of what it changed, but no subscription is documented.

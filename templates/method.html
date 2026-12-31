@@ -23,7 +23,8 @@
 <p>In December 2026, AI assistants that had not seen our answers answered every question a second time. We settled each difference by going back to the source.</p>
 <dl>
   <dt>First sample</dt><dd>Of 306 answers chosen at random, 18 were wrong (5.9%, or between 4% and 9% allowing for chance). In 12 of them we had written “unknown” although a source had the answer.</dd>
-  <dt>All answers</dt><dd>Because that was more than the 5% we had set as the limit, all 1,904 answers were compared. Of the 1,445 that were not “unknown”, 20 changed. Of the 459 that were, 89 got an answer.</dd>
+  <dt>All answers</dt><dd>Because that was more than the 5% we had set as the limit, all 1,904 answers for the 34 systems we had then were compared. Of the 1,445 that were not “unknown”, 20 changed. Of the 459 that were, 89 got an answer.</dd>
+  <dt>Later systems</dt><dd>Oxigraph and capillary were added on 31 December 2026. Their answers were also given twice and compared before they were published.</dd>
   <dt>Running the systems</dt><dd>Small programs run {{ probed.systems }} of the {{ rows | length }} systems and confirm {{ "{:,}".format(probed.answers) }} answers, including things that are missing. This corrected five answers that both rounds of reading had missed. The programs run again when an answer or a program changes. {% if probed.missing %}Not run: {{ probed.missing | join(", ") }}, because no build of the version we describe has been published.{% endif %}</dd>
 </dl>
 <p>Both rounds were done by the same kind of AI assistant, so they can share a mistake. If you find one, please <a href="https://github.com/AviAvni/graph-database-survey/issues/new">report it</a>.</p>

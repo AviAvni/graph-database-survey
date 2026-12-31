@@ -249,7 +249,7 @@ const pictures = {
       const table = (found, from) => { s.dropAll("row"); found.forEach((row, r) => row.forEach((person, c) => { const [x, y] = cell(r, c); s.put(`row${r}${c}`, { ...box(x, y, 68, 23, name(person), `p${person}${c < row.length - 1 ? " pale" : ""}`), round: 4, from: c === row.length - 1 ? from(row, r) : undefined, lag: r * 0.25 }); })); };
       const hop = (op, found, from) => { light(op); const ends = [...new Set(found.map((row) => row.at(-2)))]; read(ends); s.beat(400, 500); const cells = [...new Set(found.map((row) => target(row.at(-2), row.at(-1))))]; cells.forEach((id) => hot(id, true)); s.beat(300, 250); table(found, from); s.beat(500, 1000); cells.forEach((id) => hot(id, false)); calm(); s.beat(300, 300); };
       const does = {
-        plan() { start(); zone(s, "tray", 174, 194, 296, 98, p.tray ?? "Batch", "row"); if (p.size) s.put("traylimit", words(186, 240, "up to", "faint")).put("traysize", words(186, 254, `${p.size} rows`, "faint")); answers(300); s.beat(HOLD, 1200); },
+        plan() { start(); if (p.tray?.length > 5) throw new Error(`"${p.tray}" is too long for a tray`); zone(s, "tray", 174, 194, 296, 98, p.tray ?? "Batch", "row"); if (p.size) s.put("traylimit", words(186, 240, "up to", "faint")).put("traysize", words(186, 254, `${p.size} rows`, "faint")); answers(300); s.beat(HOLD, 1200); },
         find() { light(spot("find")); read([0]); s.beat(300, 450); table([[0]], () => first()); s.beat(); calm(); s.beat(100, 250); },
         hop1() { hop(spot("hop1"), [[0, 1], [0, 2]], (row) => target(0, row[1])); },
         hop2() { hop(spot("hop2"), RESULTS, (row) => target(row[1], row[2])); },
@@ -313,7 +313,7 @@ const pictures = {
         const [who, age] = WRITES[lane]; mine.set(lane, true); lock(lane);
         if (p.keeps === "versions") { const from = current; version += 1; card(version, from); mine.set(lane, version); s.beat(150, 600); s.put(`v${version}w${who}`, { ...box(left(version) + 8, 42 + who * 30, 92, 26, chip(who, age), `p${who} hot`), round: 4 }); }
         else if (p.keeps === "values") { const n = kept[who].length + [...mine.keys()].filter((other) => other !== lane && WRITES[other][0] === who).length; s.put(`own${lane}`, { ...box(step(n) + 2, row(who) + 1, 74, 30, `to ${age}`, `p${who} change`), round: 5, from: open.get(lane).id, lag: 0.3 }); }
-        else s.put(`own${lane}`, { ...box(side(who) + 106, 74, 90, 32, `to ${age}`, `p${who} change`), round: 5, from: open.get(lane).id, lag: 0.3 });
+        else { const above = [...mine.keys()].some((other) => other !== lane && WRITES[other][0] === who); s.put(`own${lane}`, { ...box(side(who) + 106, above ? 40 : 74, 90, 32, `to ${age}`, `p${who} change`), round: 5, from: open.get(lane).id, lag: 0.3 }); }
       },
       commit(lane) {
         const [who, age] = WRITES[lane]; finish(lane, "✓"); now[who] = age; unlock(lane);
@@ -355,8 +355,8 @@ const pictures = {
       hold() { s.put("ask", { ...box(176, 126, 124, 34), text: `Ana to ${age}`, look: "p0 change", lift: 14 }).put("askname", { ...words(310, 147, "not committed", "small"), lag: 0.6 }).beat(400, 900); },
       apply() { cool(); const logged = s.now.has(`log${slots}`); if (s.now.has("ask")) s.put("ask", { ...box(176, 62, 124, 44), text: `Ana to ${age}`, look: "p0 change", lift: 14 }).drop("askname").beat(80, 800); else if (logged) s.put("ask", { ...box(176, 62, 124, 44, `Ana to ${age}`, "p0 change"), from: `log${slots}` }).beat(80, 900); s.drop("ask").put("memory", { text: `Ana ${age}`, look: "p0 big hot" }).beat(400); ram = age; },
       // Written to the log, but possibly still in the computer's own memory.
-      log() { cool(); slots += 1; const source = s.now.has("ask") && ram !== age ? "ask" : "memory"; s.put(`log${slots}`, { ...box(263 + ((slots - 1) % 2) * 96, 287, 90, 36, `Ana to ${age}`, "p0 change loose"), from: source, lag: 0.1 }).put("loosename", { ...words(slots % 2 ? 364 : 268, 309, "not forced yet", "faint"), lag: 0.7 }); if (source === "ask" && s.now.get("ask").y > 100) s.drop("ask", "askname"); s.beat(300, 1200); },
-      force() { s.drop("loosename").put(`log${slots}`, { look: "p0 change hot" }).beat(500, 350); safe = age; how = "log"; },
+      log() { cool(); slots += 1; const source = s.now.has("ask") && ram !== age ? "ask" : "memory"; s.put(`log${slots}`, { ...box(263 + ((slots - 1) % 2) * 96, 287, 90, 36, `Ana to ${age}`, "p0 change loose"), from: source, lag: 0.1 }).put("loosename", { ...(s.now.has(`log${slots - 1}`) ? words(258, 343, "not forced yet", "faint") : words(slots % 2 ? 364 : 268, 309, "not forced yet", "faint")), lag: 0.7 }); if (source === "ask" && s.now.get("ask").y > 100) s.drop("ask", "askname"); s.beat(300, 1200); },
+      force() { s.drop("loosename"); for (const [id, thing] of s.now) if (id.startsWith("log")) s.put(id, { look: thing.look.replace(" loose", "") }); s.put(`log${slots}`, { look: "p0 change hot" }).beat(500, 350); safe = age; how = "log"; },
       answer() { cool(); told = true; s.put("done", { ...box(200, 68, 76, 30, "✓ done", "note"), round: 15, from: "memory" }).beat(80, 300); s.put("done", { ...box(39, 134, 76, 30, "✓ done", "note"), round: 15, lift: -16 }).beat(HOLD, 800); },
       file() { cool(); s.put("copy", { ...box(176, 62, 124, 44, `Ana ${ram}`, "p0 big"), from: "memory" }).beat(150, 200); s.put("copy", { ...box(30, 282, 190, 46), text: `Ana ${ram}`, look: "p0 big", lift: 0 }).beat(150, 1200); s.drop("copy").put("file1", { text: `Ana ${ram}`, look: "p0 big hot" }).beat(500); filed = ram; if (safe === null || safe <= ram) how = "file"; },
       // The log is no longer needed up to here.

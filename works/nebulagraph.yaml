@@ -1,0 +1,269 @@
+version: 3.8.0
+repo: vesoft-inc/nebula
+ref: v3.8.0
+checked: 2026-12-31
+storing:
+  title: Sorted keys in RocksDB, cut into 100 parts
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: Storage processes keep the graph. A space, NebulaGraph’s word for one graph, is cut into 100 parts by default, one copy each. A hash of a person’s id, here the name in lower case, picks the part.
+      show:
+        - id: tags
+          name: Person keys
+          head: [part of, id, tag, value]
+          rows:
+            - [p0 Ana, p0 ana, person, 'p0 Ana, 31']
+      code:
+        - file: src/meta/processors/parts/CreateSpaceProcessor.cpp
+          line: 10
+          text: DEFINE_int32(default_parts_num, 100, "The default number of parts when a space is created");
+        - file: src/meta/processors/parts/CreateSpaceProcessor.cpp
+          line: 11
+          text: DEFINE_int32(default_replica_factor, 1, "The default replica factor when a space is created");
+        - file: src/clients/meta/MetaClient.cpp
+          line: 1229
+          text: PartitionID pId = vid % numParts + 1;
+    - text: A label such as person is called a tag. Ana’s name and age are one value, under a key made of the part, her id and the tag.
+      show:
+        - id: tags
+          name: Person keys
+          rows:
+            - [p1 Ben, p1 ben, person, 'p1 Ben, 25']
+      code:
+        - file: src/common/utils/NebulaKeyUtils.cpp
+          line: 45
+          text: |-
+            .append(vId.data(), vId.size())
+                  .append(vIdLen - vId.size(), pad)
+                  .append(reinterpret_cast<const char*>(&tagId), sizeof(TagID));
+        - file: src/storage/mutate/AddVerticesProcessor.cpp
+          line: 111
+          text: auto key = NebulaKeyUtils::tagKey(spaceVidLen_, partId, vid, tagId);
+    - text: “Ana knows Ben” is written twice. One key, in Ana’s part, starts with Ana. The other, in Ben’s part, starts with Ben and marks the type with a minus. The two are separate writes, with no transaction around them.
+      show:
+        - id: edges
+          name: Relationship keys
+          head: [part of, from, type, rank, to]
+          rows:
+            - [p0 Ana, p0 ana, k0 knows, '0', p1 ben]
+            - [p1 Ben, p1 ben, k0 -knows, '0', p0 ana]
+      code:
+        - file: src/graph/validator/MutateValidator.cpp
+          line: 303
+          text: key.edge_type_ref() = -edgeType_;
+        - file: src/common/utils/NebulaKeyUtils.cpp
+          line: 69
+          text: .append(NebulaKeyUtils::encodeRank(rank))
+        - file: src/graph/executor/mutate/InsertExecutor.cpp
+          line: 58
+          text: param.useExperimentalFeature = false;
+    - text: The user makes an index on names. It is more keys, with the name in front of the id, kept in the same part as the person.
+      show:
+        - id: index
+          name: Index keys on name
+          head: [part of, name, id]
+          rows:
+            - [p0 Ana, p0 Ana, p0 ana]
+            - [p1 Ben, p1 Ben, p1 ben]
+      code:
+        - file: src/common/utils/IndexKeyUtils.cpp
+          line: 100
+          text: |-
+            .append(value)
+                    .append(vId.data(), vId.size())
+asking:
+  title: One stage after another, each for all its people
+  picture:
+    kind: plan
+    style: batch
+    tray: Rows
+    query:
+      - 'MATCH (a:person {name: "Ana"})'
+      - '      -[:knows]->(b)-[:knows]->(c)'
+      - RETURN c.person.name
+    plan:
+      - does: find
+        name: Index on name
+      - does: hop1
+        name: Follow knows
+      - does: hop2
+        name: Follow knows
+      - does: give
+        name: Read names
+    data:
+      name: Relationship keys, sorted
+      zone: Disk
+      widths: [2, 2, 2]
+      rows:
+        - of: 0
+          cells: [p0 ana, knows, p1 ben]
+        - of: 0
+          cells: [p0 ana, knows, p2 cara]
+        - of: 1
+          cells: [p1 ben, knows, p3 dan]
+        - of: 2
+          cells: [p2 cara, knows, p3 dan]
+        - of: 2
+          cells: [p2 cara, knows, p4 eve]
+  steps:
+    - text: The query goes to a graph process, which makes a plan of stages. A stage runs for all its input rows before the next starts, and asks the storage processes for what it needs.
+      show: [plan]
+      code:
+        - file: src/graph/planner/match/MatchPathPlanner.cpp
+          line: 289
+          text: auto traverse = Traverse::make(qctx, subplan.root, spaceId);
+        - file: src/graph/planner/match/MatchPathPlanner.cpp
+          line: 328
+          text: auto appendV = AppendVertices::make(qctx, subplan.root, spaceId);
+    - text: With the index on names that the user made, the graph process asks every part for “Ana”, because any part could hold her. One of them answers with her id.
+      show: [find]
+      code:
+        - file: src/graph/planner/match/PropIndexSeek.cpp
+          line: 163
+          text: auto scan = IndexScan::make(nodeCtx->qctx,
+        - file: src/clients/storage/StorageClient.cpp
+          line: 522
+          text: auto status = getHostParts(space);
+    - text: Ana’s id is sent to the process that holds her part. It reads the keys that begin with her id and the type knows, and returns Ben and Cara.
+      show: [hop1]
+      code:
+        - file: src/graph/executor/query/TraverseExecutor.cpp
+          line: 91
+          text: ->getNeighbors(param,
+        - file: src/storage/exec/EdgeNode.h
+          line: 228
+          text: prefix_ = NebulaKeyUtils::edgePrefix(context_->vIdLen(), partId, vId, edgeType_);
+    - text: Ben and Cara are asked about together, one request to each storage process that holds them. The graph process joins the answers to the paths so far, leaving out a path that uses one relationship twice.
+      show: [hop2]
+      code:
+        - file: src/clients/storage/StorageClientBase-inl.h
+          line: 273
+          text: clusters[leader][part].emplace_back(std::move(id));
+        - file: src/graph/executor/query/TraverseExecutor.cpp
+          line: 621
+          text: if (!hasSameEdgeInPath(prevPath, p)) {
+    - text: Last, the values of the people reached are fetched, and their names are returned. Dan was reached by two paths, so he is in the answer twice.
+      show: [give]
+      code:
+        - file: src/graph/executor/query/AppendVerticesExecutor.cpp
+          line: 52
+          text: ->getProps(param,
+sharing:
+  title: A second update of the same person at once is refused
+  picture:
+    kind: clients
+    keeps: one
+    locks: record
+    reads: latest
+    label: Newest committed values
+  steps:
+    - text: A long query starts. It finds that Ana is 31. It takes no lock and no snapshot of the graph, and each request to storage reads what is there at that moment.
+      show: [read]
+      code:
+        - file: src/storage/exec/TagNode.h
+          line: 66
+          text: ret = context_->env()->kvstore_->get(context_->spaceId(), partId, key_, &value_);
+    - text: An UPDATE sets Ana to 32. The storage process that leads her part locks her in its memory, then reads her value and prepares the new one.
+      show: [start first]
+      code:
+        - file: src/storage/exec/UpdateNode.h
+          line: 233
+          text: nebula::MemoryLockGuard<VMLI> lg(context_->env()->verticesML_.get(), std::move(dummyLock));
+    - text: An update of Ben goes ahead. Another update of Ana finds her locked. It does not wait, but gets an error, and the client has to try again.
+      show: [start second + fail third]
+      code:
+        - file: src/storage/exec/UpdateNode.h
+          line: 238
+          text: return nebula::cpp2::ErrorCode::E_DATA_CONFLICT_ERROR;
+        - file: src/common/utils/MemoryLockCore.h
+          line: 31
+          text: return hashMap_.insert(std::make_pair(key, 0)).second;
+    - text: Each of the two updates is written into RocksDB and can be seen from then on.
+      show: [commit first, commit second]
+      code:
+        - file: src/kvstore/RocksEngine.cpp
+          line: 133
+          text: rocksdb::Status status = db_->Write(options, b->data());
+    - text: A request that the long query sends now reads what is newest, so it finds 32 for Ana. One query can meet two different ages.
+      show: [see, end]
+      code:
+        - file: src/kvstore/RocksEngine.cpp
+          line: 230
+          text: std::unique_ptr<rocksdb::Iterator> iter(db_->NewIterator(options));
+        - file: src/storage/exec/TagNode.h
+          line: 66
+          text: ret = context_->env()->kvstore_->get(context_->spaceId(), partId, key_, &value_);
+  note:
+    about: INSERT does not take this lock
+    text: An INSERT of a person who is already there writes over the old value without the lock, so of two such writes the later one stays.
+    code:
+      - file: src/storage/mutate/AddVerticesProcessor.cpp
+        line: 147
+        text: doPut(spaceId_, partId, std::move(data));
+saving:
+  title: The logs are written, not forced to disk, before the answer
+  picture:
+    kind: disk
+    files:
+      - name: Data files
+        holds: data
+      - name: Write-ahead logs
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. The storage process that leads her part reads her value and prepares the change in memory.
+      show: [change, hold]
+      code:
+        - file: src/storage/exec/UpdateNode.h
+          line: 271
+          text: auto batch = this->updateAndWriteBack(partId, vId);
+    - text: The change is written to the part’s Raft log, a file. By default it is not forced to disk. With one copy, there are no other machines to wait for.
+      show: [log]
+      code:
+        - file: src/kvstore/wal/FileBasedWal.cpp
+          line: 480
+          text: ssize_t bytesWritten = write(currFd_, strBuf.data(), strBuf.size());
+        - file: src/kvstore/wal/FileBasedWal.cpp
+          line: 18
+          text: DEFINE_bool(wal_sync, false, "Whether fsync needs to be called every write");
+        - file: src/kvstore/raftex/RaftPart.cpp
+          line: 417
+          text: quorum_ = (peers.size() + 1) / 2;
+    - text: The change is then committed to RocksDB, which puts it in memory and in a log of its own. That log is not forced to disk either.
+      show: [apply]
+      code:
+        - file: src/kvstore/Part.cpp
+          line: 358
+          text: std::move(batch), FLAGS_rocksdb_disable_wal, FLAGS_rocksdb_wal_sync, wait);
+        - file: src/kvstore/RocksEngineConfig.cpp
+          line: 26
+          text: DEFINE_bool(rocksdb_wal_sync, false, "Whether WAL writes are synchronized to disk or not");
+    - text: The client is told that the change is done. The operating system writes the logs to disk later, so a power cut before then can lose the change.
+      show: [answer]
+      code:
+        - file: src/kvstore/raftex/RaftPart.cpp
+          line: 1108
+          text: iter.commit();
+        - file: src/storage/exec/UpdateNode.h
+          line: 283
+          text: baton.wait();
+        - file: src/kvstore/RocksEngine.cpp
+          line: 130
+          text: options.sync = sync;
+    - text: Later, when its buffer in memory is full, RocksDB writes what it has collected to data files. The size of the buffer is one of the options given to RocksDB.
+      show: [file]
+      code:
+        - file: src/kvstore/RocksEngineConfig.cpp
+          line: 263
+          text: s = GetColumnFamilyOptionsFromMap(rocksdb::ColumnFamilyOptions(), cfOptsMap, &cfOpts, true);
+  note:
+    about: If only the process dies, or with syncing on
+    text: If only the storage process dies, the operating system still has what was written. The settings wal_sync and rocksdb_wal_sync, both off by default, force the two logs to disk on every write.
+    code:
+      - file: src/kvstore/wal/FileBasedWal.cpp
+        line: 486
+        text: if (policy_.sync && ::fsync(currFd_) == -1) {
+      - file: src/kvstore/RocksEngine.cpp
+        line: 130
+        text: options.sync = sync;

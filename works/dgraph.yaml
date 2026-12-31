@@ -1,0 +1,298 @@
+version: 25.5.2
+repo: dgraph-io/dgraph
+ref: v25.5.2
+checked: 2026-12-31
+storing:
+  title: One sorted list for each node and predicate, in Badger
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: A person is just a number. The Alpha process keeps the data in Badger, a key-value store. Ana’s name and her age are separate values, each under a key made of the predicate’s name and her number.
+      show:
+        - id: values
+          name: Values
+          head: [predicate, node, value]
+          rows:
+            - [name, p0 1, p0 Ana]
+            - [age, p0 1, p0 31]
+      code:
+        - file: x/keys.go
+          line: 201
+          text: func DataKey(attr string, uid uint64) []byte {
+        - file: x/keys.go
+          line: 206
+          text: rest[0] = ByteData
+    - text: Whom Ana knows is one key too. Its value, called a posting list, holds the numbers of Ben and Cara in order. A background task later packs such lists in blocks of 256.
+      show:
+        - id: knows
+          name: Lists of knows
+          head: [predicate, node, knows]
+          rows:
+            - [knows, p0 1, '2, 3']
+            - [knows, p1 2, p3 4]
+      code:
+        - file: worker/task.go
+          line: 877
+          text: key = x.DataKey(q.Attr, q.UidList.Uids[i])
+        - file: posting/list.go
+          line: 1636
+          text: 'enc := codec.Encoder{BlockSize: blockSize}'
+        - file: posting/list.go
+          line: 1586
+          text: const blockSize int = 256
+    - text: The other direction is stored only if the user marks knows with @reverse. Then Dan has a list of who knows him.
+      show:
+        - id: reverse
+          name: Lists of knows, reversed
+          head: [predicate, node, known by]
+          rows:
+            - [~knows, p3 4, '2, 3']
+      code:
+        - file: posting/index.go
+          line: 600
+          text: if (pstore != nil) && (edge.ValueId != 0) && schema.State().IsReversed(ctx, edge.Attr) {
+        - file: posting/index.go
+          line: 301
+          text: key := x.ReverseKey(t.Attr, t.ValueId)
+    - text: The user makes an index on name. It is one more list, under a key made of the predicate and the name, that holds the numbers of those so called.
+      show:
+        - id: index
+          name: Index on name
+          head: [predicate, value, nodes]
+          rows:
+            - [name, p0 Ana, p0 1]
+      code:
+        - file: posting/index.go
+          line: 204
+          text: key := x.IndexKey(edge.Attr, token)
+asking:
+  title: Level by level, with all of a level’s nodes at once
+  picture:
+    kind: plan
+    style: batch
+    tray: Ids
+    query:
+      - '{ q(func: eq(name, "Ana")) {'
+      - '    knows { knows { name } }'
+      - '} }'
+    plan:
+      - does: find
+        name: Index on name
+      - does: hop1
+        name: Follow knows
+      - does: hop2
+        name: Follow knows
+      - does: give
+        name: Read names
+    data:
+      name: Lists of knows
+      zone: Disk
+      widths: [1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: The Alpha turns the query into a tree, one part for each predicate asked for. It works down the tree, and hands the numbers found at one level to the next.
+      show: [plan]
+      code:
+        - file: query/query.go
+          line: 2880
+          text: sg, err := ToSubGraph(ctx, gq)
+        - file: query/query.go
+          line: 2454
+          text: child.SrcUIDs = sg.DestUIDs
+    - text: For “Ana”, the index on name that the user made is read. It gives her number.
+      show: [find]
+      code:
+        - file: worker/task.go
+          line: 881
+          text: key = x.IndexKey(q.Attr, srcFn.tokens[i])
+    - text: For knows, one key is read, made of the predicate and Ana’s number. It holds the whole list, Ben and Cara.
+      show: [hop1]
+      code:
+        - file: query/query.go
+          line: 2259
+          text: result, err := worker.ProcessTaskOverNetwork(ctx, taskQuery)
+        - file: worker/task.go
+          line: 877
+          text: key = x.DataKey(q.Attr, q.UidList.Uids[i])
+    - text: The lists of Ben and Cara are read, split among parallel threads when there are many. The numbers found are merged, so Dan appears once in what the next level gets.
+      show: [hop2]
+      code:
+        - file: worker/task.go
+          line: 844
+          text: numGo, width := x.DivideAndRule(srcFn.n)
+        - file: query/query.go
+          line: 2290
+          text: sg.DestUIDs = algo.MergeSorted(result.UidMatrix)
+    - text: The names of Dan and Eve are read. The answer is a tree shaped like the query, so Dan stands under Ben and again under Cara.
+      show: [give]
+      code:
+        - file: worker/task.go
+          line: 472
+          text: pl, err := qs.cache.GetSinglePosting(key)
+        - file: edgraph/server.go
+          line: 1710
+          text: resp.Json, err = query.ToJson(ctx, qc.latency, er.Subgraphs, qc.gqlField)
+sharing:
+  title: Readers see one moment, and the first writer to commit wins
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: Lists, with older versions kept
+  steps:
+    - text: A long query gets a timestamp from Zero, the process that hands them out. It reads the data as it was at that time, after waiting for earlier commits to arrive. It finds that Ana is 31, and takes no lock.
+      show: [read]
+      code:
+        - file: edgraph/server.go
+          line: 1666
+          text: qc.req.StartTs = worker.State.GetTimestamp(qc.req.ReadOnly)
+        - file: worker/task.go
+          line: 1059
+          text: if err := posting.Oracle().WaitForTs(ctx, q.ReadTs); err != nil {
+    - text: A write gets its own start timestamp. Its new age for Ana is kept in memory, apart from the committed data.
+      show: [start first]
+      code:
+        - file: worker/draft.go
+          line: 531
+          text: txn := posting.Oracle().RegisterStartTs(m.StartTs)
+        - file: posting/list.go
+          line: 819
+          text: l.mutationMap.setCurrentEntries(mpost.StartTs, newPlist)
+    - text: Writes to Ben and to Ana begin too. Nobody waits. Each notes a fingerprint of what it changes, here a person’s age.
+      show: [start second + start third]
+      code:
+        - file: posting/list.go
+          line: 958
+          text: txn.addConflictKey(GetConflictKey(pk, l.key, t))
+    - text: To commit, a write sends its fingerprints to Zero. Zero finds no newer commit of the same ones, and gives the first write a commit timestamp. Its change is then written to Badger.
+      show: [commit first]
+      code:
+        - file: dgraph/cmd/zero/oracle.go
+          line: 405
+          text: if err := s.orc.commit(src); err != nil {
+        - file: worker/draft.go
+          line: 983
+          text: err := txn.CommitToDisk(writer, commit)
+    - text: Ben’s write commits. The other write of Ana finds that her age was committed after it started. Zero aborts it, and the client has to try again.
+      show: [commit second + fail third]
+      code:
+        - file: dgraph/cmd/zero/oracle.go
+          line: 83
+          text: if last := o.keyCommit.Get(ki); last > src.StartTs {
+        - file: worker/mutation.go
+          line: 869
+          text: return 0, dgo.ErrAborted
+    - text: The long query looks again. It still reads at its own timestamp, so it finds 31. Older versions can be thrown away later, after a Raft snapshot.
+      show: [see, end + forget]
+      code:
+        - file: posting/mvcc.go
+          line: 896
+          text: l := ml.readFromCache(key, readTs, readUids)
+        - file: posting/mvcc.go
+          line: 855
+          text: txn := pstore.NewTransactionAt(readTs, false)
+        - file: worker/draft.go
+          line: 786
+          text: pstore.SetDiscardTs(snap.ReadTs)
+  note:
+    about: Which writes collide
+    text: Writes collide if they change the same single value of one node. For a predicate that holds a list, two writes that add different items both commit.
+    code:
+      - file: posting/list.go
+        line: 901
+        text: conflictKey = getKey(key, t.ValueId)
+      - file: posting/list.go
+        line: 904
+        text: conflictKey = getKey(key, 0)
+saving:
+  title: Answered before the logs are forced to disk
+  picture:
+    kind: disk
+    files:
+      - name: Badger files
+        holds: data
+      - name: Raft logs
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32 and asks to commit at once. The Alpha adds the change to its Raft log, a file mapped into memory. By default nothing forces it to disk.
+      show: [change, log]
+      code:
+        - file: worker/draft.go
+          line: 1476
+          text: n.SaveToStorage(&rd.HardState, rd.Entries, &rd.Snapshot)
+        - file: raftwal/wal.go
+          line: 213
+          text: x.AssertTrue(copy(destBuf, re.Data) == len(re.Data))
+        - file: x/flags.go
+          line: 41
+          text: flag.String("survive", "process",
+    - text: The Alpha then applies the entry to a transaction in memory. The change does not count yet.
+      show: [hold]
+      code:
+        - file: worker/draft.go
+          line: 531
+          text: txn := posting.Oracle().RegisterStartTs(m.StartTs)
+    - text: Zero checks for a conflicting write and records the commit in its own Raft log. It does not force that log to disk either.
+      show: [log]
+      code:
+        - file: dgraph/cmd/zero/oracle.go
+          line: 323
+          text: if err := s.Node.proposeAndWait(ctx, &zp); err != nil {
+        - file: dgraph/cmd/zero/raft.go
+          line: 1060
+          text: for x.WorkerConfig.HardSync && rd.MustSync {
+    - text: The client is now told that the change is done. The Alpha may not yet have written it to Badger. A query that starts later waits until it has.
+      show: [answer]
+      code:
+        - file: worker/mutation.go
+          line: 872
+          text: return tctx.CommitTs, nil
+        - file: worker/task.go
+          line: 1059
+          text: if err := posting.Oracle().WaitForTs(ctx, q.ReadTs); err != nil {
+    - text: Zero sends the decision to the Alpha, which writes Ana’s new age into Badger. Badger is opened with forced writing switched off.
+      show: [apply]
+      code:
+        - file: worker/draft.go
+          line: 983
+          text: err := txn.CommitToDisk(writer, commit)
+        - file: worker/server_state.go
+          line: 81
+          text: opt = opt.WithSyncWrites(false).
+    - text: A background task forces the Raft logs and Badger to disk once a minute. A power cut before that can lose the change, although the client was told it was done.
+      show: [force]
+      code:
+        - file: x/x.go
+          line: 1285
+          text: ticker := time.Tick(time.Minute)
+        - file: worker/draft.go
+          line: 1328
+          text: go x.StoreSync(n.Store, closer)
+        - file: dgraph/cmd/zero/raft.go
+          line: 998
+          text: go x.StoreSync(n.Store, closer)
+  note:
+    about: If only a process dies, or with syncing on
+    text: If only a Dgraph process dies, the operating system still has what was written. Started with the option survive set to filesystem, Dgraph forces the logs and Badger to disk after each write.
+    code:
+      - file: x/config.go
+        line: 157
+        text: w.HardSync = survive == "filesystem"
+      - file: worker/draft.go
+        line: 1484
+        text: if err := n.Store.Sync(); err != nil {
+      - file: worker/draft.go
+        line: 1006
+        text: if err := pstore.Sync(); err != nil {

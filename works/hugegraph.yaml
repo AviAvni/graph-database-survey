@@ -1,0 +1,256 @@
+version: 1.7.0
+repo: apache/hugegraph
+ref: 1.7.0
+checked: 2026-12-31
+storing:
+  title: A row for each person, and two for each relationship
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: HugeGraph keeps the graph in a storage engine that you choose. As shipped it uses RocksDB, inside the server. Here the name is the primary key, so Ana’s id is made of her label’s number and her name.
+      show:
+        - id: people
+          name: Vertex table, key and value
+          rows:
+            - ['p0 1:Ana', 'p0 person, Ana, 31']
+            - ['p1 1:Ben', 'p1 person, Ben, 25']
+            - ['p2 1:Cara', 'p2 person, Cara, 42']
+      code:
+        - file: hugegraph-server/hugegraph-dist/src/assembly/static/conf/graphs/hugegraph.properties
+          line: 24
+          text: backend=rocksdb
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/tx/GraphTransaction.java
+          line: 1542
+          text: Id id = SplicingIdGenerator.splicing(label.asString(), primaryValues);
+    - text: The key of that one row is her id. The value holds her label and all her properties together.
+      show:
+        - id: people
+          name: Vertex table, key and value
+          rows:
+            - ['p3 1:Dan', 'p3 person, Dan, 37']
+            - ['p4 1:Eve', 'p4 person, Eve, 29']
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/serializer/BinarySerializer.java
+          line: 421
+          text: buffer.writeId(vertex.schemaLabel().id());
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/serializer/BinarySerializer.java
+          line: 424
+          text: this.formatProperties(vertex.getProperties(), buffer);
+    - text: “Ana knows Ben” is a row in a table of outgoing relationships. Its key starts with Ana’s id, then the direction and label, and ends with Ben’s id.
+      show:
+        - id: out
+          name: Outgoing table, the key
+          head: [from, label, to]
+          rows:
+            - ['p0 1:Ana', knows, 'p1 1:Ben']
+            - ['p0 1:Ana', knows, 'p2 1:Cara']
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/serializer/BytesBuffer.java
+          line: 736
+          text: |-
+            this.writeId(edge.ownerVertexId());
+                    this.write(edge.directionCode());
+                    this.writeId(edge.edgeLabelId());
+    - text: It is written a second time, turned round, in a table of incoming relationships, so that it can be followed from Ben’s end too.
+      show:
+        - id: in
+          name: Incoming table, the key
+          head: [to, label, from]
+          rows:
+            - ['p1 1:Ben', knows, 'p0 1:Ana']
+            - ['p2 1:Cara', knows, 'p0 1:Ana']
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/tx/GraphTransaction.java
+          line: 369
+          text: this.doInsert(this.serializer.writeEdge(e.switchOwner()));
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBTables.java
+          line: 196
+          text: 'super(database, (out ? ''o'' : ''i'') + TABLE_SUFFIX);'
+asking:
+  title: One person’s relationships at a time, names at the end
+  picture:
+    kind: plan
+    style: batch
+    tray: Rows
+    query:
+      - g.V().has('person', 'name', 'Ana')
+      - '     .out(''knows'').out(''knows'')'
+      - '     .values(''name'')'
+    plan:
+      - does: find
+        name: Find Ana by id
+      - does: hop1
+        name: Follow knows
+      - does: hop2
+        name: Follow knows
+      - does: give
+        name: Read names
+    data:
+      name: Outgoing table
+      zone: Disk
+      rows:
+        - of: 0
+          cells: ['p0 1:Ana', knows, 'p1 1:Ben']
+        - of: 0
+          cells: ['p0 1:Ana', knows, 'p2 1:Cara']
+        - of: 1
+          cells: ['p1 1:Ben', knows, 'p3 1:Dan']
+        - of: 2
+          cells: ['p2 1:Cara', knows, 'p3 1:Dan']
+        - of: 2
+          cells: ['p2 1:Cara', knows, 'p4 1:Eve']
+  steps:
+    - text: The server turns the Gremlin query into a chain of steps. HugeGraph has a step that follows relationships for many people at once, but with RocksDB it uses the one that takes one person at a time.
+      show: [plan]
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/traversal/optimize/HugeVertexStepStrategy.java
+          line: 73
+          text: batchOptimize = !withTree && !withPath && supportIn;
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBFeatures.java
+          line: 62
+          text: |-
+            public boolean supportsQueryWithInCondition() {
+                    return false;
+    - text: The name is the primary key, so the label and “Ana” give her id. No separate index is needed to find her row.
+      show: [find]
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/tx/GraphTransaction.java
+          line: 1542
+          text: Id id = SplicingIdGenerator.splicing(label.asString(), primaryValues);
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/tx/GraphTransaction.java
+          line: 1547
+          text: return new IdQuery(query, id);
+    - text: The keys of Ana’s outgoing “knows” relationships all begin the same way, so one short scan finds Ben and Cara. Their own rows are not read.
+      show: [hop1]
+      code:
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBTable.java
+          line: 244
+          text: return session.scan(this.table(), query.start().asBytes(), query.prefix().asBytes(), type);
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/tx/GraphTransaction.java
+          line: 716
+          text: return ((HugeEdge) edge).otherVertex();
+    - text: The same scan is then made for Ben, and after him for Cara. Each person costs a lookup of its own.
+      show: [hop2]
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/traversal/optimize/HugeVertexStep.java
+          line: 134
+          text: Id vertex = (Id) traverser.get().id();
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/traversal/optimize/HugeVertexStep.java
+          line: 116
+          text: Iterator<Edge> edges = graph.edges(query);
+    - text: Gremlin puts a barrier after the second hop. It gathers the people found, up to 2,500, and keeps Dan once with a count of two. Then each person’s row is read for the name.
+      show: [give]
+      code:
+        - repo: apache/tinkerpop
+          ref: 3.5.1
+          file: gremlin-core/src/main/java/org/apache/tinkerpop/gremlin/process/traversal/strategy/optimization/LazyBarrierStrategy.java
+          line: 125
+          text: final Step noOpBarrierStep = new NoOpBarrierStep<>(traversal, MAX_BARRIER_SIZE);
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/structure/HugeVertex.java
+          line: 535
+          text: Iterator<Vertex> vertices = this.graph().adjacentVertex(this.id());
+sharing:
+  title: No locks on the data, and each read sees the latest
+  picture:
+    kind: clients
+    keeps: one
+    locks: none
+    reads: latest
+    label: Rows in RocksDB, one copy
+  steps:
+    - text: A long query reaches Ana and reads 31. It takes no lock, and no snapshot of the database for the whole query.
+      show: [read]
+      code:
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBIteratorPool.java
+          line: 136
+          text: RocksIterator iter = this.rocksdb.newIterator(this.cfh);
+    - text: A write sets Ana to 32. It does not lock her. It locks only the description of her label, so that the label cannot be deleted meanwhile.
+      show: [start first]
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/tx/GraphTransaction.java
+          line: 1836
+          text: this.locksTable.lockReads(group, schemaLabel.id());
+    - text: Writes to Ben, and to Ana again, run at the same time. Neither has to wait.
+      show: [start second + start third]
+      code:
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBStdSessions.java
+          line: 844
+          text: this.batch.put(cf.get(), key, value);
+    - text: The first write commits. Its changes go to RocksDB as one batch, and the cache that all queries share is brought up to date.
+      show: [commit first]
+      code:
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBStdSessions.java
+          line: 818
+          text: rocksdb().write(this.writeOptions, this.batch);
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/cache/CachedGraphTransaction.java
+          line: 385
+          text: this.verticesCache.updateIfPresent(vertex.id(), vertex);
+    - text: The other two commit as well. Nothing checks whether Ana’s row changed since the third write read it. Her whole row is written again, and the last commit decides.
+      show: [commit second, commit third]
+      code:
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBFeatures.java
+          line: 105
+          text: |-
+            public boolean supportsUpdateVertexProperty() {
+                    // Vertex properties are stored in a cell(column value)
+                    return false;
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/tx/GraphTransaction.java
+          line: 477
+          text: this.addVertex(prop.element());
+    - text: The long query comes to Ana again and reads her as she is now, 40. So one query can meet two different ages.
+      show: [see, end]
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/cache/CachedGraphTransaction.java
+          line: 254
+          text: HugeVertex vertex = (HugeVertex) this.verticesCache.get(vertexId);
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/structure/HugeVertex.java
+          line: 535
+          text: Iterator<Vertex> vertices = this.graph().adjacentVertex(this.id());
+saving:
+  title: Written to the log, but not forced to disk
+  picture:
+    kind: disk
+    files:
+      - name: RocksDB data files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. At first the change is only held in memory, in the transaction of the request.
+      show: [change, hold]
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/tx/GraphTransaction.java
+          line: 2123
+          text: this.updatedVertices.put(element.id(), (HugeVertex) element);
+    - text: On commit, Ana’s whole row goes to RocksDB in a batch. RocksDB adds it to its write-ahead log and to a table in memory.
+      show: [log, apply]
+      code:
+        - file: hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/backend/tx/GraphTransaction.java
+          line: 352
+          text: this.doInsert(this.serializer.writeVertex(v));
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBStdSessions.java
+          line: 818
+          text: rocksdb().write(this.writeOptions, this.batch);
+    - text: The client is answered. By default the log is not forced to disk, so the operating system may still hold the change in its own memory. A power cut now can lose it.
+      show: [answer]
+      code:
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBStdSessions.java
+          line: 714
+          text: this.writeOptions = new WriteOptions();
+        - repo: facebook/rocksdb
+          ref: v8.10.2
+          file: include/rocksdb/options.h
+          line: 1846
+          text: ': sync(false),'
+        - repo: apache/tinkerpop
+          ref: 3.5.1
+          file: gremlin-server/src/main/java/org/apache/tinkerpop/gremlin/server/handler/HttpGremlinEndpointHandler.java
+          line: 227
+          text: attemptCommit(requestArguments.getValue3(), graphManager, settings.strictTransactionManagement);
+    - text: Later, when enough changes have gathered in memory, by default 128 MB, RocksDB writes them out to its data files.
+      show: [file]
+      code:
+        - file: hugegraph-server/hugegraph-rocksdb/src/main/java/org/apache/hugegraph/backend/store/rocksdb/RocksDBOptions.java
+          line: 333
+          text: 128L * Bytes.MB

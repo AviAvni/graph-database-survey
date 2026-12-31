@@ -45,11 +45,14 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/apache/hugegraph-doc/blob/master/content/en/docs/config/config-option.md
     quote: 'The maximum threads for batch writing'
-    note: 'We found no statement about conflicting writes in the documentation.'
+    note: 'We found no statement about conflicting writes in the documentation. In our test with RocksDB, two writes to the same node were both accepted and the last to commit stayed.'
   execution:
-    value: unknown
-    checked: 2026-12-28
-    note: 'The documentation does not say how a query runs. Source at 1.7.0 (HugeVertexStep) expands one vertex at a time with RocksDB and in batches with some other backends; processor use for one query is not stated.'
+    value: One node at a time with RocksDB
+    version: "1.7.0"
+    checked: 2026-12-31
+    evidence: https://github.com/apache/hugegraph/blob/1.7.0/hugegraph-server/hugegraph-core/src/main/java/org/apache/hugegraph/traversal/optimize/HugeVertexStep.java
+    quote: 'Id vertex = (Id) traverser.get().id();'
+    note: 'Read from the source code, as the documentation does not say. With some other backends it goes in batches.'
 
 features:
   # Data model

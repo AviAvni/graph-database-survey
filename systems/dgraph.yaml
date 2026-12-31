@@ -211,7 +211,7 @@ features:
     evidence: https://github.com/dgraph-io/dgraph/blob/v25.5.2/x/flags.go
     quote: 'the behavior would be indeterministic in case of filesystem crash.'
     confirmed_by_run: true
-    note: Transactions are atomic. The default, --survive=process, does not sync commits to disk; --survive=filesystem syncs every write.
+    note: Transactions are atomic. The default, --survive=process, syncs to disk once a minute and not at each commit; --survive=filesystem syncs every write.
   isolation_level:
     value: snapshot
     version: "25.5.2"

@@ -1,0 +1,278 @@
+version: 1.21.0
+repo: samyama-ai/samyama-graph
+ref: v1.21.0
+checked: 2026-12-31
+storing:
+  title: Arrays in memory, with sorted lists of neighbours
+  picture:
+    kind: tables
+    zone: Memory
+  steps:
+    - text: Every node gets a number, its place in an array. Name and age are not kept inside the record but in separate columns, one for each property.
+      show:
+        - id: people
+          name: 'Node and columns: no., name, age'
+          rows:
+            - ['1', p0 Ana, p0 31]
+            - ['2', p1 Ben, p1 25]
+            - ['3', p2 Cara, p2 42]
+            - ['4', p3 Dan, p3 37]
+            - ['5', p4 Eve, p4 29]
+      code:
+        - file: src/graph/store.rs
+          line: 2414
+          text: self.node_columns.set_property(idx, key, value.clone());
+        - file: src/graph/store.rs
+          line: 2438
+          text: self.nodes.resize(idx + 1, Vec::new());
+    - text: A relationship gets a number too. Its two ends and its type are kept in two more arrays, at that place.
+      show:
+        - id: rels
+          name: 'Relationships: no., from, to'
+          rows:
+            - [k0 1, p0 Ana, p1 Ben]
+            - [k1 2, p0 Ana, p2 Cara]
+            - [k2 3, p1 Ben, p3 Dan]
+            - [k3 4, p2 Cara, p3 Dan]
+            - [k4 5, p2 Cara, p4 Eve]
+      code:
+        - file: src/graph/store.rs
+          line: 3442
+          text: self.edge_endpoints[idx] = (source, target);
+        - file: src/graph/store.rs
+          line: 3447
+          text: self.edge_type_ids[idx] = type_id;
+    - text: Each node has a list going out and one coming in. An entry holds the other node and the relationship’s number. A new entry is slipped in so that the list stays sorted by node.
+      show:
+        - id: out
+          name: Ana to Eve, out
+          rows:
+            - [p0 Ana, '2:1, 3:2']
+            - [p1 Ben, '4:3']
+            - [p2 Cara, '4:4, 5:5']
+        - id: in
+          name: Coming in
+          beside: true
+          rows:
+            - [p1 Ben, '1:1']
+            - [p2 Cara, '1:2']
+            - [p3 Dan, '2:3, 3:4']
+            - [p4 Eve, '3:5']
+      code:
+        - file: src/graph/store.rs
+          line: 3428
+          text: out_list.insert(pos, (target, edge_id));
+        - file: src/graph/store.rs
+          line: 3435
+          text: in_list.insert(pos, (source, edge_id));
+  note:
+    about: The server also keeps a copy on disk
+    text: The server also writes each node and each relationship to RocksDB, under a key made from its number. At a restart it builds the arrays again from there.
+    code:
+      - file: src/persistence/storage.rs
+        line: 1109
+        text: format!("{}:n:{:016x}", tenant, node_id).into_bytes()
+      - file: src/persistence/storage.rs
+        line: 1114
+        text: format!("{}:e:{:016x}", tenant, edge_id).into_bytes()
+      - file: src/main.rs
+        line: 2825
+        text: match pm.recover(tenant) {
+asking:
+  title: Operators hand rows on, and answers leave in batches
+  picture:
+    kind: plan
+    style: row
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: other
+        name: Not the same twice?
+      - does: name
+        name: Read name
+      - does: give
+        name: Keep for the batch
+    data:
+      name: Lists going out
+      zone: Memory
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben, k0 no. 1]
+        - of: 0
+          cells: [p0 Ana, p2 Cara, k1 no. 2]
+        - of: 1
+          cells: [p1 Ben, p3 Dan, k2 no. 3]
+        - of: 2
+          cells: [p2 Cara, p3 Dan, k3 no. 4]
+        - of: 2
+          cells: [p2 Cara, p4 Eve, k4 no. 5]
+  steps:
+    - text: The query becomes a chain of operators. The last step is asked for a batch of up to 1,024 rows. Below, one step hands rows to the next one at a time. We assume an index on names.
+      show: [plan]
+      code:
+        - file: src/query/executor/mod.rs
+          line: 852
+          text: 'const COLLECT_BATCH_ROWS: usize = 1024;'
+        - file: src/query/executor/mod.rs
+          line: 826
+          text: while let Some(batch) = plan.root.next_batch(self.store, batch_size)? {
+        - file: src/query/executor/operator.rs
+          line: 10019
+          text: if let Some(record) = self.input.next(store)? {
+    - text: The index on names gives Ana’s number.
+      show: [find]
+      code:
+        - file: src/query/executor/operator.rs
+          line: 15737
+          text: self.node_ids = index.get(&self.value);
+    - text: Ana’s list is read for relationships of the type KNOWS. Ben comes first, and Ben’s list leads to Dan. The name is read from its column.
+      show: [row1]
+      code:
+        - file: src/query/executor/operator.rs
+          line: 9862
+          text: store.for_each_outgoing_neighbor(node_id, type_filter, |target, eid| {
+        - file: src/graph/store.rs
+          line: 4047
+          text: for &(target, eid) in entries {
+        - file: src/query/executor/record.rs
+          line: 538
+          text: let prop = store.node_columns.get_property(id.as_u64() as usize, property);
+    - text: Ana’s next entry is Cara. Her list leads to Dan again, so Dan is in the answer twice.
+      show: [row2]
+      code:
+        - file: src/query/executor/operator.rs
+          line: 9277
+          text: new_record.bind(self.target_var.clone(), Value::NodeRef(target_id));
+    - text: Cara’s list also leads to Eve. A relationship already used in the path is never taken again. The rows collected then go to the client.
+      show: [row3]
+      code:
+        - file: src/query/executor/operator.rs
+          line: 9617
+          text: if used_edges.contains(&eid) {
+        - file: src/query/executor/operator.rs
+          line: 10032
+          text: Ok(Some(RecordBatch {
+sharing:
+  title: One lock for the whole graph
+  picture:
+    kind: clients
+    keeps: one
+    locks: all
+    reads: latest
+  steps:
+    - text: A long read starts. It takes the lock on the graph for reading, and holds it until its result is ready. It finds that Ana is 31.
+      show: [read]
+      code:
+        - file: src/protocol/command.rs
+          line: 763
+          text: crate::store_lock::read(store).instrument(tracing::debug_span!("samyama.lock.acquire", mode = "read")).await
+    - text: Three writes arrive. A write needs the same lock all to itself, so they all wait, even the one that changes someone else.
+      show: [wait first + wait second + wait third]
+      code:
+        - file: src/protocol/command.rs
+          line: 658
+          text: crate::store_lock::write(store).instrument(tracing::debug_span!("samyama.lock.acquire", mode = "write")).await
+        - file: src/store_lock.rs
+          line: 36
+          text: let guard = lock.write().await;
+    - text: The long read looks at Ana again and finds 31, since nothing could change. It ends and lets go of the lock.
+      show: [see, end]
+      code:
+        - file: src/protocol/command.rs
+          line: 774
+          text: |-
+            .map(|batch| self.format_query_result(batch));
+                        drop(store_guard);
+    - text: The first write gets the lock. It changes the graph, saves the change, and lets go.
+      show: [go first, commit first]
+      code:
+        - file: src/protocol/command.rs
+          line: 690
+          text: self.query_engine.execute_mut_with_params_within(
+        - file: src/protocol/command.rs
+          line: 752
+          text: |-
+            drop(store_guard);
+                        match persist_failed {
+    - text: The other two follow, one at a time. The third sets Ana’s age again, on top of the first. Nothing is refused.
+      show: [go second, commit second, go third, commit third]
+      code:
+        - file: src/graph/store.rs
+          line: 2817
+          text: self.node_columns.set_property(idx, &key_str, val.clone());
+  note:
+    about: A transaction holds the lock until it ends
+    text: A transaction of several statements takes the lock for writing when it begins, and keeps it until it ends. Until then, others can neither read nor write.
+    code:
+      - file: src/protocol/server.rs
+        line: 351
+        text: let mut guard = crate::store_lock::write_owned(Arc::clone(store)).await;
+      - file: src/http/transactions.rs
+        line: 158
+        text: let mut guard = crate::store_lock::write_owned(Arc::clone(&state.store)).await;
+saving:
+  title: Written to RocksDB before the answer, but not forced to disk
+  picture:
+    kind: disk
+    files:
+      - name: RocksDB data files
+        holds: data
+      - name: RocksDB log
+        holds: log
+  steps:
+    - text: A client of the server sets Ana’s age to 32. The change is made in memory first, while the write holds the lock.
+      show: [change, apply]
+      code:
+        - file: src/protocol/command.rs
+          line: 690
+          text: self.query_engine.execute_mut_with_params_within(
+        - file: src/graph/store.rs
+          line: 2817
+          text: self.node_columns.set_property(idx, &key_str, val.clone());
+    - text: The changed records are then written to RocksDB, which appends them to its log. By default the log is not forced, so they may still be only in the computer’s memory.
+      show: [log]
+      code:
+        - file: src/persistence/storage.rs
+          line: 605
+          text: self.db.write_opt(staged, &self.write_opts)?;
+        - file: src/persistence/storage.rs
+          line: 264
+          text: write_opts.set_sync(fsync_enabled());
+        - file: src/persistence/storage.rs
+          line: 191
+          text: std::env::var("SAMYAMA_FSYNC").unwrap_or_default().to_lowercase().as_str(),
+    - text: The client gets its answer. A crash of the program alone would lose nothing now, but a power cut can.
+      show: [answer]
+      code:
+        - file: src/protocol/command.rs
+          line: 752
+          text: |-
+            drop(store_guard);
+                        match persist_failed {
+    - text: Later, when a buffer in memory fills up, RocksDB writes what it holds into its data files. The server’s buffers are 64 MiB each.
+      show: [file]
+      code:
+        - file: src/persistence/storage.rs
+          line: 278
+          text: opts.set_write_buffer_size(budget.write_buffer_bytes);
+        - file: src/persistence/budget.rs
+          line: 131
+          text: 'write_buffer_bytes: 64 * MIB,'
+  note:
+    about: Forcing is a setting, and the library saves nothing
+    text: With SAMYAMA_FSYNC set to 1, the log is forced before the answer. Used as a library inside a program, Samyama keeps the graph in memory only.
+    code:
+      - file: src/persistence/storage.rs
+        line: 191
+        text: std::env::var("SAMYAMA_FSYNC").unwrap_or_default().to_lowercase().as_str(),
+      - file: crates/samyama-sdk/src/embedded.rs
+        line: 90
+        text: 'store: Arc::new(RwLock::new(GraphStore::new())),'

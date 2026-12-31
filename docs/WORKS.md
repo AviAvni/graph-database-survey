@@ -63,7 +63,7 @@ picture:
   kind: plan
   style: row                     # pulled one row at a time, or batch
   size: "2,048"                  # batch only: the most rows in one batch
-  tray: Batch                    # what the rows on their way are called
+  tray: Batch                    # what the rows on their way are called, at most 5 characters
   query: ["MATCH (a:Person {name: 'Ana'})", "      -[:KNOWS]->(b)-[:KNOWS]->(c)", RETURN c.name]
   plan:                          # from first to last, four to six, names of at most 19 characters
     - {does: find, name: Index}

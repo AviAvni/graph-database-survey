@@ -45,7 +45,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/JanusGraph/janusgraph/blob/v1.2.0/docs/advanced-topics/eventual-consistency.md
     quote: 'JanusGraph does not use locking by default.'
-    note: 'With locking on, a transaction fails at commit if another changed the same element.'
+    note: 'With locking on, a transaction fails at commit if another changed the same element. BerkeleyDB, the storage of the Docker image, has locks of its own: in our test a write failed after half a second because another transaction had read the same value.'
   execution:
     value: In batches; data for many nodes is often fetched in parallel
     version: "1.2.0"

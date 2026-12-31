@@ -1,0 +1,285 @@
+version: 3.15.0
+repo: memgraph/memgraph
+ref: v3.15.0
+checked: 2026-12-31
+storing:
+  title: An object for each node, with two lists of neighbours, in memory
+  picture:
+    kind: tables
+    zone: Memory
+  steps:
+    - text: Every person gets an object in memory, with a number. Name and age are packed into a few bytes inside it. The whole graph lives in memory.
+      show:
+        - id: people
+          name: Node objects
+          head: [number, name, age]
+          rows:
+            - ['0', p0 Ana, p0 31]
+            - ['1', p1 Ben, p1 25]
+            - ['2', p2 Cara, p2 42]
+            - ['3', p3 Dan, p3 37]
+            - ['4', p4 Eve, p4 29]
+      code:
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 687
+          text: auto [it, inserted] = acc.insert(Vertex{Gid::FromUint(gid), delta});
+        - file: src/storage/v2/vertex_accessor.cpp
+          line: 510
+          text: vertex->properties.SetProperty(property, new_value);
+    - text: Each object has a list of relationships going out and one coming in. “Ana knows Ben” goes into Ana’s first list and Ben’s second, with a direct pointer to the other person.
+      show:
+        - id: out
+          name: Going out, in each object
+          rows:
+            - [p0 Ana, p1 Ben, p2 Cara]
+            - [p1 Ben, p3 Dan, '']
+            - [p2 Cara, p3 Dan, p4 Eve]
+        - id: in
+          name: Coming in
+          rows:
+            - [p1 Ben, p0 Ana, '']
+            - [p2 Cara, p0 Ana, '']
+            - [p3 Dan, p1 Ben, p2 Cara]
+            - [p4 Eve, p2 Cara, '']
+      code:
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 852
+          text: from_vertex->out_edges.emplace_back(edge_type, to_vertex, edge);
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 856
+          text: to_vertex->in_edges.emplace_back(edge_type, from_vertex, edge);
+    - text: As the package is configured, relationships can have properties. So each one also gets a small object of its own, which both list entries point to.
+      show:
+        - id: rels
+          name: Relationship objects
+          beside: true
+          rows:
+            - ['0', k0 Ana–Ben]
+            - ['1', k1 Ana–Cara]
+            - ['2', k2 Ben–Dan]
+            - ['3', k3 Cara–Dan]
+            - ['4', k4 Cara–Eve]
+      code:
+        - file: config/flags.yaml
+          line: 58
+          text: |-
+            - name: "storage_properties_on_edges"
+                value: "true"
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 828
+          text: auto [it, inserted] = edge_acc->insert(Edge(gid, delta));
+asking:
+  title: One row at a time, by following pointers
+  picture:
+    kind: plan
+    style: row
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: other
+        name: Not the same twice?
+      - does: name
+        name: Read name
+      - does: give
+        name: Give to client
+    data:
+      name: Lists of those known
+      zone: Memory
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: The query becomes a plan, a chain of operators. Each asks the one before it for the next row. We assume that an index on names was made.
+      show: [plan]
+      code:
+        - file: src/query/interpreter.cpp
+          line: 3868
+          text: const auto pull_result = [&]() -> bool { return cursor_->Pull(frame_, ctx_); };
+        - file: src/query/plan/operator.cpp
+          line: 2049
+          text: if (!input_cursor_->Pull(frame, context)) return false;
+    - text: The index on names finds Ana’s object. The row is a set of slots, one for each part of the pattern, and Ana fills the first.
+      show: [find]
+      code:
+        - file: src/query/plan/operator.cpp
+          line: 1682
+          text: return std::make_optional(db->Vertices(view_, label_, properties_, *maybe_prop_value_ranges, index_order_));
+    - text: The first hop copies Ana’s outgoing list and takes Ben from it. The second takes Dan from Ben’s list. This row is finished before the next one is started.
+      show: [row1]
+      code:
+        - file: src/storage/v2/vertex_accessor.cpp
+          line: 1253
+          text: HandleExpansionsWithEdgeTypes(out_edges, vertex_->out_edges, edge_types, destination, hops_limit);
+        - file: src/query/plan/operator.cpp
+          line: 1932
+          text: frame_writer.Write(self_.common_.node_symbol, new_edge.To());
+    - text: Ben’s list has nobody else. So the first hop moves on to the next in Ana’s list, Cara, and the second hop finds Dan again.
+      show: [row2]
+      code:
+        - file: src/query/plan/operator.cpp
+          line: 1959
+          text: auto edge = *(*out_edges_it_)++;
+    - text: Cara also knows Eve, which makes the last row. After that no operator has more, and the query ends.
+      show: [row3]
+      code:
+        - file: src/query/plan/operator.cpp
+          line: 1979
+          text: if (!InitEdges(frame, context)) return false;
+sharing:
+  title: Readers see the graph as it was, and a clash is refused
+  picture:
+    kind: clients
+    keeps: values
+    locks: record
+    reads: snapshot
+    label: Values, with older ones kept
+  steps:
+    - text: A long read starts and notes the time. It finds that Ana is 31. From now on it sees only what was committed before that time.
+      show: [read]
+      code:
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 3078
+          text: start_timestamp = timestamp_++;
+        - file: src/flags/isolation_level.cpp
+          line: 38
+          text: DEFINE_VALIDATED_string(isolation_level, "SNAPSHOT_ISOLATION",
+    - text: A write sets Ana’s age. It changes her object at once and hangs the old value beside it. Until the commit, nobody else may change her age.
+      show: [start first]
+      code:
+        - file: src/storage/v2/vertex_accessor.cpp
+          line: 509
+          text: |-
+            CreateAndLinkDelta(transaction, vertex, Delta::SetPropertyTag(), property, old_value);
+                vertex->properties.SetProperty(property, new_value);
+    - text: Two more writes arrive. One changes Ben, who is free. The other wants Ana, and does not wait. It is refused with an error, and the client has to try again.
+      show: [start second + fail third]
+      code:
+        - file: src/storage/v2/vertex_accessor.cpp
+          line: 484
+          text: if (!PrepareForWrite(transaction_, vertex_)) return std::unexpected{Error::SERIALIZATION_ERROR};
+        - file: src/storage/v2/mvcc.hpp
+          line: 137
+          text: |-
+            transaction->has_serialization_error = true;
+              return false;
+            }
+
+            enum class WriteResult
+    - text: The other two writes commit. The new values are now the current ones, and the old ones stay as long as somebody may need them.
+      show: [commit first, commit second]
+      code:
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 1250
+          text: PublishCommit(durability_commit_timestamp, engine_guard);
+    - text: The long read looks at Ana again. Her object says 32, but that came too late for it, so it steps back to the old value and finds 31.
+      show: [see, end]
+      code:
+        - file: src/storage/v2/mvcc.hpp
+          line: 62
+          text: transaction->CommittedBeforeSnapshot(ts)) ||
+        - file: src/storage/v2/mvcc.hpp
+          line: 99
+          text: callback(*delta);
+    - text: Later, a cleaner that runs every 30 seconds throws away old values that no transaction can need any more.
+      show: [forget]
+      code:
+        - file: src/flags/general.cpp
+          line: 110
+          text: DEFINE_VALIDATED_uint64(storage_gc_cycle_sec, 30,
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 541
+          text: CollectGarbage(std::move(main_guard), periodic);
+  note:
+    about: With new relationships it is different
+    text: Two writes may add relationships to the same person at the same time. Neither is refused for that.
+    code:
+      - file: src/storage/v2/inmemory/storage.cpp
+        line: 911
+        text: auto const from_result = PrepareForNonSequentialWrite(&transaction_, from_vertex, Delta::Action::ADD_OUT_EDGE);
+saving:
+  title: Log written, then answer; forced to disk much later
+  picture:
+    kind: disk
+    files:
+      - name: Snapshot files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. Her object in memory is changed at once, and 31 is kept beside it for others to see.
+      show: [change, apply]
+      code:
+        - file: src/storage/v2/vertex_accessor.cpp
+          line: 510
+          text: vertex->properties.SetProperty(property, new_value);
+    - text: On commit, the change is added to the write-ahead log and handed to the operating system. It is not yet forced to disk.
+      show: [log]
+      code:
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 4651
+          text: mem_storage->wal_file_->AppendDelta(*cmd.delta, cmd.vertex, durability_commit_timestamp, mem_storage);
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 4004
+          text: wal_file_->TryFlushing();
+    - text: The client gets its answer. The change would survive a crash of the program, but not yet a power cut.
+      show: [answer]
+      code:
+        - file: src/query/interpreter.cpp
+          line: 12068
+          text: current_db_.db_transactional_accessor_->PrepareForCommitPhase(make_commit_arg(is_main, *current_db_.db_acc_));
+        - file: src/communication/bolt/v1/states/handlers.hpp
+          line: 117
+          text: if (!session.encoder_.MessageSuccess(summary)) {
+    - text: By default the log is forced to disk only once 100,000 commits have gathered, or when its file reaches 20 MiB and is closed.
+      show: [force]
+      code:
+        - file: src/storage/v2/inmemory/storage.cpp
+          line: 3993
+          text: |-
+            if (wal_unsynced_transactions_ >= config_.durability.wal_file_flush_every_n_tx) {
+                wal_file_->Sync();
+        - file: src/storage/v2/config.hpp
+          line: 98
+          text: uint64_t wal_file_flush_every_n_tx{100'000};
+        - file: src/storage/v2/durability/wal.cpp
+          line: 2345
+          text: std::ignore = wal_.Sync();
+    - text: Every five minutes, a snapshot of the whole graph is also written to a file and forced to disk. A restart loads it and replays the newer part of the log.
+      show: [file]
+      code:
+        - file: config/flags.yaml
+          line: 66
+          text: |-
+            - name: "storage_snapshot_interval_sec"
+                value: "300"
+        - file: src/storage/v2/durability/snapshot.cpp
+          line: 14631
+          text: if (!snapshot.Finalize(utils::PageCachePolicy::kDrop)) {
+  note:
+    about: Without the configuration file it is different
+    text: The package’s configuration file switches the log on. The bare program, started without that file, has it off and writes only the snapshots.
+    code:
+      - file: config/flags.yaml
+        line: 78
+        text: |-
+          - name: "storage_wal_enabled"
+              value: "true"
+      - file: src/flags/general.cpp
+        line: 120
+        text: DEFINE_bool(storage_wal_enabled, false,

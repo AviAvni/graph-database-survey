@@ -1,0 +1,268 @@
+version: 1.7.0
+repo: relatedb/relate
+ref: v1.7.0
+checked: 2026-12-31
+storing:
+  title: Records and lists of neighbours, in arrays in memory
+  picture:
+    kind: tables
+    zone: Memory
+  steps:
+    - text: Every person gets a number. The number is the place in an array where the record sits, with labels, name and age. The whole graph is held in memory.
+      show:
+        - id: people
+          name: 'Node records: no., name, age'
+          rows:
+            - ['0', p0 Ana, p0 31]
+            - ['1', p1 Ben, p1 25]
+            - ['2', p2 Cara, p2 42]
+            - ['3', p3 Dan, p3 37]
+            - ['4', p4 Eve, p4 29]
+      code:
+        - file: relate/relate-executor/src/graph/entity_mutation.rs
+          line: 599
+          text: slot.insert(Chain::inline(xmin, live));
+        - file: relate/relate-executor/src/graph/id_vec.rs
+          line: 167
+          text: usize::try_from(id).ok()
+    - text: “Ana knows Ben” is a record of its own, with a number, both ends and a type. Here the relationships were made from number 0 up.
+      show:
+        - id: rels
+          name: 'Relationship records: no., from, to'
+          rows:
+            - [k4 0, p2 Cara, p4 Eve]
+            - [k3 1, p2 Cara, p3 Dan]
+            - [k2 2, p1 Ben, p3 Dan]
+            - [k1 3, p0 Ana, p2 Cara]
+            - [k0 4, p0 Ana, p1 Ben]
+      code:
+        - file: relate/relate-executor/src/graph/entity_mutation.rs
+          line: 167
+          text: let live = LiveRel::from_parts(&self.interner, start, end, &rel_type, properties);
+    - text: Each person also has a list going out and one coming in, split by type. A list holds relationship numbers, here the newest first.
+      show:
+        - id: out
+          name: Ana to Eve, out
+          rows:
+            - [p0 Ana, '4, 3']
+            - [p1 Ben, '2']
+            - [p2 Cara, '1, 0']
+        - id: in
+          name: Coming in
+          beside: true
+          rows:
+            - [p1 Ben, '4']
+            - [p2 Cara, '3']
+            - [p3 Dan, '2, 1']
+            - [p4 Eve, '0']
+      code:
+        - file: relate/relate-executor/src/graph/entity_mutation.rs
+          line: 180
+          text: |-
+            out_side.insert(start, live.type_id, id, ts);
+                    in_side.insert(end, live.type_id, id, ts);
+        - file: relate/relate-executor/src/adjacency/delta.rs
+          line: 876
+          text: (None, None) => b.id.cmp(&a.id),
+asking:
+  title: One path at a time, depth first
+  picture:
+    kind: plan
+    style: row
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: other
+        name: Not the same twice?
+      - does: name
+        name: Read name
+      - does: give
+        name: Keep for the answer
+    data:
+      name: Lists, with their records
+      zone: Memory
+      rows:
+        - of: 0
+          cells: [p0 Ana, k0 no. 4, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, k1 no. 3, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, k2 no. 2, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, k3 no. 1, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, k4 no. 0, p4 Eve]
+  steps:
+    - text: The pattern is walked depth first, one path at a time. The names found are gathered and handed over together. We assume an index on names.
+      show: [plan]
+      code:
+        - file: relate/relate-executor/src/exec/expand.rs
+          line: 266
+          text: None => match_node(&pm, 0, row, used, forced, 0, sink),
+        - file: relate/relate-executor/src/exec/match_clause.rs
+          line: 759
+          text: |-
+            for landed in landing {
+                        out_retained.add_row(graph, landed.values())?;
+                        out.push(landed);
+    - text: The walk starts at Ana, whom the index gives.
+      show: [find]
+      code:
+        - file: relate/relate-executor/src/exec/expand.rs
+          line: 521
+          text: StartSource::Ids(node_candidates_for_want(
+    - text: Ana’s list is copied. Its first number leads to a record that names Ben, and Ben’s list leads to Dan. The name is read, and the walk goes back.
+      show: [row1]
+      code:
+        - file: relate/relate-executor/src/pattern_walk/admit.rs
+          line: 586
+          text: let first_neighbors = collect_neighbors(graph, start, rp.direction, types)?;
+        - file: relate/relate-executor/src/graph/adjacency.rs
+          line: 854
+          text: resolved[len] = (rid, v.live.start, v.live.end);
+    - text: Ben’s list has nothing more, so the walk returns to Ana’s next number. It leads to Cara, and from her to Dan again.
+      show: [row2]
+      code:
+        - file: relate/relate-executor/src/pattern_walk/admit.rs
+          line: 605
+          text: |-
+            let rid = frame.neighbors[frame.cursor];
+                    frame.cursor += 1;
+    - text: Cara’s list also leads to Eve. A relationship already on the path is never followed twice. Then the lists are used up.
+      show: [row3]
+      code:
+        - file: relate/relate-executor/src/pattern_walk/admit.rs
+          line: 365
+          text: if used.contains(rid) || trail.contains(&rid) {
+sharing:
+  title: Readers see the graph as it was, and the first to commit wins
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: Values, with older ones kept
+  steps:
+    - text: A long read starts and notes the number of the last commit. It finds that Ana is 31. While it runs, it holds no lock.
+      show: [read]
+      code:
+        - file: relate/relate-executor/src/graph/pin.rs
+          line: 177
+          text: let ts = self.commit_ts();
+        - file: relate/relate/src/connection/dispatch.rs
+          line: 193
+          text: 'snapshot_ts: pin.ts(),'
+    - text: A write sets Ana’s age. The new value goes into a private list of changes, which nobody else sees. Ana is not locked.
+      show: [start first]
+      code:
+        - file: relate/relate/src/commit.rs
+          line: 109
+          text: let scratch = RefCell::new(WriteScratch::new(
+    - text: Two more writes start, one for Ben and one for Ana as well. Neither waits. Each keeps its change to itself.
+      show: [start second + start third]
+      code:
+        - file: relate/relate/src/commit.rs
+          line: 118
+          text: let (ops, workspace) = scratch.borrow_mut().take_redo_with_workspace()?;
+    - text: Commits are applied one at a time. The first two changed different people, so both pass. A new version of each person is added beside the old.
+      show: [commit first, commit second]
+      code:
+        - file: relate/relate/src/commit/group.rs
+          line: 226
+          text: let wal = lock_wal_checked(shared)?;
+        - file: relate/relate-executor/src/graph/chain.rs
+          line: 310
+          text: |-
+            last.xmax = ts;
+                            vers.push(Ver {
+    - text: The third write finds that Ana has changed since it started. It is refused with an error, and the client has to try again.
+      show: [fail third]
+      code:
+        - file: relate/relate-executor/src/graph/conflict.rs
+          line: 118
+          text: '&& self.node_versions_changed_since(id, snapshot_ts)'
+        - file: relate/relate/src/commit/admission.rs
+          line: 106
+          text: return Err(Error::conflict());
+    - text: The long read looks at Ana again. It takes the version that was current at its number, and finds 31.
+      show: [see, end]
+      code:
+        - file: relate/relate-executor/src/graph/mod.rs
+          line: 528
+          text: xmin != 0 && xmin <= ts && (xmax == 0 || xmax > ts)
+    - text: Old versions that no query can need are cleared after a checkpoint, which by default comes within five minutes of a change.
+      show: [forget]
+      code:
+        - file: relate/relate/src/checkpoint.rs
+          line: 521
+          text: shared.graph.gc_versions();
+        - file: relate/relate/src/lib.rs
+          line: 358
+          text: 'pub const DEFAULT_CHECKPOINT_INTERVAL_SECS: u64 = 300;'
+saving:
+  title: Log on disk first, then answer
+  picture:
+    kind: disk
+    files:
+      - name: Snapshot files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A program that has opened the database from a path sets Ana’s age to 32. At first the change waits in the write’s private list.
+      show: [change, hold]
+      code:
+        - file: relate/relate/src/commit.rs
+          line: 118
+          text: let (ops, workspace) = scratch.borrow_mut().take_redo_with_workspace()?;
+    - text: At commit it is appended to the log, and the log is forced to disk. Writes that commit together share one such flush.
+      show: [log, force]
+      code:
+        - file: relate/relate/src/commit/preflight.rs
+          line: 112
+          text: let appended = relate_write_local::append_assigned(&mut wal, records)
+        - file: relate/relate/src/commit/preflight.rs
+          line: 126
+          text: wal.sync().map_err(|cause| shared.poison(&cause))?
+        - file: relate/relate-storage/src/vfs/host.rs
+          line: 11
+          text: let rc = unsafe { libc::fdatasync(file.as_raw_fd()) };
+    - text: Only then is the graph in memory changed, and the program gets its answer.
+      show: [apply, answer]
+      code:
+        - file: relate/relate/src/commit/preflight.rs
+          line: 140
+          text: .apply_redo_preflighted(ops, a.commit_ts, a.pin)
+        - file: relate/relate/src/commit/group.rs
+          line: 242
+          text: waiters.complete_ok();
+    - text: Later a checkpoint writes what changed to the snapshot files and clears the log. It comes every five minutes if there is news, or sooner if the log grows.
+      show: [file, clear]
+      code:
+        - file: relate/relate/src/checkpoint.rs
+          line: 499
+          text: checkpoint_at_image(&shared.store, &cut)?;
+        - file: relate/relate/src/checkpoint.rs
+          line: 519
+          text: wal.recycle(lsn)?;
+        - file: relate/relate-storage/src/snapshot/native/coalesce/unit.rs
+          line: 273
+          text: output.sync_all().map_err(ShardError::Fatal)?;
+  note:
+    about: Without a path nothing is saved
+    text: Opened from Python with no path, the database lives in memory only. On macOS the log is forced with a lighter call than a full flush of the drive.
+    code:
+      - file: surfaces/relate-python/python/relate/__init__.py
+        line: 170
+        text: 'database: str = ":memory:",'
+      - file: relate/relate-storage/src/vfs/host.rs
+        line: 23
+        text: let rc = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_BARRIERFSYNC) };

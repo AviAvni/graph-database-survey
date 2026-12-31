@@ -1,0 +1,296 @@
+version: 1.2.0
+repo: JanusGraph/janusgraph
+ref: v1.2.0
+checked: 2026-12-31
+storing:
+  title: Sorted entries for each person, kept in BerkeleyDB
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: JanusGraph keeps the graph in a storage engine that you choose. Its Docker image uses BerkeleyDB Java Edition, inside the server. A key begins with a person’s number, so everything about Ana stands together.
+      show:
+        - id: graph
+          name: The graph, sorted by key
+          head: [key starts, then, value]
+          rows:
+            - [p0 Ana, …, …]
+            - [p1 Ben, …, …]
+      code:
+        - file: janusgraph-dist/docker/Dockerfile
+          line: 55
+          text: JANUS_PROPS_TEMPLATE=berkeleyje-lucene \
+        - file: janusgraph-dist/docker/conf/janusgraph-berkeleyje-lucene-server.properties
+          line: 28
+          text: storage.backend = berkeleyje
+        - file: janusgraph-core/src/main/java/org/janusgraph/diskstorage/keycolumnvalue/keyvalue/OrderedKeyValueStoreAdapter.java
+          line: 237
+          text: concatenatePrefix(query.getKey(), query.getSliceStart()),
+    - text: Her name and age are one entry each. The key says which property it is, and the value holds what it is.
+      show:
+        - id: ana
+          name: Ana’s entries
+          head: [key starts, then, value]
+          rows:
+            - [p0 Ana, name, p0 Ana]
+            - [p0 Ana, age, p0 31]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/EdgeSerializer.java
+          line: 298
+          text: IDHandler.writeRelationType(out, typeId, dirID, type.isInvisibleType());
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/EdgeSerializer.java
+          line: 338
+          text: |-
+            valuePosition = out.getPosition();
+                                writePropertyValue(out,key,value);
+    - text: “Ana knows Ben” is an entry among hers. After her number, the key has KNOWS, “outgoing” and Ben’s number. All she knows form one unbroken run.
+      show:
+        - id: ana
+          name: Ana’s entries
+          rows:
+            - [p0 Ana, KNOWS out, p1 Ben]
+            - [p0 Ana, KNOWS out, p2 Cara]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/idhandling/IDHandler.java
+          line: 133
+          text: long strippedId = (IDManager.stripEntireRelationTypePadding(relationTypeId) << 1) + dirID.getDirectionInt();
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/EdgeSerializer.java
+          line: 325
+          text: IDHandler.writeVertexId(out, otherVertexId, false);
+    - text: The same relationship is written again among Ben’s entries, marked “incoming”. So it can be followed from either end.
+      show:
+        - id: ben
+          name: Ben’s entries
+          head: [key starts, then, value]
+          rows:
+            - [p1 Ben, KNOWS in, p0 Ana]
+            - [p1 Ben, KNOWS out, p3 Dan]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/StandardJanusGraph.java
+          line: 1000
+          text: mutations.put(vertex.id(), add);
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/StandardJanusGraph.java
+          line: 1141
+          text: StaticArrayEntry entry = edgeSerializer.writeRelation(edge, type, pos, tx);
+    - text: To find people by name, you make an index. It is a second set of sorted entries, which leads from a name to a person’s number.
+      show:
+        - id: names
+          name: Index on name
+          rows:
+            - [name = Ana, p0 Ana]
+            - [name = Ben, p1 Ben]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/StandardJanusGraph.java
+          line: 1175
+          text: mutator.mutateIndex(update.getKey(), Collections.singletonList(update.getEntry()), KCVSCache.NO_DELETIONS);
+  note:
+    about: The downloadable server is different
+    text: The server in the zip download starts with a graph kept in memory, which is gone when it stops. What is shown here is the Docker image.
+    code:
+      - file: janusgraph-dist/src/assembly/static/conf/gremlin-server/gremlin-server.yaml
+        line: 21
+        text: 'graph: conf/janusgraph-inmemory.properties'
+asking:
+  title: One hop at a time, for a whole batch of people
+  picture:
+    kind: plan
+    style: batch
+    size: 2,500
+    tray: Batch
+    query:
+      - g.V().has('name', 'Ana')
+      - '     .out(''knows'').out(''knows'')'
+      - '     .values(''name'')'
+    plan:
+      - does: find
+        name: Index on name
+      - does: hop1
+        name: Follow knows
+      - does: hop2
+        name: Follow knows
+      - does: give
+        name: Read names
+    data:
+      name: Entries, sorted by key
+      zone: Disk
+      widths: [2, 2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, knows out, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, knows out, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, knows in, p0 Ana]
+        - of: 1
+          cells: [p1 Ben, knows out, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, knows out, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, knows out, p4 Eve]
+  steps:
+    - text: The server turns the Gremlin query into a chain of steps. By default JanusGraph adds a barrier before each hop, which gathers up to 2,500 people so their lists can be fetched together.
+      show: [plan]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/configuration/GraphDatabaseConfiguration.java
+          line: 391
+          text: ConfigOption.Type.MASKABLE, 2500);
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/tinkerpop/optimize/strategy/JanusGraphMultiQueryStrategy.java
+          line: 138
+          text: NoOpBarrierStep barrier = new JanusGraphNoOpBarrierVertexOnlyStep(traversal, limitedBatchSize);
+    - text: The index on names leads straight to Ana’s number.
+      show: [find]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/IndexSerializer.java
+          line: 421
+          text: final List<EntryList> rs = sq.execute(tx, standardJanusGraphTx.getConfiguration().useMultiQuery(),
+    - text: A key range among Ana’s entries holds whom she knows, Ben and Cara. Only that range is read.
+      show: [hop1]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/tinkerpop/optimize/step/JanusGraphVertexStep.java
+          line: 122
+          text: result = vertexStepBatchFetcher.fetchData(getTraversal(), traverser.get(), JanusGraphTraverserUtil.getLoops(traverser));
+        - file: janusgraph-berkeleyje/src/main/java/org/janusgraph/diskstorage/berkeleyje/BerkeleyJEKeyValueStore.java
+          line: 249
+          text: 'status = cursor.get(foundKey, foundData, Get.SEARCH_GTE, getReadOptions(txh)) == null ? OperationStatus.NOTFOUND : OperationStatus.SUCCESS;'
+    - text: Ben and Cara are asked for together. BerkeleyDB has no call for many people at once, so JanusGraph reads their two ranges side by side, in parallel threads.
+      show: [hop2]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/tinkerpop/optimize/step/fetcher/MultiQueriableStepBatchFetcher.java
+          line: 117
+          text: final JanusGraphMultiVertexQuery multiQuery = JanusGraphTraversalUtil.getTx(traversal).multiQuery(batch);
+        - file: janusgraph-core/src/main/java/org/janusgraph/diskstorage/BackendTransaction.java
+          line: 369
+          text: resultArray[pos] = edgeStoreQuery(new KeySliceQuery(keys.get(pos), query));
+    - text: Last, the names are read. Dan was reached twice and travels as one with a count of two, so he is in the answer twice. The server sends answers in groups of up to 64.
+      show: [give]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/tinkerpop/optimize/step/JanusGraphNoOpBarrierVertexOnlyStep.java
+          line: 52
+          text: this.barrier.add(traverser);
+        - file: janusgraph-dist/src/assembly/static/conf/gremlin-server/gremlin-server.yaml
+          line: 54
+          text: 'resultIterationBatchSize: 64'
+sharing:
+  title: What a query has read stays locked until it ends
+  picture:
+    kind: clients
+    keeps: one
+    locks: record
+    reads: snapshot
+    label: Entries on disk, one copy
+  steps:
+    - text: A long query reads Ana, 31. BerkeleyDB runs it in a transaction with “repeatable read”, so the entry stays locked for reading until the query ends.
+      show: [read]
+      code:
+        - file: janusgraph-berkeleyje/src/main/java/org/janusgraph/diskstorage/berkeleyje/BerkeleyJEStoreManager.java
+          line: 91
+          text: IsolationLevel.REPEATABLE_READ.toString(), disallowEmpty(String.class));
+        - file: janusgraph-berkeleyje/src/main/java/org/janusgraph/diskstorage/berkeleyje/BerkeleyJEKeyValueStore.java
+          line: 249
+          text: 'status = cursor.get(foundKey, foundData, Get.SEARCH_GTE, getReadOptions(txh)) == null ? OperationStatus.NOTFOUND : OperationStatus.SUCCESS;'
+    - text: A write sets Ana to 32. On commit it asks to overwrite her entry. It cannot, while the long query holds the read lock, so it waits.
+      show: [wait first]
+      code:
+        - file: janusgraph-berkeleyje/src/main/java/org/janusgraph/diskstorage/berkeleyje/BerkeleyJEKeyValueStore.java
+          line: 306
+          text: OperationResult result = db.put(tx, key.as(ENTRY_FACTORY), value.as(ENTRY_FACTORY), Put.OVERWRITE, writeOptions);
+    - text: A write to Ben goes through meanwhile, because the long query has not read his age. Locks are on single entries.
+      show: [start second, commit second]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/diskstorage/keycolumnvalue/cache/CacheTransaction.java
+          line: 114
+          text: manager.mutateMany(subMutations, tx);
+        - file: janusgraph-berkeleyje/src/main/java/org/janusgraph/diskstorage/berkeleyje/BerkeleyJETx.java
+          line: 162
+          text: tx.commit();
+    - text: By default a lock is waited for only half a second. If the long query is still running then, the write to Ana fails, and the client has to try it again.
+      show: [fail first]
+      code:
+        - repo: andyglick/berkeley-db-java-edition
+          ref: 5b0b4a653a696ff415a388df3cbb0cbf7e85001f
+          file: src/main/java/com/sleepycat/je/config/EnvironmentParams.java
+          line: 1895
+          text: |-
+            new DurationConfigParam(EnvironmentConfig.LOCK_TIMEOUT,
+                                            null,              // min
+                                            "75 min",          // max
+                                            "500 ms",          // default
+        - file: janusgraph-core/src/main/java/org/janusgraph/diskstorage/util/BackendOperation.java
+          line: 82
+          text: throw new PermanentBackendException("Permanent exception while executing backend operation "+exe.toString(),e);
+    - text: The long query looks at Ana again and still finds 31. It ends, and its locks are released.
+      show: [see, end]
+      code:
+        - repo: andyglick/berkeley-db-java-edition
+          ref: 5b0b4a653a696ff415a388df3cbb0cbf7e85001f
+          file: src/main/java/com/sleepycat/je/txn/Txn.java
+          line: 744
+          text: int numReadLocks = clearReadLocks();
+    - text: A write that sets Ana to 40 now goes through. JanusGraph adds no locks of its own unless you ask for them on a property or an index.
+      show: [start third, commit third]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/StandardJanusGraph.java
+          line: 763
+          text: return acquireLocksConfig && type.getConsistencyModifier()== ConsistencyModifier.LOCK &&
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/types/TypeUtil.java
+          line: 131
+          text: return getTypeModifier(schema, ModifierType.CONSISTENCY, ConsistencyModifier.DEFAULT);
+saving:
+  title: BerkeleyDB’s log is forced to disk before the answer
+  picture:
+    kind: disk
+    files:
+      - name: BerkeleyDB log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. At first the change is only noted in the transaction of the request.
+      show: [change, hold]
+      code:
+        - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/transaction/StandardJanusGraphTx.java
+          line: 950
+          text: addedRelations.add(r);
+    - text: When the request is done, the server commits. JanusGraph puts the new entry into BerkeleyDB, which changes its tree in memory and notes it for its log.
+      show: [apply, log]
+      code:
+        - repo: apache/tinkerpop
+          ref: 3.8.2
+          file: gremlin-server/src/main/java/org/apache/tinkerpop/gremlin/server/op/AbstractOpProcessor.java
+          line: 217
+          text: attemptCommit(msg, context.getGraphManager(), settings.strictTransactionManagement);
+        - file: janusgraph-berkeleyje/src/main/java/org/janusgraph/diskstorage/berkeleyje/BerkeleyJEKeyValueStore.java
+          line: 306
+          text: OperationResult result = db.put(tx, key.as(ENTRY_FACTORY), value.as(ENTRY_FACTORY), Put.OVERWRITE, writeOptions);
+    - text: The commit forces the log to disk. This is BerkeleyDB’s default, and JanusGraph leaves it so. There are no separate data files, as the log is where BerkeleyDB keeps the data.
+      show: [force]
+      code:
+        - file: janusgraph-berkeleyje/src/main/java/org/janusgraph/diskstorage/berkeleyje/BerkeleyJETx.java
+          line: 162
+          text: tx.commit();
+        - repo: andyglick/berkeley-db-java-edition
+          ref: 5b0b4a653a696ff415a388df3cbb0cbf7e85001f
+          file: src/main/java/com/sleepycat/je/txn/Txn.java
+          line: 992
+          text: |-
+            case SYNC:
+                            params.flushRequired = true;
+                            params.fsyncRequired = true;
+        - repo: andyglick/berkeley-db-java-edition
+          ref: 5b0b4a653a696ff415a388df3cbb0cbf7e85001f
+          file: src/main/java/com/sleepycat/je/log/FileManager.java
+          line: 3194
+          text: ch.force(false);
+    - text: Only then does the server send its answer to the client.
+      show: [answer]
+      code:
+        - repo: apache/tinkerpop
+          ref: 3.8.2
+          file: gremlin-server/src/main/java/org/apache/tinkerpop/gremlin/server/op/AbstractOpProcessor.java
+          line: 232
+          text: context.writeAndFlush(code, frame);
+  note:
+    about: With a Lucene index it is different
+    text: A full-text or range index in Lucene is written after the graph is committed. If that fails, the error is logged and the change to the graph stays.
+    code:
+      - file: janusgraph-core/src/main/java/org/janusgraph/graphdb/database/StandardJanusGraph.java
+        line: 1322
+        text: indexFailures = mutator.commitIndexes();

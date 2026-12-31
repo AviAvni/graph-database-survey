@@ -75,6 +75,8 @@ def trend_view(system: System, facts: dict, as_of: date) -> dict:
     if any(own.values()):
         busiest = max(own, key=own.get)  # the first one, if several are equal
         summary = f"Busiest month: {month_name(busiest)}, {_plural(own[busiest], 'commit')}"
+    elif created > months[-1]:
+        summary = f"Started in {month_name(created)}. The chart has only whole months"
     else:
         summary = "No commits in these three years"
     before = any(count for month, count in known.items() if month < own_since)

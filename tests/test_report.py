@@ -155,6 +155,16 @@ def test_projects_without_release_tags_have_no_release_count():
     assert {year["releases"]["count"] for year in trend["years"]} == {None}
 
 
+def test_a_project_younger_than_the_last_full_month_is_not_called_idle():
+    view = trend_of("kuzu", {month: 0 for month in MONTHS}, created="2026-12-23")
+    assert view["summary"] == "Started in Dec 2026. The chart has only whole months"
+
+
+def test_newer_values_are_not_called_outdated(copy):
+    edit(copy / "data/collection.json", lambda d: d.update(as_of="2026-12-20"))
+    assert "could not be updated" not in site(copy)[0]["systems/kuzu.html"]
+
+
 def test_partial_years_are_not_compared():
     def view(last, before, partial=False):
         years = [{"count": last, "partial": False}, {"count": before, "partial": partial}]

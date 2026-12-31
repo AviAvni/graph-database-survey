@@ -78,7 +78,7 @@ def _row(system: System, facts: dict, as_of: date, stars_before: int | None) -> 
         "old": {
             source: facts[source]["as_of"]
             for source in SOURCES
-            if facts[source]["as_of"] != str(as_of)
+            if facts[source]["as_of"] < str(as_of)
         },
     }
 

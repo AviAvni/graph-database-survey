@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 import grafeo
 
-from bench.system import CypherClient, Retry, System, folder_size
+from bench.system import CypherClient, Retry, System, folder_size, split
 
 
 class Database(CypherClient):
@@ -49,17 +49,22 @@ class Grafeo(System):
         yield
         self.database.close()
 
+    def convert(self, people, knows, folder):
+        """Each file is one transaction, whose writes are kept in memory until it commits."""
+        return people, split(knows, folder)
+
     def load(self, people, knows):
         types = {"id": "int64", "name": "string", "age": "int64", "city": "string"}
         self.database.load_nodes_csv(people, "Person", key="id", types=types)
         self.database.execute_cypher("CREATE INDEX person_id FOR (p:Person) ON (p.id)")
-        self.database.load_edges_csv(
-            knows,
-            "KNOWS",
-            source=("Person", "id", "source"),
-            target=("Person", "id", "target"),
-            types={"source": "int64", "target": "int64", "since": "int64"},
-        )
+        for part in sorted(knows.glob("knows-*.csv")):
+            self.database.load_edges_csv(
+                part,
+                "KNOWS",
+                source=("Person", "id", "source"),
+                target=("Person", "id", "target"),
+                types={"source": "int64", "target": "int64", "since": "int64"},
+            )
 
     def connect(self):
         return Database(self.database)

@@ -47,6 +47,15 @@ def in_portions(rows: Iterable, size: int = 1_000_000) -> Iterator[list]:
         yield portion
 
 
+def split(knows: Path, folder: Path) -> Path:
+    """The folder with the relationships in files of one portion each, knows-00.csv and so on."""
+    with knows.open() as source:
+        header = source.readline()
+        for number, rows in enumerate(in_portions(source)):
+            (folder / f"knows-{number:02}.csv").write_text(header + "".join(rows))
+    return folder
+
+
 class Client(ABC):
     """One connection. Several clients can be in use at once, each in its own thread."""
 

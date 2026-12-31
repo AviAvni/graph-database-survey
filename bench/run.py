@@ -93,7 +93,7 @@ def command(system: str, about: dict, data: Path, out: Path, *options: str) -> l
         "bench-packages:/root/.cache/uv",
     ]
     volumes = [part for mount in mounts for part in ("-v", mount)]
-    start = ["docker", "run", "--rm", "-w", "/repo", *limits, *volumes, PYTHON]
+    start = ["docker", "run", "--quiet", "--rm", "-w", "/repo", *limits, *volumes, PYTHON]
     return [*start, *python, *measure, "/data", "/out", *options]
 
 

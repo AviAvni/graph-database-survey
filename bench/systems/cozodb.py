@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 from pycozo.client import Client as Database
 
-from bench.system import Client, System, folder_size, in_portions
+from bench.system import Client, System, folder_size, split
 
 # CozoDB's language is CozoScript, a form of Datalog. A relation is a set, so every person that a
 # rule reaches is counted once.
@@ -105,11 +105,7 @@ class CozoDB(System):
 
     def convert(self, people, knows, folder):
         """Each file is one transaction, and a transaction has to fit in memory."""
-        with knows.open() as source:
-            header = source.readline()
-            for number, rows in enumerate(in_portions(source)):
-                (folder / f"knows-{number:02}.csv").write_text(header + "".join(rows))
-        return people, folder
+        return people, split(knows, folder)
 
     @contextmanager
     def running(self, folder, synced):

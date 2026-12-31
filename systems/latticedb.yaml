@@ -43,7 +43,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/jeffhajewski/latticedb/blob/v0.22.1/book/src/guides/transactions.md
     quote: 'Only one write transaction can be open at a time'
-    note: The same page says any number of read transactions can run at once. A second writer fails immediately.
+    note: The same page says any number of read transactions can run at once. A second writer fails immediately. Within one program a long query holds a write back until it ends, as our test showed.
   execution:
     value: Row by row; processors not documented
     version: "0.22.1"

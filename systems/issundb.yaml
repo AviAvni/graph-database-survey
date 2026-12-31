@@ -45,7 +45,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/IssunDB/issun-db/blob/v0.1.0-alpha.31/docs/api-reference.md
     quote: 'Writes are serialized through an internal write lock and one LMDB write transaction at a time'
-    note: The same paragraph says reads never block writers or one another.
+    note: The same paragraph says reads never block writers or one another. A long query holds no snapshot, so in our test it saw a change that another thread made meanwhile.
   execution:
     value: In batches; some large counts and graph algorithms use several processors
     version: "0.1.0-alpha.31"

@@ -1,0 +1,253 @@
+version: 0.22.1
+repo: jeffhajewski/latticedb
+ref: v0.22.1
+checked: 2026-12-31
+storing:
+  title: B-trees, with each relationship keyed under both of its ends
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: The graph is kept in one file, in several B-trees. In one of them each person’s labels and properties are packed into a record, found by the node’s number.
+      show:
+        - id: nodes
+          name: Nodes
+          head: [id, record]
+          rows:
+            - ['1', 'p0 Person, Ana, 31']
+            - ['2', 'p1 Person, Ben, 25']
+      code:
+        - file: src/graph/node.zig
+          line: 186
+          text: const key_buf = self.id_keys.encode(node_id);
+        - file: src/graph/node.zig
+          line: 189
+          text: self.tree.insert(&key_buf, serialized) catch |err| {
+    - text: Each relationship is keyed twice in another tree, under the node it leaves and under the node it reaches. The key is the whole entry, and keys of one node sit together.
+      show:
+        - id: keys
+          name: Traversal keys
+          head: [node, way, type, other, id]
+          rows:
+            - [p0 1, out, KNOWS, k0 2, k0 1]
+            - [p0 1, out, KNOWS, k1 3, k1 2]
+            - [p1 2, in, KNOWS, k0 1, k0 1]
+            - [p2 3, in, KNOWS, k1 1, k1 2]
+      code:
+        - file: src/graph/edge.zig
+          line: 144
+          text: std.mem.writeInt(u64, buf[0..8], self.source, .big);
+        - file: src/graph/edge.zig
+          line: 335
+          text: self.tree.insert(&incoming_bytes, &[_]u8{}) catch |err| {
+    - text: The relationship’s ends, type and properties are stored once, in a third tree, under the relationship’s own number.
+      show:
+        - id: recs
+          name: By relationship id
+          head: [id, record]
+          rows:
+            - [k0 1, 'k0 Ana, Ben, KNOWS']
+            - [k1 2, 'k1 Ana, Cara, KNOWS']
+      code:
+        - file: src/graph/edge.zig
+          line: 340
+          text: self.edge_id_index.insert(&id_key, serialized) catch |err| {
+    - text: Another tree lists the nodes of each label. An index on names exists only if a user creates one, as we assume here.
+      show:
+        - id: label
+          name: Labels
+          rows:
+            - ['p0 Person, 1']
+            - ['p1 Person, 2']
+        - id: index
+          name: Name index
+          beside: true
+          rows:
+            - ['p0 Ana, 1']
+            - ['p1 Ben, 2']
+      code:
+        - file: src/graph/label_index.zig
+          line: 87
+          text: self.tree.insert(&key_bytes, &[_]u8{}) catch |err| {
+        - file: src/graph/property_index.zig
+          line: 557
+          text: self.entryTree(definition.kind).insert(key, &.{}) catch |err| switch (err) {
+asking:
+  title: One row at a time, reading a run of sorted keys for each hop
+  picture:
+    kind: plan
+    style: row
+    tray: Row
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b:Person)'
+      - '      -[:KNOWS]->(c:Person)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: give
+        name: Read names
+    data:
+      name: Outgoing keys
+      zone: Disk
+      widths: [1, 1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, KNOWS, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, KNOWS, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p4 Eve]
+  steps:
+    - text: The Cypher becomes a tree of small operators. Each asks the one before it for its next row.
+      show: [plan]
+      code:
+        - file: src/query/executor.zig
+          line: 849
+          text: while (try root.next(ctx)) |row| {
+    - text: With the index on names that the user made, Ana is found without reading everybody.
+      show: [find]
+      code:
+        - file: src/query/planner.zig
+          line: 1472
+          text: if (db.hasNodePropertyIndex(label_name, property.key) catch false) {
+        - file: src/query/operators/scan.zig
+          line: 448
+          text: self.node_ids = try findNodesByIndexedValue(self.database, ctx, self.label, self.property, value);
+    - text: The first hop reads the run of keys that begin with Ana, out and KNOWS, all at once. It hands on Ben first. The second hop reads Ben’s run and reaches Dan.
+      show: [row1]
+      code:
+        - file: src/query/operators/expand.zig
+          line: 357
+          text: self.outgoing_edges = try fetchEdgeRefs(self.database, ctx, node_id, self.constraints.types, false);
+        - file: src/storage/database.zig
+          line: 8102
+          text: break :blk self.edge_store.getOutgoingRefsByType(node_id, type_id) catch return DatabaseError.IoError;
+    - text: Then Cara’s run is read. Its first key gives Dan again, by another path. A relationship already used in the row would be skipped.
+      show: [row2]
+      code:
+        - file: src/query/operators/expand.zig
+          line: 321
+          text: if (self.constraints.usedEarlier(input_row, edge.id)) continue;
+    - text: The last row reaches Eve. The rows are gathered in a list, and the answer is handed back when all are ready.
+      show: [row3]
+      code:
+        - file: src/query/executor.zig
+          line: 850
+          text: try result.addRow(row.*);
+sharing:
+  title: A long query holds writers back until it ends
+  picture:
+    kind: clients
+    keeps: one
+    locks: all
+    reads: snapshot
+    label: Records, in B-trees
+  steps:
+    - text: A long query starts and finds that Ana is 31. While it runs, it holds a lock on the whole database, shared with other readers.
+      show: [read]
+      code:
+        - file: src/api/c_api.zig
+          line: 5677
+          text: lockDb(db_handle, lock_mode);
+        - file: bindings/python/src/latticedb/database.py
+          line: 597
+          text: code = lib._lib.lattice_query_execute_packed(
+    - text: A writer comes to set Ana to 32. To begin a transaction it needs that lock for itself, so it waits.
+      show: [wait first]
+      code:
+        - file: src/api/c_api.zig
+          line: 2335
+          text: db_handle.rwlock.lock();
+    - text: The long query looks at Ana again and still finds 31, because nothing could change while it ran. Then it ends.
+      show: [see, end]
+      code:
+        - file: src/api/c_api.zig
+          line: 5678
+          text: defer unlockDb(db_handle, lock_mode);
+    - text: The first writer begins and takes the one writer’s place. A second writer arrives, to set Ben to 26. It is refused at once, although it changes another person.
+      show: [go first, fail second]
+      code:
+        - file: src/storage/database.zig
+          line: 2949
+          text: if (mode == .read_write and self.active_writer_txn_id != null) {
+        - file: src/storage/database.zig
+          line: 2951
+          text: return DatabaseError.TransactionConflict;
+    - text: The first writer commits, which frees the place. A third writer can then set Ana to 40. Nobody retries for a client that was refused.
+      show: [commit first, start third, commit third]
+      code:
+        - file: src/storage/database.zig
+          line: 3046
+          text: self.releaseTxnState(txn.id);
+        - file: bindings/python/src/latticedb/database.py
+          line: 647
+          text: code = lib._lib.lattice_commit(txn_ptr)
+  note:
+    about: With a read transaction kept open it is different
+    text: Between its queries writers can run. Before a commit changes a record, the old one is copied aside for each open transaction, so it keeps reading what was there.
+    code:
+      - file: src/storage/database.zig
+        line: 3001
+        text: try self.captureTxnSnapshotsForCommit(txn.id, overlay);
+      - file: src/storage/database.zig
+        line: 3199
+        text: try self.storeNodeOverlayState(reader_overlay, node_id, state);
+saving:
+  title: The log is forced to disk before the commit returns
+  picture:
+    kind: disk
+    files:
+      - name: Data file
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. Her new record waits in the transaction’s own memory, and the trees are not touched yet.
+      show: [change, hold]
+      code:
+        - file: src/storage/database.zig
+          line: 9052
+          text: try self.storeNodeOverlayState(overlay, node_id, state);
+    - text: At commit, what changed is written to the log, then a record that says the transaction committed. The log is then forced to disk.
+      show: [log, force]
+      code:
+        - file: src/storage/database.zig
+          line: 3016
+          text: if (self.wal != null) try self.logTxnOverlayForCommit(txn, overlay);
+        - file: src/transaction/manager.zig
+          line: 298
+          text: _ = wal.appendRecord(.txn_commit, txn.id, entry.last_lsn, &[_]u8{}) catch |err| {
+        - file: src/storage/wal.zig
+          line: 829
+          text: self.file.sync() catch return WalError.IoError;
+    - text: Only now is the change put into the B-tree pages held in memory. Then the commit returns. On a Mac the sync does not ask the drive to empty its own cache.
+      show: [apply, answer]
+      code:
+        - file: src/storage/database.zig
+          line: 3038
+          text: '} else self.applyTxnOverlay(txn.id, overlay);'
+        - file: src/storage/vfs.zig
+          line: 174
+          text: 'full_fsync: bool = false,'
+    - text: Later a checkpoint writes the changed pages to the data file, by way of a second copy that guards against a torn write. Then the log is emptied.
+      show: [file, empty]
+      code:
+        - file: src/storage/database.zig
+          line: 2269
+          text: _ = self.runCheckpoint(wal, policy.mode) catch {};
+        - file: src/storage/buffer_pool.zig
+          line: 503
+          text: journal.write(self.pm.getHeader().file_uuid, page_size, images) catch {
+        - file: src/storage/checkpoint.zig
+          line: 188
+          text: if (self.truncateWal()) |_| {

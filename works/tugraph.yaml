@@ -1,0 +1,282 @@
+version: 4.5.2
+repo: TuGraph-family/tugraph-db
+ref: v4.5.2
+checked: 2026-12-31
+storing:
+  title: One value in LMDB holds a node’s relationships, both ways
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: The graph is kept in LMDB, a store of sorted keys and values. Every person gets a number, and under it sits one value, which holds the label and the relationships going out and coming in.
+      show:
+        - id: graph
+          name: Graph table
+          head: [key, label, out, in]
+          rows:
+            - [p0 0, Person, 'to 1, to 2', '']
+            - [p1 1, Person, to 3, from 0]
+      code:
+        - file: src/core/graph_data_pack.h
+          line: 200
+          text: |-
+            Value v(::lgraph::_detail::VID_SIZE);
+                    SetNByteIntId<::lgraph::_detail::VID_SIZE>(v.Data(), vid);
+        - file: src/core/graph.h
+          line: 189
+          text: table_->AppendKv(txn, KeyPacker::CreatePackedDataKey(vid), v);
+    - text: By default the properties are kept apart, in a table for each label, under the same number. This holds for labels made with the built-in procedures or by the import tool.
+      show:
+        - id: props
+          name: Person properties
+          head: [key, value]
+          rows:
+            - [p0 0, 'p0 Ana, 31']
+            - [p1 1, 'p1 Ben, 25']
+      code:
+        - file: src/cypher/procedure/procedure.cpp
+          line: 1170
+          text: vo.detach_property = true;
+        - file: src/core/schema.cpp
+          line: 1183
+          text: |-
+            property_table_->AppendKv(
+                    txn, graph::KeyPacker::CreateVertexPropertyTableKey(vid), property);
+    - text: “Ana knows Ben” is written twice, under Ana as going out to 1 and under Ben as coming from 0. Each copy holds the type, the other node’s number and a number for the relationship.
+      show:
+        - id: graph
+          name: Graph table
+          rows:
+            - [p2 2, Person, 'to 3, to 4', from 0]
+      code:
+        - file: src/core/graph.h
+          line: 233
+          text: EdgeId eid = OutIteratorImpl::InsertEdge(esid, prop, *it, nullptr, ec.get());
+        - file: src/core/graph.h
+          line: 236
+          text: EdgeId ee = InIteratorImpl::InsertEdge(esid_reverse, prop, *it, &eid, ec.get());
+    - text: When a value would pass about 1,000 bytes, it is cut into several keys that begin with the same number. A busy person’s relationships then lie in neighbouring keys.
+      show:
+        - id: split
+          name: A busy person, cut up
+          head: [key, value]
+          rows:
+            - [p0 0 node, label]
+            - [p0 0 out …, a block going out]
+            - [p0 0 in …, a block coming in]
+      code:
+        - file: src/core/graph_edge_iterator.h
+          line: 510
+          text: if (it.GetValue().Size() + size_diff < ::lgraph::_detail::NODE_SPLIT_THRESHOLD) {
+        - file: src/core/graph_edge_iterator.h
+          line: 515
+          text: SplitPackedDataNode(esid.src, ev, pos, it);
+        - file: src/core/graph_data_pack.h
+          line: 991
+          text: return KeyPacker::CreateEdgeKey(et, EdgeUid(vid1, vid, lid, tid, eid));
+asking:
+  title: Operators pull one path at a time through the plan
+  picture:
+    kind: plan
+    style: row
+    tray: Row
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index seek
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: give
+        name: Read name
+    data:
+      name: Outgoing, by node number
+      zone: Disk
+      widths: [2, 2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, KNOWS, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, KNOWS, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p4 Eve]
+  steps:
+    - text: Of the two Cypher engines in the source, the server uses the newer one by default. It builds a tree of operators, and asking the top one for a row pulls it from those below.
+      show: [plan]
+      code:
+        - file: src/core/global_config.h
+          line: 64
+          text: bool is_cypher_v2 = true;
+        - file: src/cypher/execution_plan/execution_plan_v2.cpp
+          line: 108
+          text: res = root_->Consume(ctx);
+    - text: Ana is found through an index on name, which the user makes.
+      show: [find]
+      code:
+        - file: src/cypher/execution_plan/ops/op_node_index_seek.h
+          line: 89
+          text: it_->Initialize(ctx->txn_->GetTxn().get(), lgraph::VIter::INDEX_ITER, node_->Label(),
+    - text: The first Expand reads the value under Ana’s number and takes her first KNOWS, to Ben. The second reads Ben’s value and finds Dan. His name is read from the property table.
+      show: [row1]
+      code:
+        - file: src/core/graph_edge_iterator.h
+          line: 268
+          text: bool r = it_->GotoClosestKey(KeyPacker::CreatePackedDataKey(vid1_));
+        - file: src/cypher/filter/iterator.h
+          line: 595
+          text: if (_types.find(_txn->GetEdgeLabel(*_eit)) != _types.end()) {
+        - file: src/core/transaction.cpp
+          line: 1053
+          text: prop = schema->GetDetachedVertexProperty(*txn_, it.GetId());
+    - text: Ben has nobody else, so the first Expand moves on to Cara. The second reads her value and finds Dan again, which makes a second row.
+      show: [row2]
+      code:
+        - file: src/cypher/execution_plan/ops/op_expand_all.h
+          line: 217
+          text: while (state_ == ExpandAllUninitialized || Next(ctx) == OP_REFRESH) {
+    - text: Cara’s next relationship leads to Eve. The relationships in use are remembered, so one path never takes the same one twice.
+      show: [row3]
+      code:
+        - file: src/cypher/execution_plan/ops/op_expand_all.h
+          line: 90
+          text: (pattern_graph_->VisitedEdges().Contains(*eit_) || _CheckToSkipEdgeFilter(ctx) ||
+sharing:
+  title: Readers keep a snapshot, and writers go one at a time
+  picture:
+    kind: clients
+    keeps: versions
+    locks: all
+    reads: snapshot
+    label: LMDB versions
+  steps:
+    - text: A long read starts an LMDB read transaction and finds that Ana is 31. It sees the graph as last committed for as long as it runs, and writers do not wait for it.
+      show: [read]
+      code:
+        - file: src/cypher/execution_plan/execution_plan_v2.cpp
+          line: 78
+          text: ctx->txn_ = std::make_unique<lgraph_api::Transaction>(db.CreateReadTxn());
+        - file: src/core/lmdb/mdb.c
+          line: 3064
+          text: txn->mt_txnid = r->mr_txnid;
+    - text: A write query takes LMDB’s one writer lock before it starts to run, and works on copies of the pages it changes.
+      show: [start first]
+      code:
+        - file: src/cypher/execution_plan/execution_plan_v2.cpp
+          line: 81
+          text: std::make_unique<lgraph_api::Transaction>(db.CreateWriteTxn(ctx->optimistic_));
+        - file: src/core/lmdb/mdb.c
+          line: 3073
+          text: if (LOCK_MUTEX(rc, env, env->me_wmutex))
+        - file: src/core/lmdb/mdb.c
+          line: 2739
+          text: (rc = mdb_page_alloc(mc, 1, &np)))
+    - text: Two more writes arrive. Both wait for that lock, even the one that only changes Ben.
+      show: [wait second + wait third]
+      code:
+        - file: src/core/lmdb_transaction.cpp
+          line: 98
+          text: |-
+            int flags = MDB_NOSYNC;
+                if (read_only_ || optimistic_) flags |= MDB_RDONLY;
+        - file: src/core/lmdb/mdb.c
+          line: 3073
+          text: if (LOCK_MUTEX(rc, env, env->me_wmutex))
+    - text: The first write commits a new version and lets go of the lock. Ben’s write gets its turn.
+      show: [commit first, go second]
+      code:
+        - file: src/core/lmdb/mdb.c
+          line: 3413
+          text: UNLOCK_MUTEX(env->me_wmutex);
+    - text: Ben’s write commits, and then the second change to Ana runs and commits.
+      show: [commit second, go third, commit third]
+      code:
+        - file: src/cypher/execution_plan/execution_plan_v2.cpp
+          line: 132
+          text: ctx->txn_->Commit();
+    - text: The long read looks at Ana again and still finds 31. Once no reader needs the old pages, a later write may use them again.
+      show: [see, end, forget]
+      code:
+        - file: src/core/lmdb/mdb.c
+          line: 2526
+          text: oldest = mdb_find_oldest(txn);
+  note:
+    about: Over the RPC interface it can be different
+    text: With the setting optimistic_txn, writes sent over RPC run side by side and are checked when they commit. It is off by default, and Bolt queries take the lock either way.
+    code:
+      - file: src/server/state_machine.cpp
+        line: 1010
+        text: ctx.optimistic_ = config_.optimistic_txn;
+      - file: src/core/global_config.h
+        line: 120
+        text: txn_optimistic{false};
+saving:
+  title: The client is answered before an unforced commit
+  picture:
+    kind: disk
+    files:
+      - name: LMDB data file
+        holds: data
+      - name: Write-ahead log
+        holds: log
+        'off': true
+  steps:
+    - text: A client sets Ana’s age to 32 over Bolt. The change is made inside LMDB’s write transaction, on pages held in memory.
+      show: [change, hold]
+      code:
+        - file: src/cypher/execution_plan/ops/op_gql_set.h
+          line: 51
+          text: ctx->txn_->GetTxn()->SetVertexProperty(vid, fields_names, fields_values);
+        - file: src/core/transaction.cpp
+          line: 1039
+          text: schema->SetDetachedVertexProperty(*txn_, vid, new_prop);
+    - text: When the query has run, the success message is handed to the network. Only after that is the commit made.
+      show: [answer]
+      code:
+        - file: src/cypher/execution_plan/ops/op_produce_results.h
+          line: 296
+          text: |-
+            session->ps.AppendSuccess();
+                            session->state = bolt::SessionState::READY;
+                            ctx->bolt_conn_->PostResponse(std::move(session->ps.MutableBuffer()));
+        - file: src/cypher/execution_plan/execution_plan_v2.cpp
+          line: 132
+          text: ctx->txn_->Commit();
+    - text: The commit writes the changed pages to the operating system, and others now see 32. LMDB is opened so that a commit does not force them to disk, and there is no log by default.
+      show: [apply]
+      code:
+        - file: src/core/lmdb/mdb.c
+          line: 4045
+          text: if ((rc = mdb_page_flush(txn, 0)))
+        - file: src/core/lmdb_store.cpp
+          line: 63
+          text: unsigned int flags = MDB_NOMEMINIT | MDB_NORDAHEAD | MDB_NOSYNC;
+        - file: src/core/lmdb/mdb.c
+          line: 2827
+          text: if (force || !F_ISSET(env->me_flags, MDB_NOSYNC)) {
+    - text: The operating system writes the pages to disk when it chooses, and until then a power cut can lose the change. A flush request forces them out.
+      show: [file]
+      code:
+        - file: src/core/lmdb_store.cpp
+          line: 166
+          text: THROW_ON_ERR(mdb_env_sync(env_, true));
+  note:
+    about: With the setting durable it is different
+    text: The change also goes to a write-ahead log, and the commit waits until the log is forced to disk. Over Bolt the success message is still sent first.
+    code:
+      - file: src/core/global_config.h
+        line: 119
+        text: std::atomic<bool> durable{false};
+      - file: src/core/lmdb_transaction.cpp
+        line: 157
+        text: if (wal_) wal_->WaitForWalFlush(future);
+      - file: src/core/wal.cpp
+        line: 758
+        text: curr_file->Sync();

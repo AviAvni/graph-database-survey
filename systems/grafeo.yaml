@@ -49,7 +49,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/internals/execution/index.md
     quote: 'each query runs on one thread through the push pipeline'
-    note: The engine is push-based and vectorized. Vector search batches and some graph algorithms use several threads.
+    note: The engine is vectorized. By the source code, only steps such as sorting and aggregating are pushed; the others are pulled. Vector search batches and some graph algorithms use several threads.
 
 features:
   # Data model
@@ -225,7 +225,7 @@ features:
     evidence: https://github.com/GrafeoDB/grafeo/blob/v0.6.4/docs/operate/persistence/persistent.md
     quote: 'at a commit once the delay has passed or that many records were written'
     confirmed_by_run: true
-    note: Multi-statement transactions. By default the log reaches the disk about every 100 ms, so a power loss can lose the latest commits. Sync mode avoids that.
+    note: Multi-statement transactions. By default a commit syncs the log only if about 100 ms have passed since the last sync. No timer does it, so the latest commits can stay unsynced while the program is idle, and a power loss can lose them. Sync mode avoids that.
   isolation_level:
     value: snapshot
     version: "0.6.4"
@@ -248,6 +248,7 @@ features:
     evidence: https://github.com/GrafeoDB/grafeo-server/blob/v0.6.4/README.md
     quote: '`wal_durability` (`sync`, `batch`, `adaptive` or `nosync`)'
     confirmed_by_run: true
+    note: In the server and the Rust library. The Python package has no such option.
   # Running it
   embedded:
     value: yes

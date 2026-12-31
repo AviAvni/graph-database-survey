@@ -1,0 +1,300 @@
+version: 0.6.4
+repo: GrafeoDB/grafeo
+ref: v0.6.4
+checked: 2026-12-31
+storing:
+  title: Values in columns, and lists of neighbours, held in memory
+  picture:
+    kind: tables
+    zone: Memory
+  steps:
+    - text: Every node gets a number, which says which group of 65,536 rows it is in, and which row. Labels are marked in bit sets, and each property, such as name or age, has its own column.
+      show:
+        - id: nodes
+          name: Columns of the first group of nodes
+          head: [row, name, age]
+          rows:
+            - ['0', p0 Ana, p0 31]
+            - ['1', p1 Ben, p1 25]
+            - ['2', p2 Cara, p2 42]
+      code:
+        - file: crates/grafeo-core/src/graph/rowgroup/mod.rs
+          line: 143
+          text: id / ROWS_PER_GROUP,
+        - file: crates/grafeo-core/src/graph/rowgroup/apply.rs
+          line: 334
+          text: if group.columns.set(key, row, value)? {
+    - text: A relationship gets a number too. A table of relationships holds where it starts, where it ends and its type.
+      show:
+        - id: edges
+          name: Relationships
+          head: [no., from, to, type]
+          rows:
+            - [k0 0, p0 Ana, p1 Ben, KNOWS]
+            - [k1 1, p0 Ana, p2 Cara, KNOWS]
+      code:
+        - file: crates/grafeo-core/src/graph/rowgroup/apply.rs
+          line: 394
+          text: group.set_ends(row, src.as_u64(), dst.as_u64(), type_id)?;
+    - text: Each node also has a list of what goes out from it and a list of what comes in. An entry names the type, the node at the other end and the relationship.
+      show:
+        - id: out
+          name: Outgoing
+          rows:
+            - [p0 Ana, p1 Ben, p2 Cara]
+            - [p1 Ben, p3 Dan]
+        - id: in
+          name: Incoming
+          beside: true
+          rows:
+            - [p1 Ben, p0 Ana]
+            - [p3 Dan, p1 Ben]
+      code:
+        - file: crates/grafeo-core/src/graph/rowgroup/apply.rs
+          line: 400
+          text: for (node, other, outgoing) in self.kept_ends(src.as_u64(), dst.as_u64()) {
+        - file: crates/grafeo-core/src/graph/rowgroup/apply.rs
+          line: 415
+          text: group.adjacency_mut(outgoing)?.push(row, adjacent);
+    - text: The lists of one group lie in one sorted array. New entries first wait in a small list of their own, and are merged in once there are many, more than 1,024 at least.
+      show:
+        - id: new
+          name: Waiting to be merged
+          rows:
+            - [p2 Cara, p4 Eve]
+      code:
+        - file: crates/grafeo-core/src/graph/rowgroup/adjacency.rs
+          line: 496
+          text: if self.delta_len > MERGE_MIN.max(self.sorted.len() / 2) {
+        - file: crates/grafeo-core/src/graph/rowgroup/adjacency.rs
+          line: 326
+          text: .chain(self.delta_of(row))
+    - text: A checkpoint writes all this into the single file at the path you opened. After the database is opened again, parts are read from the file when first needed.
+      show:
+        - id: file
+          name: The database file
+          rows:
+            - [columns, lists, relationships]
+      code:
+        - file: crates/grafeo-engine/src/database/mod.rs
+          line: 3783
+          text: flush::flush(fm, &self.checkpoint_sources()?)
+        - file: crates/grafeo-core/src/graph/rowgroup/mod.rs
+          line: 2140
+          text: Err(missing) => self.reload(missing, &mut again)?,
+asking:
+  title: A chunk of rows at a time, hop by hop
+  picture:
+    kind: plan
+    style: batch
+    size: 2,048
+    tray: Rows
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Seek by name
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: name
+        name: Read names
+      - does: give
+        name: Give rows
+    data:
+      name: Outgoing lists
+      zone: Memory
+      widths: [2, 2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, KNOWS, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, KNOWS, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p4 Eve]
+  steps:
+    - text: The GQL text becomes a tree of operators. The top one asks the one below for a chunk of rows, and so on down. Only sorting, grouping, distinct, skip and limit run as a push pipeline, and this query has none.
+      show: [plan]
+      code:
+        - file: crates/grafeo-engine/src/session/mod.rs
+          line: 4714
+          text: let result = Self::run_in_pipeline(&executor, physical_plan.into_operator())?;
+        - file: crates/grafeo-engine/src/session/mod.rs
+          line: 7263
+          text: |-
+            if push_ops.is_empty() {
+                        executor.execute(source.as_mut())
+    - text: An index on name, which the user makes with create_property_index, finds Ana. The first chunk has that one row.
+      show: [find]
+      code:
+        - file: crates/grafeo-core/src/execution/operators/node_seek.rs
+          line: 121
+          text: store.find_indexed_maybe_equal(labels, property, value, view)
+        - file: crates/grafeo-engine/src/query/planner/lpg/seek.rs
+          line: 784
+          text: let mut rows = NodeSeekOperator::new(
+    - text: For each row of the chunk, the first hop copies the KNOWS entries from that node’s list and keeps those this query may see. Ana gives two rows, Ben and Cara.
+      show: [hop1]
+      code:
+        - file: crates/grafeo-core/src/execution/operators/expand.rs
+          line: 356
+          text: let edges = self.store.edges_with_filter(
+        - file: crates/grafeo-core/src/graph/rowgroup/read.rs
+          line: 825
+          text: if self.edge_visible(adjacent.edge, read)? {
+    - text: The second hop takes those rows and does the same, filling a new chunk of up to 2,048 rows. Ben leads to Dan, Cara to Dan and Eve.
+      show: [hop2]
+      code:
+        - file: crates/grafeo-core/src/execution/operators/expand.rs
+          line: 447
+          text: while count < self.chunk_capacity {
+        - file: crates/grafeo-core/src/execution/operators/expand.rs
+          line: 129
+          text: 'chunk_capacity: 2048,'
+    - text: The names are read last, for the whole chunk in one go from the name column. The three rows are collected into the result.
+      show: [give]
+      code:
+        - file: crates/grafeo-core/src/execution/operators/project.rs
+          line: 584
+          text: .node_property_batch(&nodes, &prop_key, view)?
+sharing:
+  title: Readers keep their view, and a second writer of a node is refused
+  picture:
+    kind: clients
+    keeps: values
+    locks: record
+    reads: snapshot
+    label: Newest values, older ones kept aside
+  steps:
+    - text: A long read starts. It notes the number of the last commit, and reads the graph as of then. It finds that Ana is 31. The store is locked only for each single access, not for the whole query.
+      show: [read]
+      code:
+        - file: crates/grafeo-engine/src/session/mod.rs
+          line: 7108
+          text: None => Ok(self.transaction_manager.pin_read()),
+        - file: crates/grafeo-core/src/graph/rowgroup/mod.rs
+          line: 2137
+          text: let tried = read(&self.inner.read());
+    - text: A write claims Ana’s node. It puts 32 in place, and keeps 31 aside for those who must not see 32.
+      show: [start first]
+      code:
+        - file: crates/grafeo-core/src/execution/operators/writer.rs
+          line: 521
+          text: self.claim(WriteClaim::Node(id))?;
+        - file: crates/grafeo-core/src/graph/rowgroup/column.rs
+          line: 3295
+          text: let version = column.keep(row, keep, replaced).map_err(on_file)?;
+    - text: A write to Ben goes on beside it. Another write to Ana finds her claimed. It does not wait but fails at once, and the client has to try again.
+      show: [start second + fail third]
+      code:
+        - file: crates/grafeo-engine/src/transaction/manager.rs
+          line: 3293
+          text: .find_map(|other| other.conflict_with(claim, entity))
+        - file: crates/grafeo-engine/src/transaction/manager.rs
+          line: 3296
+          text: |-
+            return Err(Error::Transaction(TransactionError::WriteConflict(
+                                    conflict,
+    - text: The first write commits, and reads that start from now on see 32. A transaction that began before this commit and writes Ana only after it is refused when it commits.
+      show: [commit first]
+      code:
+        - file: crates/grafeo-engine/src/session/mod.rs
+          line: 5940
+          text: '&& let Err(error) = changes.commit(commit_epoch)'
+        - file: crates/grafeo-engine/src/transaction/manager.rs
+          line: 3693
+          text: claims.commit_conflict(open, transaction_id, ours, our_start_epoch)
+    - text: Ben’s write commits too.
+      show: [commit second]
+      code:
+        - file: crates/grafeo-engine/src/transaction/manager.rs
+          line: 3700
+          text: let commit_epoch = EpochId::new(self.assigned_epoch.fetch_add(1, Ordering::SeqCst) + 1);
+    - text: The long read looks at Ana again. The 32 is newer than its number, so it takes the value kept aside and finds 31. Once no reader needs old values, a later commit drops them.
+      show: [see, end + forget]
+      code:
+        - file: crates/grafeo-core/src/graph/rowgroup/column.rs
+          line: 594
+          text: '&& let Some(saved) = self.updates.saved(row, read)'
+        - file: crates/grafeo-engine/src/database/collect.rs
+          line: 71
+          text: store.collect(horizon);
+saving:
+  title: Answer first if the log was forced less than 100 ms ago
+  picture:
+    kind: disk
+    files:
+      - name: Database file
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. The value changes in memory, not yet committed, and 31 is kept aside.
+      show: [change, apply]
+      code:
+        - file: crates/grafeo-core/src/graph/rowgroup/column.rs
+          line: 3298
+          text: Some(value) => hot.set_replacing(row, value, replaced),
+    - text: At the commit, the change is written to a log beside the database file. The operating system has it now, but may not have put it on disk.
+      show: [log]
+      code:
+        - file: crates/grafeo-engine/src/database/wal_log.rs
+          line: 321
+          text: write_group_with_schema(&mut group, set, schema, epoch, origin, at, capture)
+        - file: crates/grafeo-storage/src/wal/writer.rs
+          line: 1162
+          text: file.write_all(&self.frame)
+    - text: By default the commit forces the log only if 100 ms have passed since the last time, or 1,000 records wait. If not, as here, the client is answered at once. A power cut can then lose the change.
+      show: [answer]
+      code:
+        - file: crates/grafeo-storage/src/wal/writer.rs
+          line: 819
+          text: '|| self.last_sync.lock().elapsed() >= Duration::from_millis(max_delay_ms)'
+        - file: crates/grafeo-engine/src/config.rs
+          line: 443
+          text: |-
+            max_delay_ms: 100,
+                        max_records: 1000,
+        - file: crates/grafeo-engine/src/database/wal_log.rs
+          line: 370
+          text: if !logged.sync_due {
+    - text: No timer forces it later. A commit that comes after those 100 ms, say a new age of 33, forces the log before its answer, and the earlier change goes to disk with it.
+      show: [change, apply, log, force, answer]
+      code:
+        - file: crates/grafeo-engine/src/session/mod.rs
+          line: 5913
+          text: crate::database::wal_log::sync_commit(wal, logged)?;
+        - file: crates/grafeo-storage/src/wal/writer.rs
+          line: 612
+          text: if let Err(error) = sync_file(&file, &path) {
+    - text: When the database is closed, or the log has grown by 256 MiB, a checkpoint writes the data into the database file, and the log it covers is no longer needed.
+      show: [file, empty]
+      code:
+        - file: crates/grafeo-engine/src/database/mod.rs
+          line: 3039
+          text: (self.checkpoint_to_file(fm)?, None)
+        - file: crates/grafeo-engine/src/database/mod.rs
+          line: 3071
+          text: fm.remove_sidecar_wal()?;
+        - file: crates/bindings/python/src/database.rs
+          line: 699
+          text: checkpoint_wal_size=Some(grafeo_engine::config::DEFAULT_CHECKPOINT_WAL_SIZE),
+  note:
+    about: With an in-memory database it is different
+    text: A database made with GrafeoDB() and no path has no file and no log. Nothing survives the end of the program.
+    code:
+      - file: crates/bindings/python/src/database.rs
+        line: 746
+        text: |-
+          } else {
+                      Config::in_memory()
+      - file: crates/grafeo-engine/src/config.rs
+        line: 1283
+        text: 'wal_enabled: false,'

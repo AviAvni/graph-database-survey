@@ -1,0 +1,291 @@
+version: 3.10.1
+repo: HelixDB/helix-db
+ref: v3.10.1
+checked: 2026-12-31
+storing:
+  title: Keys and values, with compact sets of neighbours
+  picture:
+    kind: tables
+    zone: Memory
+  steps:
+    - text: Everything is sorted keys with values, in a store called SlateDB, which the server keeps in memory by default. Each node has one row, under its id, with its label and properties.
+      show:
+        - id: nodes
+          name: Node rows
+          rows:
+            - [node 0, 'p0 Person, Ana, 31']
+            - [node 1, 'p1 Person, Ben, 25']
+      code:
+        - file: crates/server/src/config.rs
+          line: 201
+          text: StorageConfig::Memory => HelixDbSource::InMemory {
+        - file: crates/db/src/index_lifecycle/graph_mutation.rs
+          line: 65
+          text: DataKeyKind::NodeProperty(crate::encoding::v2::keys::NodePropertyKey::new(id.get()))
+        - file: crates/db/src/lib.rs
+          line: 576
+          text: (token.database().to_string(), token.object_store())
+    - text: “Ana knows Ben” has a number. One row holds its two ends and another its type. A third row, keyed by the two ends, lists every relationship from Ana to Ben.
+      show:
+        - id: rels
+          name: Relationship rows
+          rows:
+            - [ends of 0, 'k0 Ana, Ben']
+            - [type of 0, k0 KNOWS]
+            - ['pair Ana, Ben', k0 0]
+      code:
+        - file: crates/db/src/search/mod.rs
+          line: 933
+          text: txn.put(&key, EdgeEndpointsValue::new(from, to).encode())?;
+        - file: crates/db/src/execution/interpreter/mutation/edge.rs
+          line: 224
+          text: index_context.stage_property_row(
+        - file: crates/db/src/execution/interpreter/mutation/edge.rs
+          line: 197
+          text: index_context.topology_mutations().add_edge_pair(
+    - text: Each node also has a row with its neighbours, as compressed sets of ids, one outgoing and one incoming. It has no types.
+      show:
+        - id: adj
+          name: Neighbours
+          head: [node, out, in]
+          rows:
+            - [p0 Ana, 'p0 Ben, Cara', '']
+            - [p1 Ben, p1 Dan, p1 Ana]
+      code:
+        - file: crates/db/src/encoding/v2/values/adjacency/mod.rs
+          line: 86
+          text: 'pub(crate) nxts_out: RoaringTreemap,'
+        - file: crates/db/src/encoding/v2/keys/graph.rs
+          line: 70
+          text: buf.put_u64(self.node_id);
+    - text: For each type there are more such sets, one for each node and direction. So a query that names KNOWS reads Ana’s KNOWS neighbours and no others.
+      show:
+        - id: typed
+          name: Neighbours by type
+          rows:
+            - [p0 Ana out KNOWS, 'p0 Ben, Cara']
+            - [p1 Ben in KNOWS, p1 Ana]
+      code:
+        - file: crates/db/src/execution/interpreter/mutation/topology.rs
+          line: 417
+          text: |-
+            direction: EdgeDirection::Out,
+                            node: from,
+        - file: crates/db/src/execution/interpreter/mutation/topology.rs
+          line: 427
+          text: |-
+            direction: EdgeDirection::In,
+                            node: to,
+    - text: 'An index on names, which the user makes, is one more set: the ids of the nodes that have a given name.'
+      show:
+        - id: index
+          name: Index on name
+          rows:
+            - [p0 Ana, p0 Ana’s id]
+      code:
+        - file: crates/db/src/encoding/v2/keys/indexes/equality/node.rs
+          line: 21
+          text: |-
+            pub(crate) property_hash: PropertyHash,
+                pub(crate) value_hash: ValueHash,
+asking:
+  title: Steps that pass on batches of up to 512 rows
+  picture:
+    kind: plan
+    style: batch
+    size: '512'
+    tray: Batch
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: give
+        name: Read names
+    data:
+      name: KNOWS neighbours
+      zone: Memory
+      widths: [1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: The Cypher is turned into a plan, chosen by estimated cost. Its steps hand rows on in batches of at most 512.
+      show: [plan]
+      code:
+        - file: crates/db/src/cypher.rs
+          line: 253
+          text: let plan = r::plan(query, prepared.context())?;
+        - file: crates/db/src/cypher.rs
+          line: 45
+          text: 'batch_rows: 512,'
+    - text: With an index on names, which the user makes, Ana’s id is found without reading everybody. The whole query reads one snapshot, taken at its start.
+      show: [find]
+      code:
+        - file: crates/db/src/execution/interpreter/rows/matches/initial.rs
+          line: 99
+          text: let Some(mut cursor) = self.node_cursor(&step.op).await? else {
+        - file: crates/db/src/execution/interpreter/read_view.rs
+          line: 166
+          text: let snapshot = writer.db().snapshot()?;
+    - text: Ana’s set of KNOWS neighbours gives Ben and Cara. For each pair the relationship’s number is looked up, then its type and ends are read, all for a batch at a time.
+      show: [hop1]
+      code:
+        - file: crates/db/src/execution/interpreter/access/edge_candidates.rs
+          line: 188
+          text: |-
+            .lookup_neighbors_by_label(
+                                                crate::encoding::indexes::EdgeDirection::Out,
+        - file: crates/db/src/execution/interpreter/access/edge_candidates.rs
+          line: 301
+          text: keys.push(context.storage_key(keys::DataKeyKind::EdgePairIndex(
+        - file: crates/db/src/execution/interpreter/rows/expansion.rs
+          line: 222
+          text: .admitted_future(self.edge_endpoints_batch(&ids))?
+    - text: The second hop takes that batch and does the same. A row may not use one relationship twice.
+      show: [hop2]
+      code:
+        - file: crates/db/src/execution/interpreter/rows/expansion.rs
+          line: 79
+          text: while candidates.len() < limits.batch_rows && parent < rows.len() {
+        - file: crates/db/src/execution/interpreter/rows/expansion.rs
+          line: 232
+          text: |-
+            if pattern.relationships.iter().any(|other| {
+                                            other.slot != relationship.slot
+    - text: Only now are the names read, a batch of rows at a time. The answer is sent when all of it is ready.
+      show: [give]
+      code:
+        - file: crates/db/src/execution/interpreter/rows/mod.rs
+          line: 450
+          text: |-
+            for batch in rows.chunks(limits.batch_rows) {
+                            let graph = budget
+                                .admitted_future(self.graph_batch_required(batch, demand.values()))?
+        - file: crates/db/src/execution/interpreter/rows/mod.rs
+          line: 495
+          text: output.push(values);
+sharing:
+  title: Nobody waits for a lock, and a clashing write fails
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: Values, with older ones kept
+  steps:
+    - text: A long read starts. The whole query reads from one snapshot of the store. It finds that Ana is 31, and locks no row.
+      show: [read]
+      code:
+        - file: crates/db/src/execution/interpreter/read_view.rs
+          line: 166
+          text: let snapshot = writer.db().snapshot()?;
+        - file: crates/db/src/execution/interpreter/rows/mod.rs
+          line: 71
+          text: self.ctx.enable_request_read_view().await?;
+    - text: A write starts beside it. It runs in its own transaction and keeps the new age there until it commits.
+      show: [start first]
+      code:
+        - file: crates/db/src/transaction.rs
+          line: 115
+          text: let raw = db.begin(slatedb::IsolationLevel::SerializableSnapshot)?;
+    - text: Two more writes start and nobody waits, not even the one that also changes Ana.
+      show: [start second + start third]
+      code:
+        - file: crates/db/src/index_lifecycle/scope_gate.rs
+          line: 210
+          text: '_guard: self.mutation_gate(scope).read_owned().await,'
+        - file: crates/db/src/execution/interpreter/mutation/tx.rs
+          line: 119
+          text: let transaction = crate::transaction::Owned::begin(
+    - text: The first write commits. The one that changes Ben commits too.
+      show: [commit first, commit second]
+      code:
+        - file: crates/db/src/transaction.rs
+          line: 163
+          text: let result = raw.commit_with_options(&durability.write_options()).await;
+    - text: The third one is checked at commit. Ana’s row was changed after it started, so it is refused. The client is told of a conflict and has to try again.
+      show: [fail third]
+      code:
+        - repo: HelixDB/slatedb
+          ref: 573d1248bba85107fe0f330847d0730c27b8d7d4
+          file: slatedb/src/batch_write.rs
+          line: 228
+          text: if self.txn_manager.check_has_conflict(&txn.id()) {
+        - repo: HelixDB/slatedb
+          ref: 573d1248bba85107fe0f330847d0730c27b8d7d4
+          file: slatedb/src/transaction_manager.rs
+          line: 379
+          text: let ww_conflict = inner.has_write_write_conflict(&txn_state.writes, txn_state.started_seq);
+        - file: crates/db/src/execution/interpreter/mutation/tx.rs
+          line: 358
+          text: if error.kind() == slatedb::ErrorKind::Transaction {
+    - text: The long read looks at Ana again. Its snapshot has not moved, so it still finds 31. Once it ends, the old value can be dropped.
+      show: [see, end + forget]
+      code:
+        - file: crates/db/src/execution/interpreter/read_view.rs
+          line: 166
+          text: let snapshot = writer.db().snapshot()?;
+saving:
+  title: By default nothing is written to disk
+  picture:
+    kind: disk
+    files: []
+  steps:
+    - text: A client sets Ana’s age to 32. The new row is first held in the write’s own transaction.
+      show: [change, hold]
+      code:
+        - file: crates/db/src/execution/interpreter/mutation/property_writes.rs
+          line: 44
+          text: transaction.put_bytes(key, value.bytes)?;
+    - text: At commit the row goes into the store’s memory, and readers can already see it.
+      show: [apply]
+      code:
+        - file: crates/db/src/execution/interpreter/mutation/tx.rs
+          line: 351
+          text: let committed = match txn.commit(CommitDurability::Applied).await {
+        - repo: HelixDB/slatedb
+          ref: 573d1248bba85107fe0f330847d0730c27b8d7d4
+          file: slatedb/src/config.rs
+          line: 267
+          text: |-
+            #[default]
+                Memory,
+    - text: The client is answered at the next write of the store’s log, made every 100 ms. By default that log stays in memory, so a restart or a power cut loses the whole graph, not only this change.
+      show: [answer]
+      code:
+        - repo: HelixDB/slatedb
+          ref: 573d1248bba85107fe0f330847d0730c27b8d7d4
+          file: slatedb/src/config.rs
+          line: 1180
+          text: 'flush_interval: Some(Duration::from_millis(100)),'
+        - file: crates/db/src/transaction.rs
+          line: 69
+          text: .wait_for(|status| status.durable_seq >= sequence || status.close_reason.is_some())
+        - file: crates/db/src/lib.rs
+          line: 576
+          text: (token.database().to_string(), token.object_store())
+  note:
+    about: With a data folder or object storage it is different
+    text: With HELIX_DATA_DIR set, each log file is written to that folder and forced to disk before the client is answered. Object storage can be used in the same way.
+    code:
+      - file: crates/db/src/lib.rs
+        line: 584
+        text: Arc::new(LocalFileSystem::new_with_prefix(root)?.with_fsync(true));
+      - file: crates/server/src/config.rs
+        line: 385
+        text: lookup("HELIX_DATA_DIR").map(Selected::Disk),

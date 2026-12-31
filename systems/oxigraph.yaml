@@ -47,7 +47,7 @@ architecture:
     checked: 2026-12-31
     evidence: https://github.com/oxigraph/oxigraph/wiki/Architecture
     quote: 'It leads to some read/write conflicts not being detected'
-    note: 'With RocksDB. The in-memory store allows one write transaction at a time.'
+    note: 'With RocksDB. In our test, two updates of one age at the same moment sometimes left both ages. The in-memory store allows one write transaction at a time.'
   execution:
     value: Row by row, on one processor
     version: "0.5.14"

@@ -1,0 +1,283 @@
+version: 0.2.0
+repo: MiraBuildsAI/capillary
+ref: v0.2.0
+checked: 2026-12-31
+storing:
+  title: Sorted keys that pack neighbouring nodes and lists together
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: The graph is a folder of keys and values, kept by a key-value store called kv. Each node gets a number. Nodes with numbers close together share a block with their ids, labels and properties.
+      show:
+        - id: block
+          name: A block of nodes
+          head: [number, id, label, age]
+          rows:
+            - ['1', p0 ana, Person, '31']
+            - ['2', p1 ben, Person, '25']
+            - ['3', p2 cara, Person, '42']
+      code:
+        - file: storage/nodes/build.blood
+          line: 96
+          text: set_number_key(mut b.key, 'b', block_first(g.sizes, b.pages[i].number, b.pages[i].page.cut.to_u64(), new.part))
+        - file: storage/nodes/records.blood
+          line: 44
+          text: push_props(mut out, n.props)
+    - text: Relationships are kept at both ends. For each type, one row holds the lists of neighbouring nodes going out, and another row the lists coming in.
+      show:
+        - id: out
+          name: KNOWS, from
+          rows:
+            - [p0 1, p1 2, p2 3]
+            - [p1 2, p3 4, '']
+            - [p2 3, p3 4, p4 5]
+        - id: in
+          name: KNOWS, to
+          beside: true
+          rows:
+            - [p1 2, p0 1, '']
+            - [p2 3, p0 1, '']
+            - [p3 4, p1 2, p2 3]
+      code:
+        - file: storage/keys.blood
+          line: 101
+          text: start_kind_key(mut key, if table % 2 == 1 { 'i' } else { 'o' }, kind_of_table(table))
+        - file: storage/write.blood
+          line: 185
+          text: change_ranges(mut g, mut b, p, false, mut turned, std.u64.MAX, std.u64.MAX)?
+    - text: Every property of a node is put in an index, unless the user turns it off for that property. So there is an index on names without asking for one.
+      show:
+        - id: names
+          name: Index of name
+          rows:
+            - [p0 Ana, p0 1]
+            - [p1 Ben, p1 2]
+            - [p2 Cara, p2 3]
+      code:
+        - file: storage/indexes/edits.blood
+          line: 173
+          text: if g.nodes.indexes.options.without.any({ off => std.bytes.eq(off, name) }) {
+        - file: storage/indexes/edits.blood
+          line: 177
+          text: set_index_name(mut e.key, PROPERTY, name)
+    - text: A node that changes later can get a record of its own beside the block. When enough of a block has changed, the block is made again.
+      show:
+        - id: own
+          name: Changed nodes
+          rows:
+            - ['2', 'p1 ben, Person, 26']
+      code:
+        - file: storage/write.blood
+          line: 374
+          text: set_number_key(mut b.key, 'n', new.number)
+        - file: storage/write.blood
+          line: 391
+          text: changes * g.sizes.back >= to - from - bits_in(p.gone, from, to) + stale && (p.cut == 1 || changes * g.sizes.back >= FEW_THERE)
+asking:
+  title: One step for all people at once, then the next
+  picture:
+    kind: plan
+    style: batch
+    tray: Rows
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: name
+        name: Read names
+      - does: give
+        name: Give the table
+    data:
+      name: Lists of KNOWS going out
+      zone: Disk
+      widths: [1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: The Cypher text becomes a walk with a stage for each node in the pattern. People who have passed one stage wait and are then taken on together.
+      show: [plan]
+      code:
+        - file: text/route.blood
+          line: 30
+          text: if j % 2 == 0 { route.stops.push(stop_from(mut c, c.tree.nodes[part], mut route.rest)?) } else { route.moves.push(move_from(mut c, c.tree.links[part], mut route.rest)?) }
+        - file: query/walk.blood
+          line: 250
+          text: if !pass(mut g, plan, mut w, i, [], move batch)? { return false }
+    - text: The label Person and the name Ana each have an index. The one that leads to fewer nodes is used to start, here the name, which gives Ana.
+      show: [find]
+      code:
+        - file: query/finders.blood
+          line: 182
+          text: if shortest_of(mut g, mut finders, look)? is .Some(best) { return best }
+        - file: query/walk.blood
+          line: 125
+          text: if !plan.early { return start_sorted(mut g, mut plan, mut w, best, count)? }
+    - text: Ana’s list of KNOWS is read. It leads to Ben and Cara, who both wait for the next stage.
+      show: [hop1]
+      code:
+        - file: query/follow.blood
+          line: 15
+          text: while next_block(mut g, mut w.work, hop, near.nodes, mut lists, mut block)? {
+        - file: query/follow.blood
+          line: 16
+          text: await_block(g, plan, mut w, i, hop, batch, near, block, back)?
+    - text: Then the lists of Ben and Cara are read together. Dan is reached twice. He waits once, with a count of two, and Eve once.
+      show: [hop2]
+      code:
+        - file: query/follow.blood
+          line: 39
+          text: if !is_apart && !hop.named { await_all(mut w.waiting[i + 1], mut w.work, marks, others, ways, is_new, g.next_node)? } else if !hop.named {
+        - file: query/waiting.blood
+          line: 283
+          text: q.ways.items.set(at, q.ways[at].saturating_add(ways))
+    - text: Now the names of Dan and Eve are read. Dan’s count makes two rows, and the program gets all three rows together as a table.
+      show: [give]
+      code:
+        - file: query/answer.blood
+          line: 133
+          text: if !needs_nothing(needs) && !(source == 0 && has_records) { n = read_source(mut g, batch, passed[..n], source, needs, most, mut records)? }
+        - file: query/answer.blood
+          line: 188
+          text: let rows = std.num.min(w.answer.kept.fold(0u64) { n, kept => n.saturating_add(kept.ways) }, out.end).saturating_sub(out.skip)
+sharing:
+  title: A read or a write has the whole graph to itself
+  picture:
+    kind: clients
+    keeps: one
+    locks: none
+    reads: snapshot
+    label: The one open graph
+  steps:
+    - text: A long read starts and finds that Ana is 31. The open graph is a single value in the program, and the read takes it for itself until it returns.
+      show: [read]
+      code:
+        - file: graph.blood
+          line: 9
+          text: pub linear struct Graph {
+        - file: text.blood
+          line: 299
+          text: 'pub fn Graph.read(mut g: Graph, text: str, params: Vec<Param> = [], options: Options = Options {}) -> Table needs { std.sys.Fs, std.sys.Clock } fails { Error, TextError } {'
+    - text: Three writes come up. Each of them needs the same graph for itself, so none can start before the read returns.
+      show: [wait first + wait second + wait third]
+      code:
+        - file: text.blood
+          line: 457
+          text: 'pub fn Graph.write(mut g: Graph, text: str, params: Vec<Param> = [], options: Options = Options {}) -> Written needs { std.sys.Fs, std.sys.Clock } fails { Error, TextError } {'
+    - text: The long read looks at Ana again. Nothing could change the graph in the meantime, so it still finds 31. It ends.
+      show: [see, end]
+      code:
+        - file: query/walk.blood
+          line: 102
+          text: finish(mut g, plan, mut w)?
+    - text: Now the writes run one after another. Each one puts its changes into the store in one batch before it returns, and the next call sees them.
+      show: [go first, commit first, go second, commit second]
+      code:
+        - file: text.blood
+          line: 410
+          text: if keeps { g.apply_all(done.changes)? }
+        - file: storage/store.blood
+          line: 80
+          text: try { g.db[0].write_batch(batch)? } catch { e => fail write_error(mut g, e) }
+    - text: The third write follows and sets Ana to 40. It replaces the 32.
+      show: [go third, commit third]
+      code:
+        - file: storage/write.blood
+          line: 473
+          text: if is_final { put_batch(mut g, b.batch)? } else { keep_inside(mut g, b)? }
+  note:
+    about: With a second program it is different
+    text: Only one program at a time can have a graph’s folder open. A second program that tries to open it gets an error.
+    code:
+      - repo: anomalyco/blood
+        ref: v0.0.25
+        file: pkg/kv/db/open.blood
+        line: 12
+        text: std.sys.Fs.lock(fd, std.os.FlockMode.ExclusiveNonBlocking)?
+saving:
+  title: The change is forced to a log before the call returns
+  picture:
+    kind: disk
+    files:
+      - name: Sorted files
+        holds: data
+      - name: Log
+        holds: log
+  steps:
+    - text: A program sets Ana’s age to 32 with a Cypher text. capillary first finds her and works out what has to change, in memory.
+      show: [change, hold]
+      code:
+        - file: text/list/write.blood
+          line: 44
+          text: 'Written { changes: changes_in(move d, text)?, answer: Table { columns: [], rows } }'
+        - file: graph.blood
+          line: 404
+          text: for change in changes { stage(mut g, mut p, change)? }
+    - text: Her new record and the changed index entries are added to the log as one batch. By default the log is then forced to disk before anything else happens.
+      show: [log, force]
+      code:
+        - file: storage/store.blood
+          line: 80
+          text: try { g.db[0].write_batch(batch)? } catch { e => fail write_error(mut g, e) }
+        - repo: anomalyco/blood
+          ref: v0.0.25
+          file: pkg/kv/config.blood
+          line: 34
+          text: 'pub durability: Durability = Durability.Stable,'
+        - repo: anomalyco/blood
+          ref: v0.0.25
+          file: pkg/kv/wal.blood
+          line: 599
+          text: Durability.Stable => { sync_attempted = true; std.sys.Fs.sync(fd, std.os.SyncMode.Stable)? }
+    - text: Then the batch goes into a table that kv keeps in memory, and the call returns.
+      show: [apply, answer]
+      code:
+        - repo: anomalyco/blood
+          ref: v0.0.25
+          file: pkg/kv/db.blood
+          line: 764
+          text: mem_apply_wal_body(mut db.mem, batch.view_of(), count, base_seq, 0u64)?
+    - text: When that table is full, at 16 MiB by default, a later write first moves it into a new sorted file and starts a new log.
+      show: [file, empty]
+      code:
+        - repo: anomalyco/blood
+          ref: v0.0.25
+          file: pkg/kv/db.blood
+          line: 773
+          text: if !db.mem.is_empty() && db.mem.byte_size() >= db.opts.memtable_bytes { db.flush()? }
+        - file: storage/open.blood
+          line: 16
+          text: 'memtable_bytes: std.num.clamp(sizes.memory / 4, 4_194_304, kv.DEFAULT_MEMTABLE_BYTES) }'
+        - repo: anomalyco/blood
+          ref: v0.0.25
+          file: pkg/kv/db.blood
+          line: 917
+          text: fs_remove_quiet(wal_file_path(db.dir, old_wal_id))
+  note:
+    about: With wait_for_disk off it is different
+    text: With the option wait_for_disk turned off, a write does not wait for the disk. A small change can stay in the program’s own memory, so even a killed program can lose it.
+    code:
+      - file: graph.blood
+        line: 225
+        text: if !options.wait_for_disk { config.durability = .Async }
+      - repo: anomalyco/blood
+        ref: v0.0.25
+        file: pkg/kv/wal.blood
+        line: 583
+        text: wal_stage_frame(w.frame_buf.view_of(), at, plain, mut w.pending_buf)

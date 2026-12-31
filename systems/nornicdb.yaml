@@ -27,10 +27,10 @@ architecture:
   storage:
     value: Key-value pairs, with index entries for each node's neighbours
     version: "1.5.6"
-    checked: 2026-12-28
-    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/pkg/storage/badger.go
-    quote: '// outgoing:nodeID:edgeID -> []byte{}'
-    note: Nodes and edges are one pair each. A matching index holds incoming edges.
+    checked: 2026-12-31
+    evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/pkg/storage/badger_queries.go
+    quote: 'prefix = outgoingIndexPrefix(nodeNum)'
+    note: From the source. Nodes and edges are one pair each. A matching index holds incoming edges.
   engine:
     value: BadgerDB, a key-value store
     version: "1.5.6"
@@ -50,7 +50,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/pkg/cypher/parallel.go
     quote: 'MaxWorkers:   runtime.NumCPU(),'
-    note: On by default above 1,000 nodes. Whether rows otherwise move one by one or in batches is not documented.
+    note: On by default above 1,000 nodes. By the source code, a path is followed one hop at a time, for all paths together.
 
 features:
   # Data model
@@ -233,7 +233,7 @@ features:
     evidence: https://github.com/orneryd/NornicDB/blob/v1.5.6/docs/project-details.md
     quote: 'NornicDB implements Snapshot Isolation at the storage layer.'
     confirmed_by_run: true
-    note: With async writes on, reads are read committed.
+    note: For explicit transactions. A query sent on its own holds no snapshot, and in our test it saw two different ages. With async writes on, reads are read committed.
   concurrent_writers:
     value: yes
     version: "1.5.6"

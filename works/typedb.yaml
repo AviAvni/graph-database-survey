@@ -1,0 +1,313 @@
+version: 3.15.0
+repo: typedb/typedb
+ref: 3.15.0
+checked: 2026-12-31
+storing:
+  title: Things and the links between them, as sorted keys on disk
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: Ana and Ben are entities of the type person. Each gets a short key made of what it is, the number of its type and a running number. The key has no value.
+      show:
+        - id: things
+          name: entities
+          rows:
+            - [person 1, p0 Ana]
+            - [person 2, p1 Ben]
+      code:
+        - file: encoding/graph/thing/vertex_generator.rs
+          line: 171
+          text: |-
+            let vertex = ObjectVertex::build_entity(type_id, ObjectID::new(entity_id));
+                    snapshot.insert(vertex.into_storage_key().into_owned_array());
+        - file: encoding/graph/thing/vertex_object.rs
+          line: 96
+          text: |-
+            bytes[0] = self.prefix.prefix_id().byte;
+                    bytes[Self::RANGE_TYPE_ID].copy_from_slice(&self.type_id.to_bytes());
+    - text: A name or an age is a thing of its own, an attribute, with its value inside its key. A “has” link joins it to Ana, and is stored in both directions.
+      show:
+        - id: has
+          name: has
+          rows:
+            - [p0 Ana, p0 name Ana]
+            - [p0 Ana, p0 age 31]
+        - id: hasr
+          name: has, reversed
+          beside: true
+          rows:
+            - [p0 name Ana, p0 Ana]
+            - [p0 age 31, p0 Ana]
+      code:
+        - file: encoding/graph/thing/vertex_generator.rs
+          line: 415
+          text: let inlined_vertex = AttributeVertex::new(type_id, AttributeID::String(inline_id));
+        - file: concept/thing/thing_manager.rs
+          line: 3065
+          text: let has_reverse = ThingEdgeHasReverse::new(attribute.vertex(), owner.vertex());
+    - text: “Ana knows Ben” is a relation, a thing of its own, with two links. Each link is stored both ways, and its key ends with the role, here knower for Ana and known for Ben.
+      show:
+        - id: links
+          name: links
+          rows:
+            - [k0 knows 1, p0 Ana]
+            - [k0 knows 1, p1 Ben]
+        - id: linksr
+          name: links, reversed
+          beside: true
+          rows:
+            - [p0 Ana, k0 knows 1]
+            - [p1 Ben, k0 knows 1]
+      code:
+        - file: concept/thing/thing_manager.rs
+          line: 3166
+          text: let links = ThingEdgeLinks::new(relation.vertex(), player.vertex(), role_type.vertex());
+        - file: concept/thing/thing_manager.rs
+          line: 3173
+          text: ThingEdgeLinks::new_reverse(player.clone().vertex(), relation.clone().vertex(), role_type.vertex());
+    - text: Where a relation has room for five players or fewer, as knows does, TypeDB also writes shortcut keys. Each leads from one player straight to the other.
+      show:
+        - id: short
+          name: shortcuts of knows
+          head: [from, to, relation]
+          rows:
+            - [p0 Ana, p1 Ben, k0 knows 1]
+            - [p0 Ana, p2 Cara, k1 knows 2]
+            - [p1 Ben, p0 Ana, k0 knows 1]
+      code:
+        - file: concept/type_/type_manager/type_reader.rs
+          line: 416
+          text: Ok(max_card <= RELATION_INDEX_THRESHOLD)
+        - file: concept/thing/thing_manager.rs
+          line: 3428
+          text: |-
+            let index_reverse = ThingEdgeIndexedRelation::new(
+                                rp_player.vertex(),
+                                player.vertex(),
+    - text: The keys are shared out over several RocksDB databases. In them every key also ends with the number of the commit that wrote it, so older versions can still be read.
+      show:
+        - id: versions
+          name: a key in RocksDB
+          rows:
+            - [p0 Ana has age 31, commit 7]
+      code:
+        - file: storage/write_batches.rs
+          line: 40
+          text: write_batch.put(MVCCKey::build(key, seq, StorageOperation::Insert).bytes(), value)
+        - file: storage/keyspace/keyspace.rs
+          line: 226
+          text: let kv_storage = DB::open(options, &path)
+asking:
+  title: Steps pass rows on in batches of up to 64
+  picture:
+    kind: plan
+    style: batch
+    size: '64'
+    tray: Batch
+    query:
+      - match
+      - '  $a isa person, has name "Ana";'
+      - '  knows (knower: $a, known: $b);'
+      - '  knows (knower: $b, known: $c);'
+      - '  $c has name $n;'
+    plan:
+      - does: find
+        name: Look up the name
+      - does: hop1
+        name: Follow knows
+      - does: hop2
+        name: Follow knows
+      - does: name
+        name: Read names
+      - does: give
+        name: Answer
+    data:
+      name: Shortcuts of knows
+      zone: Disk
+      widths: [1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: The pattern becomes a row of steps, in an order the planner chooses by estimated cost. The picture shows a likely one. Each step takes rows in batches of up to 64.
+      show: [plan]
+      code:
+        - file: compiler/executable/match_/planner/plan.rs
+          line: 711
+          text: let (ordering, metadata, cost) = self.beam_search_plan()?;
+        - file: resource/constants.rs
+          line: 154
+          text: 'pub const FIXED_BATCH_ROWS_MAX: u32 = 64;'
+    - text: The value “Ana” is part of the key of the name, so no index has to be made. A reversed “has” key leads from that name to Ana.
+      show: [find]
+      code:
+        - file: executor/instruction/has_reverse_executor.rs
+          line: 269
+          text: let iterator = thing_manager.get_has_reverse_by_attribute_and_owner_type_range(
+    - text: The shortcut keys that start with knows and Ana give Ben and Cara. Both go into one batch.
+      show: [hop1]
+      code:
+        - file: compiler/transformation/relation_index.rs
+          line: 66
+          text: replace_links(conjunction, links_index, other_links_index, type_annotations);
+        - file: concept/thing/thing_manager.rs
+          line: 1705
+          text: let prefix = ThingEdgeIndexedRelation::prefix_start(relation_type.vertex().type_id_(), start.vertex());
+        - file: executor/read/immediate_executor.rs
+          line: 273
+          text: |-
+            if batch.is_full() {
+                                break;
+                            }
+                            if self.compute_next_row(context)? {
+    - text: The next step does the same for each row of the batch. Ben leads to Dan, and Cara to Dan and Eve. Keys in which Ben or Cara is the known one are filtered out.
+      show: [hop2]
+      code:
+        - file: executor/instruction/indexed_relation_executor.rs
+          line: 139
+          text: let filter_fn = create_indexed_players_filter(
+        - file: executor/read/pattern_executor.rs
+          line: 125
+          text: self.push_next_instruction(context, index.next(), batch)?;
+    - text: The names are read and three rows go back. Dan is in two of them, once reached through Ben and once through Cara.
+      show: [give]
+      code:
+        - file: server/service/http/transaction_service.rs
+          line: 1162
+          text: while let Some(next) = iterator.next() {
+sharing:
+  title: Writes run side by side and are checked when they commit
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: Keys, with older versions kept
+  steps:
+    - text: A long read transaction opens. It is given the number of the latest finished commit, and sees nothing written after that. It finds that Ana is 31.
+      show: [read]
+      code:
+        - file: storage/storage.rs
+          line: 243
+          text: |-
+            let open_sequence_number = self.wait_for_watermark(possible_sequence_number);
+                    ReadSnapshot::new(self, open_sequence_number)
+    - text: A write transaction sets Ana’s age to 32. Its changes wait in a buffer of its own, and no other transaction is made to wait.
+      show: [start first]
+      code:
+        - file: storage/snapshot/snapshot.rs
+          line: 209
+          text: self.operations_mut().writes_in_mut(keyspace_id).put(byte_array, value);
+    - text: Two more writes run beside it, one to Ben and another to Ana. Neither of them waits.
+      show: [start second, start third]
+      code:
+        - file: database/transaction.rs
+          line: 160
+          text: 'let snapshot: WriteSnapshot<D> = database.storage.clone().open_snapshot_write();'
+    - text: The first write commits. As a person has at most one age, the commit marks Ana’s age as taken. No commit since this write began has marked it, so it is accepted.
+      show: [commit first]
+      code:
+        - file: concept/thing/thing_manager.rs
+          line: 2156
+          text: self.add_exclusive_lock_for_owns_cardinality_constraint(snapshot, &object, attribute_type)
+        - file: storage/isolation_manager.rs
+          line: 107
+          text: self.validate_all_concurrent(sequence_number, &commit_record.get(), durability_client)?;
+    - text: Ben’s write is accepted too. The other write to Ana is refused, because a commit made since it began marked her age. The client has to try again.
+      show: [commit second, fail third]
+      code:
+        - file: storage/record.rs
+          line: 190
+          text: return CommitDependency::Conflict(IsolationConflict::ExclusiveLock);
+        - file: storage/storage.rs
+          line: 322
+          text: 'Err(StorageCommitError::Isolation { name: self.name.clone(), conflict })'
+    - text: The long read looks at Ana again. The newer age carries a later commit number, so the read passes it over and still finds 31.
+      show: [see, end]
+      code:
+        - file: storage/iterator.rs
+          line: 78
+          text: if sequence_number > self.open_sequence_number || self.last_visible_key.as_deref() == Some(key) {
+  note:
+    about: Other clashes that are refused
+    text: A commit is also refused if it deletes something that a commit made meanwhile relies on, or relies on something that such a commit deleted.
+    code:
+      - file: storage/record.rs
+        line: 176
+        text: return CommitDependency::Conflict(IsolationConflict::DeletingRequiredKey);
+      - file: storage/record.rs
+        line: 183
+        text: return CommitDependency::Conflict(IsolationConflict::RequireDeletedKey);
+saving:
+  title: The log is forced to disk before the client is answered
+  picture:
+    kind: disk
+    files:
+      - name: Checkpoint files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32 in a write transaction. The change first waits in the transaction’s buffer in memory.
+      show: [change, hold]
+      code:
+        - file: storage/snapshot/snapshot.rs
+          line: 209
+          text: self.operations_mut().writes_in_mut(keyspace_id).put(byte_array, value);
+    - text: At commit, the changes are written as one record to TypeDB’s own write-ahead log, and handed to the operating system.
+      show: [log]
+      code:
+        - file: storage/storage.rs
+          line: 355
+          text: .sequenced_write(&record)
+        - file: durability/wal.rs
+          line: 328
+          text: writer.flush()?;
+    - text: The commit waits until a background thread has forced the log to disk. The thread looks about every millisecond, and one forcing serves all commits then waiting.
+      show: [force]
+      code:
+        - file: storage/durability_client.rs
+          line: 129
+          text: self.wal.request_sync(COMMIT_WAIT_FOR_FSYNC)
+        - file: durability/wal.rs
+          line: 719
+          text: context.files.write().unwrap().sync_all().expect("Expected sync all");
+        - file: storage/storage.rs
+          line: 291
+          text: sync_notifier.recv().unwrap();
+    - text: The commit has also been checked against other commits. Its changes are now put into RocksDB, whose own log is switched off.
+      show: [apply]
+      code:
+        - file: storage/storage.rs
+          line: 296
+          text: .write(write_batches)
+        - file: storage/keyspace/keyspace.rs
+          line: 234
+          text: write_options.disable_wal(true);
+    - text: Only then is the client told that the commit is done.
+      show: [answer]
+      code:
+        - file: server/service/http/transaction_service.rs
+          line: 434
+          text: respond_else_return_break!(responder, TransactionServiceResponse::Ok);
+    - text: About once a minute, if something was committed, a checkpoint of the RocksDB files is made. After a crash, TypeDB starts from the last one and replays its log.
+      show: [file]
+      code:
+        - file: database/database.rs
+          line: 684
+          text: checkpoint_storage(&database_name, &path, &storage).unwrap();
+        - file: resource/constants.rs
+          line: 130
+          text: 'pub const CHECKPOINT_INTERVAL: Duration = Duration::from_secs(60);'
+        - file: storage/recovery/checkpoint.rs
+          line: 195
+          text: apply_recovered(database_name, recovered_commits, durability_client, &keyspaces)

@@ -1,0 +1,273 @@
+version: 1.5.6
+repo: orneryd/NornicDB
+ref: v1.5.6
+checked: 2026-12-31
+storing:
+  title: Keys and values in Badger, with an entry at each end
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: The data lives in Badger, a store of sorted keys and values. Every person is one pair. The key is made from the node’s id, and the value holds the labels, name and age.
+      show:
+        - id: kv
+          name: Badger
+          head: [key, value]
+          rows:
+            - [p0 01 Ana, 'p0 Person, Ana, 31']
+            - [p1 01 Ben, 'p1 Person, Ben, 25']
+      code:
+        - file: pkg/storage/badger_helpers.go
+          line: 21
+          text: return append([]byte{prefixNode}, []byte(id)...)
+        - file: pkg/storage/badger_transaction.go
+          line: 1243
+          text: nodeBytes, embeddingsSeparate, err := tx.engine.encodeNodeInTxn(tx.badgerTx, namespaceForNodeID(node.ID), body)
+    - text: “Ana knows Ben” is a pair of its own. Its value holds the type, both ends and any properties.
+      show:
+        - id: kv
+          name: Badger
+          rows:
+            - [k0 02 0, 'k0 KNOWS, Ana to Ben']
+      code:
+        - file: pkg/storage/badger_transaction_staging.go
+          line: 43
+          text: if err = staged.Set(edgeKey(edge.ID), record); err != nil {
+    - text: Two more pairs make it quick to follow, one filed under Ana and one under Ben. Their keys use short numbers, and each value repeats the type and both ends.
+      show:
+        - id: kv
+          name: Badger
+          rows:
+            - [p0 04 Ana 0, 'k0 KNOWS, Ana to Ben']
+            - [p1 05 Ben 0, 'k0 KNOWS, Ana to Ben']
+      code:
+        - file: pkg/storage/badger_helpers.go
+          line: 260
+          text: "key = append(key, prefixOutgoingIndex)\n\tkey = append(key, encodeNumID(nodeNumID)...)\n\tkey = append(key, encodeNumID(edgeNumID)...)"
+        - file: pkg/storage/badger_transaction_staging.go
+          line: 63
+          text: tx.bufferSet(inKey, header)
+        - file: pkg/storage/badger_helpers.go
+          line: 477
+          text: return append([]byte(nil), record[:headerEnd]...)
+    - text: A pair with no value is filed under the label, so that all persons can be listed without reading every node.
+      show:
+        - id: kv
+          name: Badger
+          rows:
+            - [p0 03 Person Ana, '']
+            - [p1 03 Person Ben, '']
+      code:
+        - file: pkg/storage/badger_transaction.go
+          line: 1291
+          text: tx.bufferSet(indexKey, []byte{})
+        - file: pkg/storage/badger_helpers.go
+          line: 240
+          text: "key = append(key, []byte(label)...)\n\tkey = append(key, 0x00) // Separator"
+asking:
+  title: One hop for every path, then the next hop
+  picture:
+    kind: plan
+    style: batch
+    size: all
+    tray: Paths
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: give
+        name: Read names
+    data:
+      name: Outgoing entries, sorted
+      zone: Disk
+      widths: [2, 2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, KNOWS, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, KNOWS, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p4 Eve]
+  steps:
+    - text: There is no tree of operators. The query is split into its clauses, and the code for MATCH takes the pattern one relationship at a time.
+      show: [plan]
+      code:
+        - file: pkg/cypher/pipeline_executor.go
+          line: 754
+          text: clauses, ok := canExecuteAsPipeline(ctx, cypher)
+        - file: pkg/cypher/traversal.go
+          line: 1772
+          text: for segIdx := completed; segIdx < len(match.Segments); segIdx++ {
+    - text: With an index on names, which the user makes, Ana is found without reading every person.
+      show: [find]
+      code:
+        - file: pkg/cypher/traversal.go
+          line: 494
+          text: if nodes, _, used, idxErr := e.collectPipelineIndexedNodeCandidates(ctx, matches.StartNode, whereClause, pipelineMatchPhysicalHint{}); idxErr != nil {
+    - text: The first hop reads the entries filed under Ana. It leads to Ben and Cara, and each is read as a node. Both paths are kept in memory before the second hop starts.
+      show: [hop1]
+      code:
+        - file: pkg/storage/badger_queries.go
+          line: 1788
+          text: prefix = outgoingIndexPrefix(nodeNum)
+        - file: pkg/cypher/traversal.go
+          line: 1749
+          text: currentPaths = append(currentPaths, e.traverseFromNode(ctx, startNode, simpleMatch)...)
+    - text: The second hop goes through those paths one by one. Ben leads to Dan, and Cara to Dan and Eve. A path may not use a relationship twice.
+      show: [hop2]
+      code:
+        - file: pkg/cypher/traversal.go
+          line: 1850
+          text: for _, segPath := range e.traverseFromNode(ctx, lastNode, segMatch) {
+        - file: pkg/cypher/traversal.go
+          line: 1798
+          text: if !repeatableElements(ctx) && pathResultsReuseRelationship(path, segPath) {
+    - text: With all paths found, a result row is built from each one. Then the answer holds Dan twice, once for each way there, and Eve.
+      show: [give]
+      code:
+        - file: pkg/cypher/traversal.go
+          line: 610
+          text: if err := collector.appendPathRows(e, ctx, paths, matches, returnItems, hint.earlyLimit); err != nil {
+sharing:
+  title: Writers lock a node, and plain reads see the newest commit
+  picture:
+    kind: clients
+    keeps: one
+    locks: record
+    reads: latest
+    label: Committed data
+  steps:
+    - text: A long read starts and finds that Ana is 31. A query sent on its own holds no snapshot and takes no lock. Each lookup gets what is committed at that moment.
+      show: [read]
+      code:
+        - file: pkg/cypher/executor.go
+          line: 1580
+          text: return e.executeWithoutTransaction(ctx, cypher, upperQuery)
+        - file: pkg/storage/badger_nodes.go
+          line: 281
+          text: 'view, err := b.captureReadView(ctx, nil, readViewOptions{scope: namespaceForNodeID(id), cached: cached})'
+    - text: A write locks Ana’s node. The new age is held in its own transaction, and others still read 31.
+      show: [start first]
+      code:
+        - file: pkg/cypher/pipeline_mutation.go
+          line: 253
+          text: admittedRow, err := e.lockRowForWrite(ctx, store, row, targets, guards, len(kept) != 0, nil)
+        - file: pkg/storage/badger_transaction.go
+          line: 1323
+          text: tx.pendingNodes[node.ID] = nodeCopy
+    - text: A write to Ben runs at the same time. A second write to Ana finds her locked, and waits.
+      show: [start second + wait third]
+      code:
+        - file: pkg/storage/entity_write_lock.go
+          line: 266
+          text: request, contended, err := schema.acquireEntityWriteLock(ctx, tx.ID, key, &wait)
+        - file: pkg/storage/entity_write_lock.go
+          line: 399
+          text: if err := sm.waitForUniqueConstraintLock(ctx, owner, request, wait); err != nil {
+    - text: The first write commits and lets go of the lock. The waiting write takes Ana as just committed, and applies its change to that.
+      show: [commit first, go third]
+      code:
+        - file: pkg/storage/badger_transaction.go
+          line: 2429
+          text: tx.releaseEntityWriteLocksLocked()
+        - file: pkg/cypher/transaction_storage_wrapper_locks.go
+          line: 253
+          text: latest, err := locker.LockNodeForWrite(ctx, node.ID)
+    - text: The other two writes commit as well.
+      show: [commit second, commit third]
+      code:
+        - file: pkg/storage/durable_cache_scope.go
+          line: 325
+          text: if err := action(); err != nil {
+    - text: The long read looks at Ana again and finds 40. So one query sent on its own can meet two different ages.
+      show: [see, end]
+      code:
+        - file: pkg/storage/badger_nodes.go
+          line: 289
+          text: item, err := txn.Get(nodeKey(id))
+  note:
+    about: Between BEGIN and COMMIT it is different
+    text: An explicit transaction takes a snapshot when it begins, and its reads keep to it while others commit. A write that conflicts with a later commit can then be refused.
+    code:
+      - file: pkg/storage/badger_transaction.go
+        line: 439
+        text: snapshotTx, badgerReadTs, beginPresence, err := b.beginTransactionSnapshot(ctx, badgerDB)
+saving:
+  title: Answer first, force the log within a tenth of a second
+  picture:
+    kind: disk
+    files:
+      - name: Badger store
+        holds: data
+      - name: NornicDB’s log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. The change is first held in the transaction, in memory.
+      show: [change, hold]
+      code:
+        - file: pkg/storage/badger_transaction.go
+          line: 1323
+          text: tx.pendingNodes[node.ID] = nodeCopy
+    - text: On commit, NornicDB writes the change to its own log and hands it to the operating system. A crash of the server would not lose it, but a power cut still can.
+      show: [log]
+      code:
+        - file: pkg/storage/durable_cache_scope.go
+          line: 321
+          text: if err := journal.acceptNativeWAL(); err != nil {
+        - file: pkg/storage/wal.go
+          line: 959
+          text: "if !w.config.DeferAppendFlush {\n\t\tif err := w.flushWriterLocked(); err != nil {"
+    - text: Then the change is committed in Badger, which by default does not wait for the disk either. The client is answered.
+      show: [apply, answer]
+      code:
+        - file: pkg/storage/durable_cache_scope.go
+          line: 307
+          text: return m.durableAction(ts, scope, ctx, journal, func() error { return txn.CommitAt(ts, nil) })
+        - file: pkg/bolt/session_messages.go
+          line: 459
+          text: if err := s.sendSuccessNoFlush(successMetadata); err != nil {
+    - text: A background task forces the log to disk, by default every 100 milliseconds. From then on the change survives a power cut.
+      show: [force]
+      code:
+        - file: pkg/storage/wal.go
+          line: 387
+          text: 'BatchSyncInterval:         100 * time.Millisecond,'
+        - file: pkg/storage/wal.go
+          line: 774
+          text: "case <-w.syncTicker.C:\n\t\t\tw.Sync()"
+        - file: pkg/storage/wal.go
+          line: 1227
+          text: err := file.Sync()
+    - text: By default every 5 minutes, Badger is forced to disk, a snapshot is written and the log is cut short. After a crash, the log is played back.
+      show: [file, clear]
+      code:
+        - file: pkg/storage/wal_engine.go
+          line: 551
+          text: if err := native.Sync(); err != nil {
+        - file: pkg/storage/wal_engine.go
+          line: 573
+          text: if err := w.wal.ManageSnapshot(ctx, snapshotSequence, WALSnapshotTruncate); err != nil {
+        - file: pkg/nornicdb/db.go
+          line: 1022
+          text: recovered, recErr := storage.RecoverBufferedCommitsAtOpenAfter(badgerEngine, wal, restoreWALFloor)
+  note:
+    about: An explicit transaction, or strict durability, is different
+    text: COMMIT of a BEGIN block forces Badger to disk before it returns. With the setting strict_durability on, the log is forced at every write.
+    code:
+      - file: pkg/storage/badger_transaction_publication.go
+        line: 649
+        text: if err := tx.engine.Sync(); err != nil {
+      - file: pkg/nornicdb/db.go
+        line: 1712
+        text: "badgerOptions.SyncWrites = true\n\t\twalConfig.SyncMode = \"immediate\""

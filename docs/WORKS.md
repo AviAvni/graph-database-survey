@@ -62,7 +62,8 @@ The question is always whom the people Ana knows know, in the system's own langu
 picture:
   kind: plan
   style: row                     # pulled one row at a time, or batch
-  size: "2,048"                  # batch only: the most rows in one batch
+  size: "2,048"                  # batch only: the most rows in one batch, or all
+  set: true                      # row only: results are collected first, and each is kept once
   tray: Batch                    # what the rows on their way are called, at most 5 characters
   query: ["MATCH (a:Person {name: 'Ana'})", "      -[:KNOWS]->(b)-[:KNOWS]->(c)", RETURN c.name]
   plan:                          # from first to last, four to six, names of at most 19 characters
@@ -90,6 +91,7 @@ One long read looks at Ana twice. `first` sets Ana to 32, `second` sets Ben to 2
 picture:
   kind: clients
   keeps: values      # one: a single copy. values: older values are kept. versions: whole versions of the graph
+  both: true         # values only: a commit leaves the committed values before it in place
   locks: record      # what a writer locks: record, all, or none
   reads: snapshot    # what the second look finds: snapshot (31) or latest
   label: Values, with older ones kept

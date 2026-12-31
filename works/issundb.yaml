@@ -1,0 +1,290 @@
+version: 0.1.0-alpha.31
+repo: IssunDB/issun-db
+ref: v0.1.0-alpha.31
+checked: 2026-12-31
+storing:
+  title: One LMDB file, with a list of relationships for each node
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: The graph is kept in LMDB, as sorted keys with values. Each person has a record under a number, with the labels and all properties packed together.
+      show:
+        - id: nodes
+          name: nodes
+          head: [id, record]
+          rows:
+            - ['0', 'p0 Person, Ana, 31']
+            - ['1', 'p1 Person, Ben, 25']
+      code:
+        - file: crates/issundb-core/src/storage/lmdb.rs
+          line: 172
+          text: let nodes = env.create_database(&mut wtxn, Some("nodes"))?;
+        - file: crates/issundb-core/src/graph/node.rs
+          line: 77
+          text: .put(wtxn, &node_id, &props::encode(&record)?)?;
+    - text: Each relationship has a record too, under its own number, with both ends, the type and its properties.
+      show:
+        - id: edges
+          name: edges
+          head: [id, record]
+          rows:
+            - [k0 0, 'k0 Ana, Ben, KNOWS']
+            - [k2 2, 'k2 Ben, Dan, KNOWS']
+      code:
+        - file: crates/issundb-core/src/graph/edge.rs
+          line: 117
+          text: |-
+            let record = EdgeRecord {
+                        src,
+                        dst,
+    - text: Each relationship is also listed twice, under the node it leaves and under the node it reaches. One entry holds the type, the other node and the relationship’s number.
+      show:
+        - id: out
+          name: out_adj
+          rows:
+            - [p0 Ana, 'k0 KNOWS, Ben, 0']
+            - [p0 Ana, 'k1 KNOWS, Cara, 1']
+        - id: in
+          name: in_adj
+          beside: true
+          rows:
+            - [p1 Ben, 'k0 KNOWS, Ana, 0']
+            - [p2 Cara, 'k1 KNOWS, Ana, 1']
+      code:
+        - file: crates/issundb-core/src/graph/edge.rs
+          line: 132
+          text: |-
+            self.append_adj(wtxn, src, dst, type_id, edge_id, true)?;
+                            self.append_adj(wtxn, dst, src, type_id, edge_id, false)?;
+        - file: crates/issundb-core/src/graph/algo.rs
+          line: 1545
+          text: db.put(wtxn, &node, entry.as_bytes())?;
+    - text: Plain properties, such as names, are indexed without being asked. A key holds the label, the property, the value and the node’s number.
+      show:
+        - id: index
+          name: node_prop_idx
+          rows:
+            - ['p0 Person, name, Ana, 0']
+            - ['p1 Person, name, Ben, 1']
+      code:
+        - file: crates/issundb-core/src/graph/node.rs
+          line: 159
+          text: let auto_index = !self.label_auto_index_disabled_impl(wtxn, label_id)?;
+        - file: crates/issundb-core/src/graph/mod.rs
+          line: 449
+          text: |-
+            key.extend_from_slice(&label_id.to_be_bytes());
+                key.extend_from_slice(&prop_key_id.to_be_bytes());
+                key.extend_from_slice(encoded_val);
+asking:
+  title: Batches of rows, with each hop looked up for all of them at once
+  picture:
+    kind: plan
+    style: batch
+    size: '256'
+    tray: Batch
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: other
+        name: Not the same twice?
+      - does: give
+        name: Read names
+    data:
+      name: Outgoing lists
+      zone: Disk
+      widths: [1, 1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, KNOWS, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, KNOWS, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p4 Eve]
+  steps:
+    - text: The Cypher becomes a plan. The two hops are joined into one step, which takes rows in batches of at most 256.
+      show: [plan]
+      code:
+        - file: crates/issundb-cypher/src/exec/read.rs
+          line: 3701
+          text: return RowStream::ExpandChain {
+        - file: crates/issundb-cypher/src/exec/read.rs
+          line: 3320
+          text: 'const STREAM_BATCH: usize = 256;'
+    - text: The index on names, which the database keeps by itself, gives Ana’s number without reading everybody.
+      show: [find]
+      code:
+        - file: crates/issundb-cypher/src/plan/optimize.rs
+          line: 2611
+          text: |-
+            return PhysicalOperator::NodeIndexScan {
+                                                        variable: variable.clone(),
+                                                        label: lbl.clone(),
+                                                        property: prop,
+                                                        value: val,
+        - file: crates/issundb-cypher/src/exec/read.rs
+          line: 5219
+          text: .nodes_by_property(label, property, prop_val)
+    - text: The first hop reads the lists of all starting nodes in the batch, here only Ana’s. It finds Ben and Cara.
+      show: [hop1]
+      code:
+        - file: crates/issundb-cypher/src/exec/read.rs
+          line: 3050
+          text: let expanded = expand_multi_type(graph, &frontier, hop.rel_type, hop.is_incoming)?;
+        - file: crates/issundb-core/src/graph/algo.rs
+          line: 1571
+          text: let iter = match db.get_duplicates(rtxn, &node)? {
+    - text: The second hop then reads the lists of Ben and Cara. A hop from more than 64 nodes reads a copy of all lists kept in memory, as does any hop while that copy is up to date.
+      show: [hop2]
+      code:
+        - file: crates/issundb-core/src/graph/kernels/traversal.rs
+          line: 197
+          text: if self.prefers_point_expansion(src_nodes.len()) {
+        - file: crates/issundb-core/src/graph/algo.rs
+          line: 742
+          text: |-
+            self.csr_cache.snapshot_is_stale()
+                        && sources <= crate::graph::kernels::traversal::STALE_POINT_EXPAND_MAX
+        - file: crates/issundb-core/src/graph/kernels/traversal.rs
+          line: 218
+          text: self.ensure_snapshot_fresh()?;
+    - text: The hops are then threaded into rows, leaving out any that use a relationship twice. Last the names are read, and the answer is returned when all of it is ready.
+      show: [give]
+      code:
+        - file: crates/issundb-cypher/src/exec/read.rs
+          line: 3124
+          text: if edge_bound_to_sibling_rel(base_path, hop.unique_rels, eid)
+        - file: crates/issundb-cypher/src/exec/expr.rs
+          line: 1132
+          text: .node_prop_json(*node_id, prop)
+        - file: crates/issundb-cypher/src/exec/read.rs
+          line: 5675
+          text: out.extend(batch);
+sharing:
+  title: One writer at a time, and a long query sees what has committed
+  picture:
+    kind: clients
+    keeps: one
+    locks: all
+    reads: latest
+    label: Records, in LMDB
+  steps:
+    - text: The clients here are threads of one program. A long query starts and finds that Ana is 31. It takes no lock, and no view of the database for the whole query.
+      show: [read]
+      code:
+        - file: crates/issundb-cypher/src/exec/mod.rs
+          line: 528
+          text: execute_read_query(graph, q, params, None).map_err(to_cypher_error)
+        - file: crates/issundb-core/src/graph/node.rs
+          line: 299
+          text: |-
+            let rtxn = self.storage.env.read_txn()?;
+                    self.get_node_impl(&rtxn, id)
+    - text: A write takes the database’s one write lock, and keeps it while it finds Ana and changes her. The long query does not stop it.
+      show: [start first]
+      code:
+        - file: crates/issundb-cypher/src/exec/write.rs
+          line: 238
+          text: |-
+            .update(|txn| {
+                        let _pending = expr::PendingWrites::install();
+                        execute_set_in(txn, set, params)
+        - file: crates/issundb-core/src/graph/mod.rs
+          line: 1636
+          text: |-
+            let _guard = self._write_lock.lock();
+                    let wtxn = self.storage.env.write_txn()?;
+    - text: Two more writes arrive. Both wait, also the one that changes only Ben.
+      show: [wait second + wait third]
+      code:
+        - file: crates/issundb-core/src/graph/mod.rs
+          line: 1636
+          text: let _guard = self._write_lock.lock();
+    - text: Each write commits and lets the next one in. The third sets Ana to 40 after the first had set her to 32.
+      show: [commit first, go second, commit second, go third, commit third]
+      code:
+        - file: crates/issundb-core/src/graph/mod.rs
+          line: 1762
+          text: |-
+            wtxn.commit()?;
+                    // The one piece
+    - text: The long query looks at Ana again. It opens a new read, so it sees what has committed by now and finds 40.
+      show: [see, end]
+      code:
+        - file: crates/issundb-core/src/columns.rs
+          line: 62
+          text: |-
+            let rtxn = storage.env.read_txn()?;
+                    Self::get_in_txn(storage, &rtxn, id)
+        - file: crates/issundb-cypher/src/exec/expr.rs
+          line: 1132
+          text: .node_prop_json(*node_id, prop)
+  note:
+    about: Through the library’s own read transaction it is different
+    text: A program that uses the Rust library can open one read transaction and keep it. What it reads through that transaction does not change until it ends.
+    code:
+      - file: crates/issundb-core/src/graph/mod.rs
+        line: 1624
+        text: |-
+          let rtxn = self.storage.env.read_txn()?;
+                  let txn = ReadTxn { graph: self, rtxn };
+saving:
+  title: Each commit is forced to disk before the query returns
+  picture:
+    kind: disk
+    files:
+      - name: Data file
+        holds: data
+  steps:
+    - text: A client sets Ana’s age to 32. Inside a write transaction, her new record goes into a copy of the database page, and nobody else sees it.
+      show: [change, hold]
+      code:
+        - file: crates/issundb-cypher/src/exec/write.rs
+          line: 1367
+          text: txn.update_node(nid, &props).map_err(|e| e.to_string())?;
+        - file: crates/issundb-core/src/graph/node.rs
+          line: 383
+          text: .put(wtxn, &id, &props::encode(&record)?)?;
+    - text: At commit, LMDB writes the changed pages to unused places in the data file and forces them to disk. Then it writes, also synced, the page that makes them current. There is no log.
+      show: [apply, file]
+      code:
+        - repo: meilisearch/lmdb
+          ref: cd767228d31285a73af44f7fb15267e95d1df86f
+          file: libraries/liblmdb/mdb.c
+          line: 4243
+          text: if ((rc = mdb_page_flush(txn, 0)))
+        - repo: meilisearch/lmdb
+          ref: cd767228d31285a73af44f7fb15267e95d1df86f
+          file: libraries/liblmdb/mdb.c
+          line: 4246
+          text: (rc = mdb_env_sync0(env, 0, txn->mt_next_pgno)))
+        - repo: meilisearch/lmdb
+          ref: cd767228d31285a73af44f7fb15267e95d1df86f
+          file: libraries/liblmdb/mdb.c
+          line: 4488
+          text: 'mfd = (flags & (MDB_NOSYNC|MDB_NOMETASYNC)) ? env->me_fd : env->me_mfd;'
+    - text: The database is opened without any flag that would skip these syncs. Only after them does the query return.
+      show: [answer]
+      code:
+        - file: crates/issundb-core/src/storage/lmdb.rs
+          line: 165
+          text: |-
+            .map_size(map_size_gb * 1024 * 1024 * 1024)
+                            .max_dbs(11)
+                            .open(path)?
+        - file: crates/issundb-core/src/graph/mod.rs
+          line: 1685
+          text: self.commit_and_publish(wtxn, mutations_count, change)?;

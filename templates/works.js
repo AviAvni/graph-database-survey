@@ -249,7 +249,7 @@ const pictures = {
       const table = (found, from) => { s.dropAll("row"); found.forEach((row, r) => row.forEach((person, c) => { const [x, y] = cell(r, c); s.put(`row${r}${c}`, { ...box(x, y, 68, 23, name(person), `p${person}${c < row.length - 1 ? " pale" : ""}`), round: 4, from: c === row.length - 1 ? from(row, r) : undefined, lag: r * 0.25 }); })); };
       const hop = (op, found, from) => { light(op); const ends = [...new Set(found.map((row) => row.at(-2)))]; read(ends); s.beat(400, 500); const cells = [...new Set(found.map((row) => target(row.at(-2), row.at(-1))))]; cells.forEach((id) => hot(id, true)); s.beat(300, 250); table(found, from); s.beat(500, 1000); cells.forEach((id) => hot(id, false)); calm(); s.beat(300, 300); };
       const does = {
-        plan() { start(); if (p.tray?.length > 5) throw new Error(`"${p.tray}" is too long for a tray`); zone(s, "tray", 174, 194, 296, 98, p.tray ?? "Batch", "row"); if (p.size) s.put("traylimit", words(186, 240, "up to", "faint")).put("traysize", words(186, 254, `${p.size} rows`, "faint")); answers(300); s.beat(HOLD, 1200); },
+        plan() { start(); if (p.tray?.length > 5) throw new Error(`"${p.tray}" is too long for a tray`); zone(s, "tray", 174, 194, 296, 98, p.tray ?? "Batch", "row"); if (p.size === "all") s.put("traysize", words(186, 240, "all rows", "faint")); else if (p.size) s.put("traylimit", words(186, 240, "up to", "faint")).put("traysize", words(186, 254, `${p.size} rows`, "faint")); answers(300); s.beat(HOLD, 1200); },
         find() { light(spot("find")); read([0]); s.beat(300, 450); table([[0]], () => first()); s.beat(); calm(); s.beat(100, 250); },
         hop1() { hop(spot("hop1"), [[0, 1], [0, 2]], (row) => target(0, row[1])); },
         hop2() { hop(spot("hop2"), RESULTS, (row) => target(row[1], row[2])); },
@@ -260,18 +260,19 @@ const pictures = {
     const slot = (i, person, from) => s.put(`slot${i}`, { ...box(252 + i * 71, 235, 64, 26, name(person), `p${person}`), round: 4, from });
     const ask = (from, to) => { for (let i = from; i < to; i++) s.put("ask", { ...box(X + W / 2 - 23, at(i) + 28 + gap / 2 - 9, 46, 18, "next", "note tiny"), round: 9, fade: i === to - 1 ? 0 : 1 }).beat(40, 210); s.drop("ask"); };
     const follow = (role, from, to, i) => { light(spot(role)); read([from]); s.beat(280, 460); const id = target(from, to); hot(id, true); s.beat(200, 200); slot(i, to, id); s.beat(280, 700); hot(id, false); };
-    const climb = (person, done) => {
+    const given = [];
+    const climb = (person) => {
       const y = (i) => at(i) + 28 + gap / 2 - 10; let i = spot("hop2") - 1;
       calm(); s.put("up", { ...box(X + W / 2 - 25, y(i), 50, 20, name(person), `p${person} tiny`), round: 10, from: "slot2" }); light(-1); s.beat(60, 600);
       for (; i > 0; i--) { light(i); s.put("up", { y: y(i - 1) }).beat(100, 340); }
-      light(0); s.drop("up").put(`out${done}`, { ...box(252 + done * 71, 303, 64, 26, name(person), `p${person}`), round: 4, from: "up" }).beat(300, 700); light(-1); s.drop("slot2").beat(200, 250);
+      light(0); const twice = p.set && given.includes(person); if (!twice) given.push(person); s.drop("up").put(`out${twice ? given.indexOf(person) : given.length - 1}`, { ...box(252 + (twice ? given.indexOf(person) : given.length - 1) * 71, 303, 64, 26, name(person), `p${person}`), round: 4, ...(!twice && { from: "up" }) }).beat(300, 700); light(-1); s.drop("slot2").beat(200, 250);
     };
     const does = {
-      plan() { start(); zone(s, "tray", 174, 214, 296, 60, p.tray ?? "Row", "row"); [0, 1, 2].forEach((i) => s.put(`hole${i}`, { ...box(250 + i * 71, 233, 68, 30, "", "slot"), round: 5 }).put(`hole${i}name`, words(284 + i * 71, 228, "abc"[i], "small mid"))); answers(282); s.beat(HOLD, 1200); },
+      plan() { start(); zone(s, "tray", 174, 214, 296, 60, p.tray ?? "Row", "row"); [0, 1, 2].forEach((i) => s.put(`hole${i}`, { ...box(250 + i * 71, 233, 68, 30, "", "slot"), round: 5 }).put(`hole${i}name`, words(284 + i * 71, 228, "abc"[i], "small mid"))); answers(282); if (p.set) s.put("clientname", { text: "Set" }); s.beat(HOLD, 1200); },
       find() { ask(0, last); light(last); read([0]); s.beat(200, 400); slot(0, 0, first()); s.beat(); },
-      row1() { follow("hop1", 0, 1, 1); follow("hop2", 1, 3, 2); climb(3, 0); },
-      row2() { const [h1, h2] = [spot("hop1"), spot("hop2")]; ask(0, h2); light(h2); read([1]); s.beat(500); ask(h2, h1); s.drop("slot1"); follow("hop1", 0, 2, 1); follow("hop2", 2, 3, 2); climb(3, 1); },
-      row3() { ask(0, spot("hop2")); follow("hop2", 2, 4, 2); climb(4, 2); ask(0, last); s.beat(500, 200); },
+      row1() { follow("hop1", 0, 1, 1); follow("hop2", 1, 3, 2); climb(3); },
+      row2() { const [h1, h2] = [spot("hop1"), spot("hop2")]; ask(0, h2); light(h2); read([1]); s.beat(500); ask(h2, h1); s.drop("slot1"); follow("hop1", 0, 2, 1); follow("hop2", 2, 3, 2); climb(3); },
+      row3() { ask(0, spot("hop2")); follow("hop2", 2, 4, 2); climb(4); ask(0, last); if (p.set) s.put("clientname", { text: "Client" }); s.beat(500, 200); },
     };
     p.steps.forEach((step) => { s.step(); for (const act of step.show) does[act](); });
   },
@@ -295,7 +296,8 @@ const pictures = {
     };
     const pill = () => s.put("current", { ...box(left(current) + 8, 103, 92, 18, "current", "note tiny"), round: 9 });
     const value = (who, more = "") => s.put(`value${who}`, { ...box(side(who), 44, 96, 72, chip(who, now[who]), `p${who} big ${more}`), round: 7 });
-    const chain = (who) => kept[who].forEach((age, n) => s.put(`old${who}${n}`, { ...box(step(n), row(who), 78, 32, chip(who, age), `p${who}${n < kept[who].length - 1 ? " pale" : ""}`), round: 5 }));
+    const old = (who, n) => n < kept[who].length - 1 && !(p.both && n > 0);
+    const chain = (who) => kept[who].forEach((age, n) => s.put(`old${who}${n}`, { ...box(step(n), row(who), 78, 32, chip(who, age), `p${who}${old(who, n) ? " pale" : ""}`), round: 5 }));
     const lock = (lane, from) => {
       if (p.locks === "none") return; const who = WRITES[lane][0], all = p.locks === "all"; held.set(lane, true);
       if (p.keeps === "one") s.put(`lock${lane}`, { ...(all ? box(18, 38, 444, 84, "", "frame white") : box(side(who) - 6, 38, 212, 84, "", `frame f${who}`)), round: 11 }).put(`lockicon${lane}`, { kind: "icon", x: side(who) + 108, y: 50, w: 14, h: 14, icon: "lock", look: "" }).put(`lockname${lane}`, words(side(who) + 127, 61.5, all ? "all locked" : "locked", "small"));
@@ -324,7 +326,7 @@ const pictures = {
       },
       fail(lane) { s.put(`lane${lane}`, { fade: 1 }); finish(lane, "✕"); unlock(lane); if (p.keeps === "versions") { s.dropAll(`v${mine.get(lane)}`); version -= 1; } s.drop(`own${lane}`); mine.delete(lane); },
       forget() { if (p.keeps === "versions") { for (let n = 1; n < current; n++) if (n > 1 || !open.has("read")) s.dropAll(`v${n}`); } else if (p.keeps === "values") { for (const who of [0, 1]) for (let n = 0; n < kept[who].length - 1; n++) if (n > 0 || who || !open.has("read")) s.drop(`old${who}${n}`); } },
-      end() { finish("read", "✓"); s.drop("hold"); for (const [id, thing] of s.now) if (thing.look?.includes(" hot")) s.put(id, { look: thing.look.replace(" hot", "") }); kept[0].slice(0, -1).forEach((_, n) => { if (s.now.has(`old0${n}`)) s.put(`old0${n}`, { look: "p0 pale" }); }); },
+      end() { finish("read", "✓"); s.drop("hold"); for (const [id, thing] of s.now) if (thing.look?.includes(" hot")) s.put(id, { look: thing.look.replace(" hot", "") }); kept[0].forEach((_, n) => { if (old(0, n) && s.now.has(`old0${n}`)) s.put(`old0${n}`, { look: "p0 pale" }); }); },
     };
     const total = p.steps.length, each = 5.3 / total;
     p.steps.forEach((part, k) => {

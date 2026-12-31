@@ -1,0 +1,285 @@
+version: 0.18.2
+repo: bhensley5/overgraph
+ref: v0.18.2
+checked: 2026-12-31
+storing:
+  title: New data in memory maps, older data in sorted segment files
+  picture:
+    kind: tables
+    zone: Memory
+  steps:
+    - text: New writes go into the memtable, a set of sorted maps in memory. A node is one record with its labels and all its properties, found by its number. Every write of it is a new version.
+      show:
+        - id: nodes
+          name: Memtable, nodes
+          head: [no., name, age]
+          rows:
+            - [p0 1, p0 Ana, p0 31]
+            - [p1 2, p1 Ben, p1 25]
+      code:
+        - file: src/memtable/primary.rs
+          line: 1179
+          text: |-
+            maps.nodes
+                                    .install(session, id, t.seq, value, t.new_node_id)?
+    - text: Each relationship is entered twice more, once under the node it starts at and once under the node it ends at. Each entry names the relationship and the node at the other end.
+      show:
+        - id: out
+          name: Outgoing
+          rows:
+            - [p0 Ana, k0 1, p1 Ben]
+            - [p0 Ana, k1 2, p2 Cara]
+            - [p1 Ben, k2 3, p3 Dan]
+        - id: in
+          name: Incoming
+          rows:
+            - [p1 Ben, k0 1, p0 Ana]
+            - [p2 Cara, k1 2, p0 Ana]
+      code:
+        - file: src/memtable/graph.rs
+          line: 166
+          text: self.adjacency[d].insert_unique(s, (owner, id, Reverse(seq)), value);
+    - text: When the memtable reaches 128 MiB, it is frozen and written out as a segment, a set of files that are not changed afterwards. In it the relationships of each node and type lie together.
+      show:
+        - id: seg
+          name: Segment files, outgoing
+          rows:
+            - [p0 Ana KNOWS, k0 1, k1 2]
+            - [p1 Ben KNOWS, k2 3, '']
+      code:
+        - file: src/engine/mod.rs
+          line: 12303
+          text: if self.flush_threshold > 0 && self.memtable.estimated_size() >= self.flush_threshold {
+        - file: src/segment_writer.rs
+          line: 3082
+          text: groups.push((node_id, label_id, postings));
+    - text: A read looks in the memtable and in every segment, and the newest entry for a record wins. After four flushes, segments are merged in the background.
+      show:
+        - id: newer
+          name: Memtable, written since
+          rows:
+            - [p2 Cara, k3 4, p3 Dan]
+      code:
+        - file: src/source_list.rs
+          line: 2276
+          text: .any(|s| s.has_edge(edge_id) || s.is_edge_deleted(edge_id)))
+        - file: src/engine/mod.rs
+          line: 12906
+          text: '|| self.flush_count_since_last_compact < self.compact_after_n_flushes'
+asking:
+  title: A batch of rows at a time, one hop after the other
+  picture:
+    kind: plan
+    style: batch
+    size: 4,096
+    tray: Batch
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index on name
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: name
+        name: Read names
+      - does: give
+        name: Give rows
+    data:
+      name: Outgoing lists
+      zone: Memory
+      widths: [2, 2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, KNOWS, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, KNOWS, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p4 Eve]
+  steps:
+    - text: The GQL text becomes a query over rows. It finds the start nodes first, then adds one relationship of the pattern at a time, each stage working on all the rows of the one before.
+      show: [plan]
+      code:
+        - file: src/engine/query.rs
+          line: 217
+          text: let graph_rows = execute_gql_graph_row_target(&published.view, &lowered)?;
+        - file: src/engine/query_exec.rs
+          line: 8795
+          text: for (position, &edge_index) in segment_plan.edge_order.iter().enumerate() {
+    - text: An index on name, which the user makes with ensure_node_property_index, finds Ana. Start nodes are taken up to 4,096 at a time.
+      show: [find]
+      code:
+        - file: src/engine/query_exec.rs
+          line: 5226
+          text: self.ready_equality_candidate_ids_from_postings(
+        - file: src/engine/graph_row_production.rs
+          line: 1815
+          text: let (page, actual_followups) = self.query_node_page_planned_borrowed(
+        - file: src/engine/graph_row_production.rs
+          line: 14
+          text: 'const GRAPH_ROW_CHUNK_MAX: usize = 4096;'
+    - text: For the whole batch, the first hop looks up the relationships that start at its nodes, in the memtable and in each segment, merged in order of their numbers. Ana gives Ben and Cara.
+      show: [hop1]
+      code:
+        - file: src/engine/query_exec.rs
+          line: 12214
+          text: let mut ids = self.sources().edge_ids_by_endpoints_limited(
+        - file: src/source_list.rs
+          line: 1235
+          text: while let Some(Reverse((edge_id, source_index))) = heap.pop() {
+    - text: The second hop does the same for Ben and Cara together. Where a relationship was written more than once, the newest state counts. It gives Dan, then Dan and Eve.
+      show: [hop2]
+      code:
+        - file: src/engine/query_exec.rs
+          line: 10904
+          text: workspace.buckets.rebuild(&workspace.oriented_edges);
+        - file: src/source_list/graph.rs
+          line: 18
+          text: if let EdgeMetadataSourceOpinion::Live { meta, .. } = opinion {
+    - text: Only at the end are the names fetched, for the nodes of the finished rows. The three rows go back to the caller.
+      show: [give]
+      code:
+        - file: src/engine/query_exec.rs
+          line: 8200
+          text: self.hydrate_graph_rows_for_needs(&mut page_rows, &query.binding_schema, &output_needs)?;
+        - file: src/engine/query_exec.rs
+          line: 12506
+          text: let selected = self.sources().find_node_projected_fields(&ids, node_needs)?;
+sharing:
+  title: No locks on data, and a clash shows at commit
+  picture:
+    kind: clients
+    keeps: versions
+    locks: none
+    reads: snapshot
+    label: Each write adds a new version
+  steps:
+    - text: A long query starts. It takes the view published after the last commit and reads the graph as of then. It finds that Ana is 31.
+      show: [read]
+      code:
+        - file: src/engine/query.rs
+          line: 206
+          text: let (_guard, published) = self.runtime.published_snapshot()?;
+        - file: src/memtable/primary.rs
+          line: 456
+          text: match self.node_state(id, seq)? {
+    - text: A GQL write opens a transaction of its own, which notes where it began and keeps its changes to itself. It takes no lock.
+      show: [start first]
+      code:
+        - file: src/engine/query.rs
+          line: 2913
+          text: let mut txn = self.begin_write_txn()?;
+    - text: A write to Ben and a second write to Ana begin beside it. Neither has to wait.
+      show: [start second + start third]
+      code:
+        - file: src/engine/query.rs
+          line: 2913
+          text: let mut txn = self.begin_write_txn()?;
+    - text: Commits are queued to one thread, which applies them one at a time. It adds Ana’s new version, and queries that start from now on see 32.
+      show: [commit first]
+      code:
+        - file: src/engine/txn.rs
+          line: 941
+          text: .submit_core_write_with(|| CoreWriteRequest::TxnCommit {
+        - file: src/engine/mod.rs
+          line: 5267
+          text: match self.execute_core_write_command(command) {
+    - text: Ben’s write commits too, as nobody else has changed Ben.
+      show: [commit second]
+      code:
+        - file: src/engine/txn.rs
+          line: 3160
+          text: self.validate_node_id_conflict(cache, replacement.id, request.snapshot_seq)?;
+    - text: The other write to Ana began before the first commit. Its own commit finds that Ana has changed since, and fails with a conflict. The client has to try again.
+      show: [fail third]
+      code:
+        - file: src/engine/txn.rs
+          line: 3770
+          text: .is_some_and(|seq| seq > snapshot_seq)
+        - file: src/engine/txn.rs
+          line: 3772
+          text: |-
+            Err(EngineError::TxnConflict(format!(
+                            "node {} changed after transaction begin",
+    - text: The long query looks at Ana again. Its view still ends before the newer version, so it finds 31.
+      show: [see, end]
+      code:
+        - file: src/memtable/primary.rs
+          line: 456
+          text: match self.node_state(id, seq)? {
+  note:
+    about: Direct calls such as upsert_node
+    text: A direct call notes no starting point, so two that write the same node both succeed and the later one wins.
+    code:
+      - file: overgraph-python/src/lib.rs
+        line: 617
+        text: fn upsert_node(
+saving:
+  title: Answer first, force to disk within about 50 ms
+  picture:
+    kind: disk
+    files:
+      - name: Segment files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. The commit adds the change to the write-ahead log, but only to a buffer in the program’s own memory. Then it puts it in the memtable.
+      show: [change, log, apply]
+      code:
+        - file: src/engine/mod.rs
+          line: 11984
+          text: let bytes_written = f(&mut state.wal_writer)?;
+        - file: src/wal.rs
+          line: 436
+          text: self.writer.write_all(batch_buf)?;
+        - file: src/engine/mod.rs
+          line: 11760
+          text: self.active_memtable().install_primary(
+    - text: The client is answered at once. Not even the operating system has the change yet, so if the program is killed now, or the power goes, the change is lost.
+      show: [answer]
+      code:
+        - file: src/engine/mod.rs
+          line: 5280
+          text: let _ = reply_tx.send(result);
+        - file: src/types.rs
+          line: 4540
+          text: 'interval_ms: 50,'
+    - text: A background thread wakes every 50 ms. If anything is waiting, it writes the buffer to the log file and forces it to disk. Commits made in between are forced together.
+      show: [force]
+      code:
+        - file: src/engine/durability.rs
+          line: 155
+          text: let state = cv.wait_timeout(state, interval).unwrap().0;
+        - file: src/wal.rs
+          line: 474
+          text: |-
+            self.writer.flush()?;
+                    #[cfg(all(test, feature = "production-concurrency"))]
+                    if matches!(self.fault, Some(WalFault::SyncAfterFlush)) {
+        - file: src/wal.rs
+          line: 480
+          text: self.writer.get_ref().sync_all()?;
+    - text: Later the memtable is full and is written out as segment files. Once they are recorded, the log that covered it is deleted.
+      show: [file, clear]
+      code:
+        - file: src/engine/mod.rs
+          line: 14941
+          text: if let Err(error) = _guard.retire_unreferenced_wals(&db_dir) {
+        - file: src/engine/mod.rs
+          line: 14935
+          text: _guard.persist(&db_dir, &manifest)?;
+  note:
+    about: With wal_sync_mode set to immediate
+    text: Opened with wal_sync_mode="immediate", each write is forced to disk before the client is answered.
+    code:
+      - file: src/engine/mod.rs
+        line: 11970
+        text: w.sync()?;

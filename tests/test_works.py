@@ -33,7 +33,7 @@ for (const [name, picture] of Object.entries(JSON.parse(readFileSync(0, "utf8"))
       if (outside) bad.add(`${name} step ${k + 1}: ${id} is outside`);
       const long = it.kind === "box" && it.text && it.text.length * 5.2 > it.w + 8;
       if (long) bad.add(`${name} step ${k + 1}: "${it.text}" is too long`);
-      const raw = /(^|[ ,])[pk][0-4] |^'.*'$/.test(it.text ?? "");
+      const raw = /(^|[ ,])[pk][0-4]( |$)|^'.*'$/.test(it.text ?? "");
       if (raw) bad.add(`${name} step ${k + 1}: "${it.text}" shows its colour code or its quotes`);
     }
   });

@@ -1,0 +1,269 @@
+version: 0.6.0
+repo: pleiad/frogql
+ref: v0.6.0
+checked: 2026-12-31
+storing:
+  title: Records in the pages of one file, lists of relationships in memory
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: The graph is one file of 4 KB pages. Each person is a record in it, with labels, name and age. A person’s number is the record’s place in the order.
+      show:
+        - id: nodes
+          name: Node records, in the file
+          head: [id, labels and properties]
+          rows:
+            - ['0', 'p0 Person, Ana, 31']
+            - ['1', 'p1 Person, Ben, 25']
+      code:
+        - file: src/store/io.rs
+          line: 139
+          text: let cell = record::encode_node(user_id_sid, &label_sids, &encoded_props);
+        - file: src/store/record.rs
+          line: 56
+          text: encode_prop_value(&mut buf, val);
+    - text: Each relationship is a record too, with the numbers of the people at its two ends, its type and its direction.
+      show:
+        - id: edges
+          name: Relationship records, in the file
+          head: [from, type, to]
+          rows:
+            - [p0 0, k0 KNOWS, p1 1]
+            - [p0 0, k1 KNOWS, p2 2]
+            - [p1 1, k2 KNOWS, p3 3]
+      code:
+        - file: src/store/record.rs
+          line: 73
+          text: buf.extend_from_slice(&tgt_internal_id.to_le_bytes());
+        - file: src/store/io.rs
+          line: 158
+          text: let loc = store_cell(&mut pager, PageType::EdgeData, &cell, &mut edge_pages)?;
+    - text: Opening the file builds, in memory, an index of all relationships as from, type and to, sorted in six orders. Queries follow relationships through it. It is also kept in a second file, to be read next time.
+      show:
+        - id: spo
+          name: In memory, from first
+          rows:
+            - [p0 0, KNOWS, p1 1]
+            - [p0 0, KNOWS, p2 2]
+        - id: ops
+          name: In memory, to first
+          beside: true
+          rows:
+            - [p1 1, KNOWS, p0 0]
+            - [p2 2, KNOWS, p0 0]
+      code:
+        - file: python/src/lib.rs
+          line: 597
+          text: scratch.warm_triple_index()
+        - file: src/runtime/ltj/triple_index.rs
+          line: 254
+          text: IndexRepr::Compact(Box::new(CompactTripleIndex::from_raw(raw_triples)))
+        - file: src/runtime/engine.rs
+          line: 875
+          text: match persist::write_for(index, key) {
+    - text: A property that every person has, with no two values alike, gets an index by itself, rebuilt in memory at each opening. Here that is the name, and the age too.
+      show:
+        - id: names
+          name: In memory, name
+          rows:
+            - [p0 Ana, p0 0]
+            - [p1 Ben, p1 1]
+      code:
+        - file: src/store/lazy.rs
+          line: 688
+          text: if unique && total_present == label_count && label_count > 0 {
+        - file: src/store/lazy.rs
+          line: 506
+          text: let idx = store.build_auto_indexes_bulk();
+asking:
+  title: Finds people one at a time, depth first, then reads the names
+  picture:
+    kind: plan
+    style: batch
+    tray: Rows
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: name
+        name: Read names
+      - does: give
+        name: Give the list
+    data:
+      name: Relationship index
+      zone: Memory
+      widths: [2, 2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, KNOWS, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, KNOWS, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p4 Eve]
+  steps:
+    - text: The query asks for chains of two relationships. froGQL turns the chain into two patterns of from, type and to, and fills in the unknown people one at a time.
+      show: [plan]
+      code:
+        - file: src/runtime/engine.rs
+          line: 2614
+          text: if let Some(result) = pattern_extract::try_ltj(
+        - file: src/runtime/ltj/pattern_extract.rs
+          line: 355
+          text: let iter = LtjIterator::new(triple.clone(), triple_index);
+    - text: The index on names gives Ana’s number before the search starts, and it is written into the pattern.
+      show: [find]
+      code:
+        - file: src/runtime/ltj/pattern_extract.rs
+          line: 710
+          text: if let Some(h) = graph.lookup_node_eq(label, attr, value) {
+        - file: src/runtime/ltj/pattern_extract.rs
+          line: 735
+          text: if let Some(&node_id) = pinned.get(v) {
+    - text: The index gives the people Ana knows. The search takes the first, Ben, and goes on from him before it comes back for Cara. The picture shows the two hops one after the other.
+      show: [hop1]
+      code:
+        - file: src/runtime/ltj/algorithm.rs
+          line: 1362
+          text: let mut c = self.seek(var_id, None);
+        - file: src/runtime/ltj/algorithm.rs
+          line: 1370
+          text: self.iterators[iter_indices[k]].down(positions[k], val);
+    - text: Ben leads to Dan. Then the search goes back, takes Cara, and finds Dan and Eve. Each complete chain is added to a list.
+      show: [hop2]
+      code:
+        - file: src/runtime/ltj/algorithm.rs
+          line: 1396
+          text: c = self.seek(var_id, Some(val + 1));
+        - file: src/runtime/ltj/algorithm.rs
+          line: 1110
+          text: results.push(rt);
+    - text: Only when the list is complete are the names read from the records, and the program gets all three rows together.
+      show: [give]
+      code:
+        - file: src/runtime/engine.rs
+          line: 1078
+          text: self.run_row_by_row(return_items, &ir.rows, query.distinct)
+        - file: python/src/lib.rs
+          line: 238
+          text: out.append(d)?;
+sharing:
+  title: One connection, one thing at a time
+  picture:
+    kind: clients
+    keeps: one
+    locks: none
+    reads: snapshot
+    label: The graph, as one connection sees it
+  steps:
+    - text: A long read starts on a connection. It finds that Ana is 31. In Python a connection may only be used by the thread that opened it.
+      show: [read]
+      code:
+        - file: python/src/lib.rs
+          line: 32
+          text: '#[pyclass(unsendable)]'
+        - file: python/src/lib.rs
+          line: 197
+          text: let result = rt.run_query(&q, limit);
+    - text: Three writes come up. The query runs to its end inside one call, so on this connection none of them can start before it returns.
+      show: [wait first + wait second + wait third]
+      code:
+        - file: python/src/lib.rs
+          line: 66
+          text: 'fn execute<''py>(&self, py: Python<''py>, query: &str, limit: usize) -> PyResult<PyObject> {'
+        - file: src/connection.rs
+          line: 214
+          text: 'triple_index: RefCell<Option<Arc<TripleIndex>>>,'
+    - text: The long read looks at Ana again. Nothing could change the graph in the meantime, so it still finds 31. It ends.
+      show: [see, end]
+      code:
+        - file: python/src/lib.rs
+          line: 197
+          text: let result = rt.run_query(&q, limit);
+    - text: Now the writes run, one after another. A change goes into a layer in memory over the file, and the next query on the connection sees it. There is no commit.
+      show: [go first, commit first, go second, commit second]
+      code:
+        - file: src/store/lazy.rs
+          line: 2069
+          text: let entry = overlay.mod_node_props.entry(id).or_default();
+        - file: src/runtime/dm.rs
+          line: 210
+          text: let stats = apply_set(graph, &runtime, items, mu, validation_schema)?;
+    - text: The third write follows and sets Ana to 40. It takes the place of 32 in that layer.
+      show: [go third, commit third]
+      code:
+        - file: src/store/lazy.rs
+          line: 2070
+          text: entry.set.insert(prop.to_string(), Some(value));
+  note:
+    about: With two programs on one file it is different
+    text: Two programs can open the same file, and neither sees the other’s changes. Each save() writes a whole new file from what its program holds, so the later save() throws away what the earlier one added.
+    code:
+      - file: src/pager/pager.rs
+        line: 142
+        text: let mut file = OpenOptions::new().read(true).write(true).open(path)?;
+      - file: src/store/lazy.rs
+        line: 1374
+        text: let g = self.materialize_to_graph();
+      - file: src/store/io.rs
+        line: 77
+        text: std::fs::rename(&tmp_path, db_path)?;
+saving:
+  title: Nothing is written until save() is called
+  picture:
+    kind: disk
+    files:
+      - name: Old file
+        holds: data
+      - name: New file
+        holds: log
+  steps:
+    - text: A program sets Ana’s age to 32. The change is noted in memory, and the file is not touched.
+      show: [change, apply]
+      code:
+        - file: src/store/lazy.rs
+          line: 2069
+          text: let entry = overlay.mod_node_props.entry(id).or_default();
+    - text: The call returns. Nothing has been written, and there is no log. If the program ends now, the change is gone, since closing does not save.
+      show: [answer]
+      code:
+        - file: python/src/lib.rs
+          line: 290
+          text: d.set_item("nodes_modified", exec.nodes_modified)?;
+        - file: python/src/lib.rs
+          line: 100
+          text: .save(&self.db_path)
+    - text: The program calls save(). The whole graph is written to a new file, which then takes the old one’s name. Nothing forces the new file to disk.
+      show: [log]
+      after: A crash of the program now keeps it. A power cut soon after save() may not.
+      code:
+        - file: src/store/lazy.rs
+          line: 1384
+          text: super::io::save_graph_with_catalog_and_indexes_atomic(&g, &cat, &specs, db_path)?;
+        - file: src/pager/pager.rs
+          line: 408
+          text: self.file.write_at(offset, &page.data)?;
+        - file: src/store/io.rs
+          line: 77
+          text: std::fs::rename(&tmp_path, db_path)?;
+  note:
+    about: A failed write undoes more than itself
+    text: When a write statement fails, every change since the last save() is undone, those of earlier statements too.
+    code:
+      - file: src/runtime/dm.rs
+        line: 239
+        text: graph.rollback_session();
+      - file: src/store/lazy.rs
+        line: 2048
+        text: None => {

@@ -46,12 +46,12 @@ architecture:
     quote: 'A retryable conflict (see `is_retryable_write_conflict`) runs the attempt'
     note: Transactions are serializable, with up to 32 attempts. One node at a time writes each cell.
   execution:
-    value: Row by row; processors not documented
+    value: 'In batches: each step finishes all its rows before the next'
     version: "0.6.0"
-    checked: 2026-12-28
-    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/crates/cypher-engine/README.md
-    quote: 'It preserves the existing row executor and has no DataFusion dependency.'
-    note: The experimental engine, which official images use by default. The optional DataFusion engine works on batches.
+    checked: 2026-12-31
+    evidence: https://github.com/hydra-db/hydradb/blob/v0.6.0/crates/cypher-engine/src/execute.rs
+    quote: 'let rows = execute_binding_plan_in_context(read, input, None, seed, fixed).await?;'
+    note: From the source of the experimental engine, which official images use by default. Up to 16 lists of neighbours are read at once.
 
 features:
   # Data model

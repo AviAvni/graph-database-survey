@@ -1,0 +1,327 @@
+version: 0.5.14
+repo: oxigraph/oxigraph
+ref: v0.5.14
+checked: 2026-12-31
+storing:
+  title: Facts of three parts, each kept in several sorted orders
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: The data is RDF. “Ana knows Ben” is one triple, a subject, a predicate and an object. Her name and her age are two more triples. There is no record for Ana herself.
+      show:
+        - id: triples
+          name: triples
+          head: [subject, predicate, object]
+          rows:
+            - [p0 Ana, knows, p1 Ben]
+            - [p0 Ana, name, p0 “Ana”]
+            - [p0 Ana, age, p0 31]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 944
+          text: let encoded = quad.into();
+    - text: An IRI, the long name of a thing, is replaced by a 16-byte hash, and a table gives the text back. Short texts and numbers, such as “Ana” and 31, stay in the key.
+      show:
+        - id: id2str
+          name: id2str
+          rows:
+            - ['p0 #ana', p0 …/Ana]
+            - ['#knows', …/knows]
+      code:
+        - file: lib/oxigraph/src/storage/numeric_encoder.rs
+          line: 25
+          text: 'hash: u128::from(hasher.finish128()).to_be_bytes(),'
+        - file: lib/oxigraph/src/storage/numeric_encoder.rs
+          line: 574
+          text: Self::SmallStringLiteral(value)
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 1030
+          text: |-
+            &self.storage.id2str_cf,
+                        &key.to_be_bytes(),
+                        value.as_bytes(),
+    - text: 'A triple of the default graph becomes a key in each of three sorted sets in RocksDB, with the three parts in another order each time: by subject (dspo), by predicate (dpos) and by object (dosp).'
+      show:
+        - id: spo
+          name: dspo
+          rows:
+            - [p0 Ana, knows, p1 Ben]
+            - [p0 Ana, knows, p2 Cara]
+        - id: pos
+          name: dpos
+          rows:
+            - [knows, p1 Ben, p0 Ana]
+            - [knows, p2 Cara, p0 Ana]
+        - id: osp
+          name: dosp
+          beside: true
+          rows:
+            - [p1 Ben, p0 Ana, knows]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 947
+          text: |-
+            write_spo_quad(&mut self.buffer, &encoded);
+                        self.transaction
+                            .insert_empty(&self.storage.dspo_cf, &self.buffer);
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 952
+          text: |-
+            write_pos_quad(&mut self.buffer, &encoded);
+                        self.transaction
+                            .insert_empty(&self.storage.dpos_cf, &self.buffer);
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 957
+          text: |-
+            write_osp_quad(&mut self.buffer, &encoded);
+                        self.transaction
+                            .insert_empty(&self.storage.dosp_cf, &self.buffer);
+    - text: A question that fixes one or two parts reads one run of neighbouring keys. Whom Ana knows is read by subject, and who knows Dan by predicate.
+      show:
+        - id: pos
+          name: dpos
+          rows:
+            - [knows, p3 Dan, p1 Ben]
+            - [knows, p3 Dan, p2 Cara]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 655
+          text: |-
+            self.dpos_quads(&encode_term_pair(predicate, object))
+                    } else {
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 603
+          text: |-
+            self.dspo_quads(&encode_term_pair(subject, predicate))
+                    } else {
+  note:
+    about: Named graphs have more orders
+    text: A triple put into a named graph is a quad. It is kept in six orders, and the graph’s name is noted in a list of graphs.
+    code:
+      - file: lib/oxigraph/src/storage/rocksdb.rs
+        line: 992
+        text: .insert_empty(&self.storage.gosp_cf, &self.buffer);
+asking:
+  title: Nested loops over sorted keys, one row at a time
+  picture:
+    kind: plan
+    style: row
+    query:
+      - 'PREFIX : <http://example.com/>'
+      - SELECT ?name WHERE {
+      - '  ?a :name "Ana" .'
+      - '  ?a :knows ?b . ?b :knows ?c .'
+      - '  ?c :name ?name }'
+    plan:
+      - does: find
+        name: Find by name
+      - does: hop1
+        name: Follow knows
+      - does: hop2
+        name: Follow knows
+      - does: name
+        name: Read name
+      - does: give
+        name: Write to answer
+    data:
+      name: Triples by subject
+      zone: Disk
+      widths: [1, 1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, knows, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, knows, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, knows, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, knows, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, knows, p4 Eve]
+  steps:
+    - text: The four patterns are put into an order by estimated size, and each is joined to the ones before by a loop. For every row so far, the next pattern is looked up.
+      show: [plan]
+      code:
+        - file: lib/sparopt/src/optimizer.rs
+          line: 587
+          text: GraphPattern::lateral(output, next)
+        - file: lib/spareval/src/eval.rs
+          line: 1330
+          text: |-
+            Box::new(left(from).flat_map(move |t| match t {
+                                    Ok(t) => right(t),
+    - text: The first pattern knows the predicate and the object, name and “Ana”. The keys ordered by predicate give Ana at once, with no index to make.
+      show: [find]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 655
+          text: |-
+            self.dpos_quads(&encode_term_pair(predicate, object))
+                    } else {
+    - text: The keys that start with Ana and knows give Ben first. Those that start with Ben and knows give Dan, whose name is read. This row is written out before the next is made.
+      show: [row1]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 603
+          text: |-
+            self.dspo_quads(&encode_term_pair(subject, predicate))
+                    } else {
+        - file: cli/src/main.rs
+          line: 1986
+          text: self.state = match (self.add_more_data)(state) {
+    - text: Ben has no more triples of this kind, so the loop goes on to Ana’s next one, to Cara. She also leads to Dan, and his name is written a second time.
+      show: [row2]
+      code:
+        - file: lib/spareval/src/eval.rs
+          line: 1330
+          text: |-
+            Box::new(left(from).flat_map(move |t| match t {
+                                    Ok(t) => right(t),
+    - text: Cara also knows Eve, which gives the third row. Then no loop has more keys, and the answer ends.
+      show: [row3]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb.rs
+          line: 603
+          text: |-
+            self.dspo_quads(&encode_term_pair(subject, predicate))
+                    } else {
+sharing:
+  title: Two writes to Ana both succeed, and can leave her with two ages
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    both: true
+    label: RocksDB keys, with older ones kept
+  steps:
+    - text: A long query starts and takes a RocksDB snapshot, from which all of it reads. It finds that Ana is 31.
+      show: [read]
+      code:
+        - file: lib/oxigraph/src/sparql/mod.rs
+          line: 585
+          text: let reader = store.storage().snapshot();
+        - file: lib/oxigraph/src/storage/rocksdb_wrapper.rs
+          line: 446
+          text: |-
+            let snapshot = rocksdb_create_snapshot(db.db);
+                                assert!
+    - text: An update deletes Ana’s age and inserts 32. It reads the old age from a snapshot, and collects its changes in a batch of its own. It locks nothing.
+      show: [start first]
+      code:
+        - file: lib/oxigraph/src/sparql/update.rs
+          line: 561
+          text: .execute(DatasetView::new(storage.snapshot()))?
+        - file: lib/oxigraph/src/storage/rocksdb_wrapper.rs
+          line: 467
+          text: let batch = unsafe { rocksdb_writebatch_create() };
+    - text: An update of Ben and another of Ana run at the same time. Nothing makes them wait. The second update of Ana also reads 31.
+      show: [start second, start third]
+      code:
+        - file: lib/oxigraph/src/sparql/update.rs
+          line: 108
+          text: |-
+            .start_transaction()
+                            .map(|transaction| UpdateTransaction::Owned(transaction, storage))
+        - file: lib/oxigraph/src/sparql/update.rs
+          line: 561
+          text: .execute(DatasetView::new(storage.snapshot()))?
+    - text: The first update hands its batch to RocksDB, which writes it as a whole. Nothing checks whether another update has used the same triples.
+      show: [commit first]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb_wrapper.rs
+          line: 983
+          text: ffi_result!(rocksdb_write(self.db.db, self.db.write_options, self.batch))?;
+    - text: The others succeed too. The last one deletes the age 31, which is gone already, and adds 40. So Ana now has two ages, 32 and 40.
+      show: [commit second, commit third]
+      code:
+        - file: lib/oxigraph/src/sparql/update.rs
+          line: 565
+          text: self.transaction.remove(quad.as_ref());
+        - file: lib/oxigraph/src/storage/rocksdb_wrapper.rs
+          line: 983
+          text: ffi_result!(rocksdb_write(self.db.db, self.db.write_options, self.batch))?;
+    - text: The long query looks at Ana again and still finds 31, as its snapshot has not changed.
+      show: [see, end]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb_wrapper.rs
+          line: 448
+          text: rocksdb_readoptions_set_snapshot(options, snapshot);
+  note:
+    about: With the in-memory store it is different
+    text: Started without a folder for the data, Oxigraph keeps everything in its own in-memory store. There write transactions run one at a time.
+    code:
+      - file: lib/oxigraph/src/storage/memory.rs
+        line: 75
+        text: let transaction_guard = self.transaction_lock.lock();
+saving:
+  title: A commit is logged, but not forced to disk
+  picture:
+    kind: disk
+    files:
+      - name: Sorted files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sends an update that sets Ana’s age to 32. The keys to delete and to add are collected in a batch in memory.
+      show: [change, hold]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb_wrapper.rs
+          line: 942
+          text: |-
+            rocksdb_writebatch_put_cf(
+                            self.batch,
+    - text: At commit, RocksDB appends the batch to its write-ahead log and hands it to the operating system.
+      show: [log]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb_wrapper.rs
+          line: 983
+          text: ffi_result!(rocksdb_write(self.db.db, self.db.write_options, self.batch))?;
+        - repo: facebook/rocksdb
+          ref: v8.10.2
+          file: db/db_impl/db_impl_write.cc
+          line: 507
+          text: WriteToWAL(write_group, log_context.writer, log_used,
+    - text: The changes are then put into RocksDB’s table in memory, where queries see them.
+      show: [apply]
+      code:
+        - repo: facebook/rocksdb
+          ref: v8.10.2
+          file: db/db_impl/db_impl_write.cc
+          line: 564
+          text: w.status = WriteBatchInternal::InsertInto(
+    - text: The client is answered. Oxigraph leaves RocksDB’s sync option off, so the log has not been forced to disk. A power cut now can lose the change.
+      show: [answer]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb_wrapper.rs
+          line: 208
+          text: let write_options = rocksdb_writeoptions_create();
+        - repo: facebook/rocksdb
+          ref: v8.10.2
+          file: include/rocksdb/options.h
+          line: 1846
+          text: ': sync(false),'
+        - file: cli/src/main.rs
+          line: 1625
+          text: |-
+            .status(StatusCode::NO_CONTENT)
+                    .body(Body::empty())
+                    .map_err(internal_server_error)
+            }
+
+            fn store_target
+    - text: Later, when the tables in memory have filled up, RocksDB writes them to sorted files and forces those to disk.
+      show: [file]
+      code:
+        - file: lib/oxigraph/src/storage/rocksdb_wrapper.rs
+          line: 325
+          text: rocksdb_options_optimize_level_style_compaction(options, 512 * 1024 * 1024);
+        - repo: facebook/rocksdb
+          ref: v8.10.2
+          file: db/builder.cc
+          line: 350
+          text: |-
+            StopWatch sw(ioptions.clock, ioptions.stats, TABLE_SYNC_MICROS);
+                  *io_status = file_writer->Sync(ioptions.use_fsync);

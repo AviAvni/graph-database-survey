@@ -48,7 +48,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/cozodb/cozo-docs/blob/f0a1f24c0a89563d1053015490af63263ac09860/source/releases/v0.3.rst
     quote: 'multi-thread performances for RocksDB, since writing to the other backends are protected by a big lock, so they are effectively still single-threaded'
-    note: The default is in memory. With RocksDB, conflicting writes make at least one commit fail.
+    note: The default is in memory, where a long read also holds writes back, as our test showed. With RocksDB, conflicting writes make at least one commit fail.
   execution:
     value: Row by row; separate rules of one query can use several processors
     version: "0.7.6"

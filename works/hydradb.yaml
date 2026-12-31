@@ -1,0 +1,296 @@
+version: 0.6.0
+repo: hydra-db/hydradb
+ref: v0.6.0
+checked: 2026-12-31
+storing:
+  title: Keys in SlateDB, with an entry for each direction
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: HydraDB keeps the graph in SlateDB, a sorted key and value store whose files are objects in S3 or in a local directory. Each node is one record with its labels and properties.
+      show:
+        - id: kv
+          name: SlateDB keys
+          head: [key, value]
+          rows:
+            - [p0 vertex/…1, 'p0 Person, Ana, 31']
+            - [p1 vertex/…2, 'p1 Person, Ben, 25']
+      code:
+        - file: crates/graph-slate/src/keys.rs
+          line: 228
+          text: format!("cell/{cell_id}/vertex/{vertex_id:020}")
+        - file: crates/graph-slate/src/write.rs
+          line: 381
+          text: txn.put(vertex_key.as_bytes(), encode_vertex_metadata(next).as_slice())?;
+    - text: “Ana knows Ben” has a record of its own, with the type, both ends, an id and any properties.
+      show:
+        - id: kv
+          name: SlateDB keys
+          rows:
+            - [k0 rel/KNOWS/…1/…2/…, k0 Ana to Ben]
+      code:
+        - file: crates/graph-slate/src/keys.rs
+          line: 169
+          text: format!("cell/{cell_id}/rel/{edge_type}/{src:020}/{dst:020}/{relationship_id:020}")
+        - file: src/shard/write.rs
+          line: 3883
+          text: let value = encode_relationship_record(&record);
+    - text: Two short entries make hops quick, one filed under Ana for going out and one under Ben for coming in.
+      show:
+        - id: kv
+          name: SlateDB keys
+          rows:
+            - [p0 e/out/KNOWS/…1/…2, k0 Ana to Ben]
+            - [p1 e/in/KNOWS/…2/…1, k0 Ana to Ben]
+      code:
+        - file: src/shard/write.rs
+          line: 3861
+          text: txn.put(keys::out_edge(cell_id, edge_type, src, dst).as_bytes(), &edge_value)?;
+        - file: src/shard/write.rs
+          line: 3863
+          text: txn.put(keys::in_edge(cell_id, edge_type, dst, src).as_bytes(), &edge_value)?;
+    - text: A property that holds a single value also gets an index entry, without being asked. So a node can be found by its name.
+      show:
+        - id: kv
+          name: SlateDB keys
+          rows:
+            - [p0 vprop_idx/name/Ana/…1, p0 1]
+            - [p1 vprop_idx/name/Ben/…2, p1 2]
+      code:
+        - file: crates/graph-slate/src/keys.rs
+          line: 256
+          text: |-
+            "cell/{cell_id}/vprop_idx/{property}/{}",
+                    vertex_property_index_entry_suffix(encoded_value, vertex_id)
+        - file: crates/graph-slate/src/write.rs
+          line: 415
+          text: |-
+            txn.put(
+                            keys::vertex_property_index(cell_id, property, &encoded, vertex_id).as_bytes(),
+asking:
+  title: Each operator finishes all its rows before the next one
+  picture:
+    kind: plan
+    style: batch
+    size: all
+    tray: Rows
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Property index
+      - does: hop1
+        name: Expand KNOWS
+      - does: hop2
+        name: Expand KNOWS
+      - does: give
+        name: Project name
+    data:
+      name: Outgoing entries, sorted
+      zone: Disk
+      widths: [2, 2, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, KNOWS, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, KNOWS, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, KNOWS, p4 Eve]
+  steps:
+    - text: The published image runs the engine that the project calls experimental. It plans the query as operators, and each one takes all the rows of the one before it at once.
+      show: [plan]
+      code:
+        - file: Dockerfile
+          line: 162
+          text: GRAPH_CYPHER_ENGINE=experimental
+        - file: crates/cypher-engine/src/execute.rs
+          line: 2980
+          text: let rows = execute_binding_plan_in_context(read, input, None, seed, fixed).await?;
+    - text: Ana is found in the index on name, which HydraDB keeps by itself.
+      show: [find]
+      code:
+        - file: crates/cypher-engine/src/execute/vertex_scan.rs
+          line: 971
+          text: .seek_vertices_by_property_values_bounded(property.as_str(), &unique_values, read_limit)
+    - text: The first Expand reads the keys filed under Ana for KNOWS, then the relationship records, then the nodes Ben and Cara.
+      show: [hop1]
+      code:
+        - file: src/shard/query.rs
+          line: 438
+          text: let prefix = keys::out_prefix(cell_id, edge_type, src);
+        - file: src/shard/experimental_cypher.rs
+          line: 1324
+          text: self.read_expand_relationships(request.direction, &neighbors, true).await
+        - file: crates/cypher-engine/src/execute.rs
+          line: 4684
+          text: let mut hydrated = read.hydrate_vertices(&target_ids).await?;
+    - text: The second Expand does this for Ben and Cara together, with up to 16 reads of neighbour lists under way at once. A path may not use a relationship twice.
+      show: [hop2]
+      code:
+        - file: src/shard/experimental_cypher.rs
+          line: 1647
+          text: .buffered(RELATIONSHIP_EXPAND_CONCURRENCY);
+        - file: crates/cypher-engine/src/plan/lower.rs
+          line: 1648
+          text: clause_deferred.extend(distinct_relationships(&hop_names));
+    - text: With all the paths ready, the name is taken from each, giving Dan twice and Eve.
+      show: [give]
+      code:
+        - file: crates/cypher-engine/src/execute.rs
+          line: 824
+          text: .map(|item| evaluate_expression(&item.expression, binding_row).map(to_query_value))
+  note:
+    about: With a prepared index of neighbours it is different
+    text: A separate indexer process can build a compact index of each relationship type. When a query finds one, a hop reads it, together with the changes made since.
+    code:
+      - file: src/shard/experimental_cypher.rs
+        line: 1580
+        text: let Some(topology) = read.compiled_expansion_type(edge_type) else {
+sharing:
+  title: No locks, and a write that loses the race is run again
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: SlateDB records
+  steps:
+    - text: A long read takes a snapshot of what is already stored for good, and finds that Ana is 31. Every lookup in the query uses that snapshot.
+      show: [read]
+      code:
+        - file: src/shard/experimental_cypher.rs
+          line: 174
+          text: shard.storage.snapshot().await
+        - repo: hydra-db/slatedb
+          ref: dc109d0db774f8220366e9a766dccd3f4a335f05
+          file: slatedb/src/reader.rs
+          line: 120
+          text: max_seq = Some(self.oracle.last_remote_persisted_seq());
+    - text: A write first reads from a snapshot of its own and works out the new record. Then it opens a serialisable transaction. It locks nothing.
+      show: [start first]
+      code:
+        - file: src/shard/query.rs
+          line: 2126
+          text: let snapshot = crate::core::stage_watch::watched("mutation_snapshot", self.storage.snapshot()).await?;
+        - file: crates/graph-slate/src/scope_txn.rs
+          line: 74
+          text: let txn = writer.begin(IsolationLevel::SerializableSnapshot)?;
+    - text: A write to Ben and a second write to Ana run beside it. One server takes several writes at once, 16 by default.
+      show: [start second + start third]
+      code:
+        - file: crates/graph-slate/src/write_pipeline.rs
+          line: 378
+          text: let acquire = Arc::clone(&self.mutation_state().write_pipeline_gate)
+        - file: crates/graph-slate/src/write_pipeline.rs
+          line: 10
+          text: 'pub const MAX_PENDING_DURABLE_WRITES: usize = 16;'
+    - text: Commits go one at a time, in the order of numbers the writes drew. The first change becomes visible once its log object is stored.
+      show: [commit first]
+      code:
+        - file: crates/graph-slate/src/write_pipeline.rs
+          line: 245
+          text: |-
+            ticket.turn().await;
+                        ticket.submit();
+    - text: Ben’s write touched other records, so it commits as well.
+      show: [commit second]
+      code:
+        - repo: hydra-db/slatedb
+          ref: dc109d0db774f8220366e9a766dccd3f4a335f05
+          file: slatedb/src/transaction_manager.rs
+          line: 203
+          text: |-
+            let ww_conflict =
+                        inner.has_write_write_conflict(&txn_state.write_keys, txn_state.started_seq);
+    - text: The other write to Ana finds that her record changed since it was read. Nothing of it is written. It runs again on a new snapshot, and then commits.
+      show: [commit third]
+      code:
+        - file: src/shard/write.rs
+          line: 1680
+          text: if read.is_some_and(|read| seen.as_ref() != read.get(vertex_id)) {
+        - file: src/shard/query.rs
+          line: 2198
+          text: StatementApply::LostRace => continue,
+        - repo: hydra-db/slatedb
+          ref: dc109d0db774f8220366e9a766dccd3f4a335f05
+          file: slatedb/src/transaction_manager.rs
+          line: 212
+          text: inner.has_read_write_conflict(
+    - text: The long read looks again and still finds 31. SlateDB keeps older records while a snapshot may still need them.
+      show: [see, end, forget]
+      code:
+        - repo: hydra-db/slatedb
+          ref: dc109d0db774f8220366e9a766dccd3f4a335f05
+          file: slatedb/src/memtable_flusher/manifest_writer.rs
+          line: 835
+          text: self.db.snapshot_manager.min_active_seq(),
+  note:
+    about: With several servers it is different
+    text: One server at a time writes each part of a graph, called a cell. It holds a lease, kept as an object in the store, and SlateDB shuts out an older writer.
+    code:
+      - file: src/engine/writer_lease.rs
+        line: 273
+        text: .put_opts(&path, PutPayload::from(payload.clone()), PutOptions::from(mode))
+saving:
+  title: Answered once a log object is written, not synced on a local disk
+  picture:
+    kind: disk
+    files:
+      - name: SlateDB tables
+        holds: data
+      - name: SlateDB log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. The new record is put into a transaction in memory.
+      show: [change, hold]
+      code:
+        - file: src/shard/write.rs
+          line: 1703
+          text: apply_vertex_metadata_update_txn(&txn, cell_id, *vertex_id, previous.as_ref(), metadata, epoch, &mut generations).await?;
+    - text: On commit SlateDB adds it to its log buffer, which every 10 milliseconds is written out as a new object. In a local directory the file is not forced to disk.
+      show: [log]
+      code:
+        - file: crates/graph-slate/src/core/config.rs
+          line: 604
+          text: settings.flush_interval = self.wal_flush_interval_ms.map(Duration::from_millis);
+        - repo: hydra-db/slatedb
+          ref: dc109d0db774f8220366e9a766dccd3f4a335f05
+          file: slatedb/src/wal/slatedb/writer.rs
+          line: 540
+          text: .write_sst(wal_id.into(), &encoded_sst)
+        - repo: apache/arrow-rs-object-store
+          ref: v0.14.2
+          file: src/local.rs
+          line: 293
+          text: 'fsync: false,'
+    - text: Once the object is written, SlateDB counts the change as durable, and new reads see 32.
+      show: [apply]
+      code:
+        - repo: hydra-db/slatedb
+          ref: dc109d0db774f8220366e9a766dccd3f4a335f05
+          file: slatedb/src/db.rs
+          line: 2197
+          text: oracle.advance_durable_seq(seq);
+    - text: Only then is the client answered. A crash of the server now would keep the change, but a power cut can still lose it.
+      show: [answer]
+      code:
+        - file: crates/graph-slate/src/write_pipeline.rs
+          line: 447
+          text: None => durable.await?,
+  note:
+    about: With an object store such as S3 it is different
+    text: The log object goes over the network to the store, and the client is answered once the store has accepted it. A power cut on the server then does not take it away.
+    code:
+      - file: src/engine.rs
+        line: 313
+        text: Ok(remote_io::count_if_remote(&cloud_provider, store))
+      - file: crates/graph-slate/src/write_pipeline.rs
+        line: 447
+        text: None => durable.await?,

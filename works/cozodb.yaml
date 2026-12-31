@@ -1,0 +1,295 @@
+version: 0.7.6
+repo: cozodb/cozo
+ref: v0.7.6
+checked: 2026-12-31
+storing:
+  title: Tables of rows, as sorted keys and values in memory
+  picture:
+    kind: tables
+    zone: Memory
+  steps:
+    - text: CozoDB has no nodes or relationships of its own. Here the user makes two relations, which are tables. The table person has the id as its key, and holds the name and age.
+      show:
+        - id: person
+          name: person
+          head: [table, id, value]
+          rows:
+            - [person, p0 1, 'p0 Ana, 31']
+            - [person, p1 2, 'p1 Ben, 25']
+      code:
+        - file: cozo-core/src/runtime/relation.rs
+          line: 638
+          text: self.store_tx.put(&name_key, &meta_val)?;
+        - file: cozo-core/src/query/stored.rs
+          line: 282
+          text: let key = relation_store.encode_key_for_store(&extracted, span)?;
+    - text: Each row is stored as bytes. The key is the table’s number and the key columns, and the value holds the other columns. All tables share one sorted map in memory.
+      show:
+        - id: person
+          name: person
+          rows:
+            - [person, p2 3, 'p2 Cara, 42']
+      code:
+        - file: cozo-core/src/runtime/relation.rs
+          line: 262
+          text: |-
+            let mut ret = self.encode_key_prefix(len);
+                    for val in &tuple[0..len] {
+                        ret.encode_datavalue(val);
+        - file: cozo-core/src/storage/mem.rs
+          line: 41
+          text: 'store: Arc<ShardedLock<BTreeMap<Vec<u8>, Vec<u8>>>>,'
+    - text: “Ana knows Ben” is a row of the table knows, whose key is the two ids. Rows are sorted by their key, so all whom Ana knows stand together.
+      show:
+        - id: knows
+          name: knows
+          head: [table, fr, to]
+          rows:
+            - [knows, p0 1, p1 2]
+            - [knows, p0 1, p2 3]
+            - [knows, p1 2, p3 4]
+      code:
+        - file: cozo-core/src/data/tuple.rs
+          line: 33
+          text: |-
+            ret.extend(prefix_bytes);
+                    for val in self.as_ref().iter() {
+                        ret.encode_datavalue(val);
+        - file: cozo-core/src/storage/mem.rs
+          line: 189
+          text: rdr.range(lower.to_vec()..upper.to_vec())
+    - text: To find Ana by name without reading everybody, the user makes an index. It is one more run of sorted keys, with the name first and then the id.
+      show:
+        - id: byname
+          name: person by name
+          head: [name, id]
+          rows:
+            - [p0 Ana, p0 1]
+            - [p1 Ben, p1 2]
+            - [p2 Cara, p2 3]
+      code:
+        - file: cozo-core/src/runtime/relation.rs
+          line: 1282
+          text: col_defs.push(key.clone());
+        - file: cozo-core/src/runtime/relation.rs
+          line: 1349
+          text: self.store_tx.put(&key, &[])?;
+    - text: A row of knows is found by who knows. To ask quickly who knows Dan, the user makes another index, with the two ids swapped.
+      show:
+        - id: back
+          name: knows by to
+          beside: true
+          head: [to, fr]
+          rows:
+            - [p1 2, p0 1]
+            - [p2 3, p0 1]
+            - [p3 4, p1 2]
+      code:
+        - file: cozo-core/src/runtime/relation.rs
+          line: 1282
+          text: col_defs.push(key.clone());
+        - file: cozo-core/src/runtime/relation.rs
+          line: 1349
+          text: self.store_tx.put(&key, &[])?;
+asking:
+  title: Rules join sorted rows one at a time, and the answer is a set
+  picture:
+    kind: plan
+    style: row
+    set: true
+    query:
+      - '?[name] := *person{id: a, name: ''Ana''},'
+      - '           *knows{fr: a, to: b},'
+      - '           *knows{fr: b, to: c},'
+      - '           *person{id: c, name}'
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Read knows
+      - does: hop2
+        name: Read knows
+      - does: name
+        name: Read name
+      - does: other
+        name: Drop repeats
+      - does: give
+        name: Give all rows
+    data:
+      name: knows, sorted
+      zone: Memory
+      widths: [1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: The query is a rule in Datalog. Each line reads a table, and a shared letter joins it to the lines before. The joins run in the order they are written.
+      show: [plan]
+      code:
+        - file: cozo-core/src/query/compile.rs
+          line: 281
+          text: ret.join(right, prev_joiner_vars, right_joiner_vars, rel_app.span);
+        - file: cozo-core/src/query/eval.rs
+          line: 318
+          text: for item_res in rule.relation.iter(self, None, stores)? {
+    - text: The index on names, which the user makes, gives Ana’s id. Without it, finding her would mean reading every person.
+      show: [find]
+      code:
+        - file: cozo-core/src/query/compile.rs
+          line: 268
+          text: store.choose_index(&join_indices, rel_app.valid_at.is_some());
+        - file: cozo-core/src/query/ra.rs
+          line: 1373
+          text: |-
+            .scan_prefix(tx, &prefix)
+                                    .map(move |res_found|
+    - text: The first row of knows under Ana’s id leads to Ben, and the row under Ben’s id to Dan. Dan’s name is read by his id and put into a sorted set.
+      show: [row1]
+      code:
+        - file: cozo-core/src/query/ra.rs
+          line: 1373
+          text: |-
+            .scan_prefix(tx, &prefix)
+                                    .map(move |res_found|
+        - file: cozo-core/src/query/ra.rs
+          line: 1278
+          text: match self.storage.get(tx, key)? {
+        - file: cozo-core/src/query/eval.rs
+          line: 334
+          text: |-
+            out_store.put(item);
+                            }
+                        }
+                        poison.check()?;
+    - text: Ben has no more rows, so the join goes on to Ana’s next one, to Cara. She also leads to Dan. The set keeps his name only once.
+      show: [row2]
+      code:
+        - file: cozo-core/src/runtime/temp_store.rs
+          line: 60
+          text: self.inner.insert(tuple, false);
+    - text: Cara also leads to Eve. Only when the rule has read every row is the answer, Dan and Eve, collected and sent to the client.
+      show: [row3]
+      code:
+        - file: cozo-core/src/runtime/db.rs
+          line: 1655
+          text: 'let rows: Vec<Tuple> = scan.collect_vec();'
+sharing:
+  title: A running query holds back every write
+  picture:
+    kind: clients
+    keeps: one
+    locks: all
+    reads: snapshot
+    label: One sorted map in memory
+  steps:
+    - text: A long query starts. It takes a read lock on the whole map in memory, and keeps it until it ends. It finds that Ana is 31.
+      show: [read]
+      code:
+        - file: cozo-core/src/storage/mem.rs
+          line: 56
+          text: let rdr = self.store.read().unwrap();
+        - file: cozo-core/src/runtime/db.rs
+          line: 927
+          text: |-
+            self.transact()?
+                        };
+    - text: A write to set Ana’s age to 32 arrives. A write needs the whole map for itself before it starts, so it waits for the long query.
+      show: [wait first]
+      code:
+        - file: cozo-core/src/storage/mem.rs
+          line: 53
+          text: let wtr = self.store.write().unwrap();
+        - file: cozo-core/src/runtime/db.rs
+          line: 925
+          text: |-
+            self.transact_write()?
+                        } else {
+    - text: A write to Ben has to wait as well, although it changes someone else. So does another write to Ana.
+      show: [wait second + wait third]
+      code:
+        - file: cozo-core/src/storage/mem.rs
+          line: 53
+          text: let wtr = self.store.write().unwrap();
+    - text: The long query looks at Ana again and still finds 31, as nothing could change while it ran. Then it ends and lets go of the lock.
+      show: [see, end]
+      code:
+        - file: cozo-core/src/storage/mem.rs
+          line: 189
+          text: rdr.range(lower.to_vec()..upper.to_vec())
+        - file: cozo-core/src/runtime/db.rs
+          line: 943
+          text: |-
+            tx.commit_tx()?;
+                    }
+    - text: The waiting writes now get the lock one at a time, and each commits before the next starts. None of them is refused.
+      show: [go first, commit first, go second, commit second, go third, commit third]
+      code:
+        - file: cozo-core/src/storage/mem.rs
+          line: 53
+          text: let wtr = self.store.write().unwrap();
+        - file: cozo-core/src/storage/mem.rs
+          line: 170
+          text: wtr.insert(k, v);
+  note:
+    about: With the RocksDB engine it is different
+    text: With the RocksDB engine writes do not wait for reads or for each other. Each works on a snapshot, and one of two that change the same row fails at commit. The SQLite engine locks as described here.
+    code:
+      - file: cozo-core/src/storage/rocks.rs
+        line: 133
+        text: let db_tx = self.db.transact().set_snapshot(true).start();
+      - file: cozo-core/src/storage/rocks.rs
+        line: 208
+        text: Ok(self.db_tx.commit()?)
+      - file: cozo-core/src/storage/sqlite.rs
+        line: 73
+        text: Right(self.lock.write().unwrap())
+saving:
+  title: By default nothing is written to disk
+  picture:
+    kind: disk
+    files: []
+  steps:
+    - text: A client sets Ana’s age to 32. The server was started without naming a storage engine, so it keeps everything in memory. The new row first waits in the write’s own buffer.
+      show: [change, hold]
+      code:
+        - file: cozo-bin/src/server.rs
+          line: 43
+          text: default_value_t = String::from("mem")
+        - file: cozo-core/src/storage/mem.rs
+          line: 103
+          text: cache.insert(key.to_vec(), Some(val.to_vec()));
+    - text: At commit the row is put into the shared map in memory, where the whole graph lives.
+      show: [apply]
+      code:
+        - file: cozo-core/src/storage/mem.rs
+          line: 170
+          text: wtr.insert(k, v);
+    - text: Then the client gets the answer. No file was written, so after a restart the database is empty.
+      show: [answer]
+      code:
+        - file: cozo-core/src/runtime/db.rs
+          line: 943
+          text: |-
+            tx.commit_tx()?;
+                    }
+        - file: cozo-bin/src/server.rs
+          line: 392
+          text: Ok(res) => wrap_json(res),
+  note:
+    about: With a storage engine on disk it is different
+    text: Started with the SQLite engine, a commit goes through SQLite, which by its default forces it to disk. With the RocksDB engine a commit is not forced, so a power cut can lose the latest writes.
+    code:
+      - file: cozo-core/src/storage/sqlite.rs
+        line: 261
+        text: let query = r#"commit;"#;
+      - file: cozo-core/src/storage/rocks.rs
+        line: 133
+        text: let db_tx = self.db.transact().set_snapshot(true).start();

@@ -45,7 +45,7 @@ architecture:
     checked: 2026-12-28
     evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/src/core/lmdb/lmdb.h
     quote: 'only one write transaction may be active at a time'
-    note: 'From the bundled LMDB source. Cypher writes can run in parallel if optimistic_txn is turned on; it is off by default.'
+    note: 'From the bundled LMDB source. With optimistic_txn on, Cypher writes sent over RPC can run in parallel. It is off by default, and by the source code it does not reach writes sent over Bolt.'
   execution:
     value: Row by row, on one processor
     version: "4.5.2"
@@ -215,7 +215,7 @@ features:
     evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/src/server/bolt_handler.cpp
     quote: 'std::string err = FMA_FMT("receive {}, but explicit transactions are " "not currently supported.", ToString(type));'
     confirmed_by_run: true
-    note: Over Bolt each query is its own transaction. Grouping needs a stored procedure. The 4.5.2 code leaves durable off by default, although the docs say it is on.
+    note: 'Over Bolt each query is its own transaction. Grouping needs a stored procedure. The 4.5.2 code leaves durable off by default, although the docs say it is on. Over Bolt the success message is sent before the commit: in our test 2 of 10,505 writes were not yet visible to another client when their own client had its answer.'
   isolation_level:
     value: serializable
     version: "4.5.2"
@@ -236,7 +236,7 @@ features:
     evidence: https://github.com/TuGraph-family/tugraph-db/blob/v4.5.2/docs/en-US/source/5.installation%26running/7.tugraph-running.md
     quote: 'Turning off persistence can reduce the disk IO overhead when writing, but data may be lost in extreme cases'
     confirmed_by_run: true
-    note: The durable setting.
+    note: The durable setting. By the source code, a Bolt client gets its answer before the commit even with it on.
   # Running it
   embedded:
     value: yes

@@ -87,6 +87,8 @@ DISTANCE = """query q($source: int, $target: int) {
 
 # By default the server's cache may take 4,096 MB, which is all the memory that it gets here.
 CACHE = 1024
+# A query may read 1,000,000 relationships by default. Shortest paths of the large graph read more.
+EDGES = 100_000_000
 
 
 class Session(Client):
@@ -181,7 +183,8 @@ class Dgraph(System):
     synced = "--survive filesystem"
     note = (
         "DQL cannot order groups by their key, so the client sorts the cities. The server's cache "
-        "may take 4 GB by default, which does not fit in the memory limit, so it is set to 1 GB."
+        "may take 4 GB by default, which does not fit in the memory limit, so it is set to 1 GB. "
+        "The limit on how many relationships a query may read is raised."
     )
 
     def convert(self, people, knows, folder):
@@ -219,7 +222,8 @@ class Dgraph(System):
         start = (
             f"dgraph zero {quiet}{survive} > /tmp/zero.log 2>&1 &"
             " until [ -e /tmp/loaded ]; do sleep 0.05; done;"
-            f" exec dgraph alpha {quiet}{survive} --cache size-mb={CACHE} -p /dgraph/out/0/p"
+            f" exec dgraph alpha {quiet}{survive} --cache size-mb={CACHE}"
+            f" --limit query-edge={EDGES} -p /dgraph/out/0/p"
         )
         options = ["-v", f"{self.files}:/files:ro"]
         image = f"dgraph/dgraph:v{self.version}"

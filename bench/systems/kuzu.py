@@ -16,9 +16,11 @@ NEAREST = (
     "CALL QUERY_VECTOR_INDEX('Person', 'person_vector', $vector, 10, "
     "efs := {width}) WITH node AS p, distance ORDER BY distance LIMIT 10 "
 )
-NEAREST_KNOWN = NEAREST + (
-    "OPTIONAL MATCH (p)-[:KNOWS]->(f:Person) "
-    "RETURN collect(DISTINCT p.id), count(DISTINCT f.id), sum(DISTINCT f.id)"
+# As one query with the search, this reads every relationship, which takes 251 ms on the medium
+# graph. The two queries take 6.
+KNOWN_OF = (
+    "MATCH (p:Person)-[:KNOWS]->(f:Person) WHERE p.id IN $ids "
+    "RETURN count(DISTINCT f.id), sum(DISTINCT f.id)"
 )
 KNOWN_NEAREST = (
     "MATCH (a:Person {id: $id})-[:KNOWS* SHORTEST 1..2]->(b:Person) WHERE b.id <> $id "
@@ -68,7 +70,9 @@ class Connection(CypherClient):
         return [id for (id,) in found]
 
     def nearest_known(self, vector, width):
-        return self.rows(NEAREST_KNOWN.format(width=width), vector=vector)[0]
+        ids = self.nearest(vector, width)
+        [known] = self.rows(KNOWN_OF, ids=ids)
+        return [ids, *known]
 
     def known_nearest(self, id, vector):
         return [id for (id,) in self.rows(KNOWN_NEAREST, id=id, vector=vector)]
@@ -91,6 +95,8 @@ class Kuzu(System):
     with_vectors = None  # the file with people and vectors, if there is one
     note = (
         "Kuzu allows one write transaction at a time, so the eight clients queue their writes. "
+        "A vector search followed by the people whom the found ones know is two queries, because "
+        "one query would read every relationship. "
         "Shortest paths look at most 30 steps far, the default limit. The ids that a request "
         "starts from are part of the query text, because Kuzu does not use its index for numbers "
         "that its Python library sends as parameters."

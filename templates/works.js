@@ -322,9 +322,9 @@ const pictures = {
         else { s.put(`own${lane}`, { ...box(side(who), 44, 96, 72, chip(who, age), `p${who} big hot`), round: 7 }).beat(300); s.drop(`own${lane}`); value(who); }
         mine.delete(lane);
       },
-      fail(lane) { finish(lane, "✕"); unlock(lane); if (p.keeps === "versions") { s.dropAll(`v${mine.get(lane)}`); version -= 1; } s.drop(`own${lane}`); mine.delete(lane); },
+      fail(lane) { s.put(`lane${lane}`, { fade: 1 }); finish(lane, "✕"); unlock(lane); if (p.keeps === "versions") { s.dropAll(`v${mine.get(lane)}`); version -= 1; } s.drop(`own${lane}`); mine.delete(lane); },
       forget() { if (p.keeps === "versions") { for (let n = 1; n < current; n++) if (n > 1 || !open.has("read")) s.dropAll(`v${n}`); } else if (p.keeps === "values") { for (const who of [0, 1]) for (let n = 0; n < kept[who].length - 1; n++) if (n > 0 || who || !open.has("read")) s.drop(`old${who}${n}`); } },
-      end() { finish("read", "✓"); s.drop("hold"); for (const [id, thing] of s.now) if (thing.look?.includes(" hot")) s.put(id, { look: thing.look.replace(" hot", "") }); },
+      end() { finish("read", "✓"); s.drop("hold"); for (const [id, thing] of s.now) if (thing.look?.includes(" hot")) s.put(id, { look: thing.look.replace(" hot", "") }); kept[0].slice(0, -1).forEach((_, n) => { if (s.now.has(`old0${n}`)) s.put(`old0${n}`, { look: "p0 pale" }); }); },
     };
     const total = p.steps.length, each = 5.3 / total;
     p.steps.forEach((part, k) => {

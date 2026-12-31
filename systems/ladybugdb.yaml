@@ -236,10 +236,10 @@ features:
   isolation_level:
     value: serializable
     version: "0.24.1"
-    checked: 2026-12-27
+    checked: 2026-12-31
     evidence: https://github.com/LadybugDB/ladybug-docs/blob/main/src/content/docs/cypher/transaction.md
     quote: 'Ladybug implements a transaction management subsystem that is atomic, durable and supports serializability.'
-    note: As documented. The code now allows concurrent writers and mentions MVCC snapshot isolation.
+    note: 'As documented. With the default settings it is weaker, as in snapshot isolation: in our test on 0.24.1, two transactions that each read what the other changed both committed.'
   concurrent_writers:
     value: yes
     version: "0.24.1"

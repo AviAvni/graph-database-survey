@@ -1,0 +1,267 @@
+version: 0.11.3
+repo: kuzudb/kuzu
+ref: v0.11.3
+checked: 2026-12-31
+storing:
+  title: Columns for people, and packed lists of who knows whom, in one file
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: A table for people is declared first. Each person gets a number, the row in that table, and names and ages are stored apart, each in a column of its own.
+      show:
+        - id: people
+          name: People, column by column
+          head: [no., '0', '1', '2', '3', '4']
+          rows:
+            - [name, p0 Ana, p1 Ben, p2 Cara, p3 Dan, p4 Eve]
+            - [age, p0 31, p1 25, p2 42, p3 37, p4 29]
+      code:
+        - file: src/storage/table/node_table.cpp
+          line: 234
+          text: |-
+            columns[columnID] = ColumnFactory::createColumn(columnName, property.getType().copy(),
+                        dataFH, mm, shadowFile, enableCompression);
+        - file: src/storage/table/node_table.cpp
+          line: 317
+          text: nodeOffset - StorageUtils::getStartOffsetOfNodeGroup(scanState.nodeGroupIdx);
+    - text: The name is the table’s key. A hash index, kept in the same file, leads from a name to the person’s number.
+      show:
+        - id: index
+          name: Index on name
+          rows:
+            - [p0 Ana 0, p1 Ben 1, p2 Cara 2, p3 Dan 3, p4 Eve 4]
+      code:
+        - file: src/storage/table/node_table.cpp
+          line: 245
+          text: |-
+            indexes.push_back(IndexHolder{PrimaryKeyIndex::createNewIndex(indexInfo,
+                    storageManager->isInMemory(), *mm, pageAllocator, shadowFile)});
+    - text: Lists of who knows whom stand one after another, ordered by the person they start from. Two more columns say where each list ends and how long it is.
+      show:
+        - id: fwd
+          name: KNOWS, going out
+          head: [from, ends, long, to, '']
+          rows:
+            - [p0 Ana, '2', '2', k0 Ben, k1 Cara]
+            - [p1 Ben, '3', '1', k2 Dan, '']
+            - [p2 Cara, '5', '2', k3 Dan, k4 Eve]
+      code:
+        - file: src/storage/table/rel_table_data.cpp
+          line: 78
+          text: |-
+            csrHeaderColumns.offset = std::make_unique<Column>(csrOffsetColumnName, LogicalType::UINT64(),
+                    dataFH, mm, shadowFile, enableCompression, false /* requireNullColumn */);
+        - file: src/storage/table/rel_table_data.cpp
+          line: 94
+          text: columns[NBR_ID_COLUMN_ID] = std::move(nbrIDColumn);
+        - file: src/storage/table/csr_node_group.cpp
+          line: 224
+          text: const auto csrListLength = nodeGroupScanState.header->getCSRLength(offsetInGroup);
+    - text: By default every relationship is stored a second time, in lists ordered by the person it leads to. So “who knows Dan?” is one list too.
+      show:
+        - id: bwd
+          name: KNOWS, coming in
+          head: [to, ends, long, from, '']
+          rows:
+            - [p1 Ben, '1', '1', k0 Ana, '']
+            - [p2 Cara, '2', '1', k1 Ana, '']
+            - [p3 Dan, '4', '2', k2 Ben, k3 Cara]
+            - [p4 Eve, '5', '1', k4 Cara, '']
+      code:
+        - file: cmake/templates/system_config.h.in
+          line: 43
+          text: static constexpr ExtendDirection DEFAULT_EXTEND_DIRECTION = ExtendDirection::BOTH;
+        - file: src/storage/table/rel_table.cpp
+          line: 139
+          text: 'for (auto direction : relGroupEntry->getRelDataDirections()) {'
+asking:
+  title: In batches, one stage after another
+  picture:
+    kind: plan
+    style: batch
+    size: 2,048
+    tray: Batch
+    query:
+      - 'MATCH (a:Person {name: ''Ana''})'
+      - '      -[:KNOWS]->(b)-[:KNOWS]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow KNOWS
+      - does: hop2
+        name: Follow KNOWS
+      - does: name
+        name: Read names
+      - does: give
+        name: Give to client
+    data:
+      name: KNOWS lists
+      zone: Disk
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: The query becomes a plan that works in stages. A stage takes rows in batches of up to 2,048, and leaves what it found in a table in memory for the next one.
+      show: [plan]
+      code:
+        - file: src/main/client_context.cpp
+          line: 540
+          text: auto bestPlan = planner.planStatement(*boundStatement);
+        - file: CMakeLists.txt
+          line: 121
+          text: set(KUZU_VECTOR_CAPACITY_LOG2 11)
+        - file: src/planner/plan/plan_join_order.cpp
+          line: 583
+          text: |-
+            appendHashJoin(joinNodeIDs, JoinType::INNER, rightPlanProbeCopy, leftPlanBuildCopy,
+                                rightPlanProbeCopy);
+    - text: The name is the key, so the hash index leads straight to Ana’s number.
+      show: [find]
+      code:
+        - file: src/processor/operator/scan/primary_key_scan_node_table.cpp
+          line: 60
+          text: if (!table.lookupPK(transaction, indexVector, pos, nodeOffset)) {
+    - text: The first stage reads Ana’s list, which names Ben and Cara. Their numbers are also marked, so that the next stage reads only these people.
+      show: [hop1]
+      code:
+        - file: src/storage/table/csr_node_group.cpp
+          line: 232
+          text: persistentChunkGroup->scan(transaction, tableState, nodeGroupScanState, startRow, numToScan);
+        - file: src/processor/operator/semi_masker.cpp
+          line: 93
+          text: localState->maskSingleTable(nodeID.offset);
+    - text: The next stage takes the marked people and reads their lists, one person at a time. Ben gives Dan, and Cara gives Dan and Eve.
+      show: [hop2]
+      code:
+        - file: src/storage/table/node_group.cpp
+          line: 195
+          text: applySemiMaskFilter(state, numRowsToScan, state.outState->getSelVectorUnsafe());
+        - file: src/storage/table/csr_node_group.cpp
+          line: 48
+          text: |-
+            tableScanState.setNodeIDVectorToFlat(
+                    tableScanState.cachedBoundNodeSelVector[tableScanState.currBoundNodeIdx]);
+    - text: Last, the names of Dan and Eve are read from the name column and matched with the rows that wait for them. Dan is returned twice, once through each friend.
+      show: [give]
+      code:
+        - file: src/processor/operator/hash_join/hash_join_probe.cpp
+          line: 62
+          text: auto numMatchedTuples = sharedState->getHashTable()->matchFlatKeys(keyVectors,
+        - file: src/processor/operator/result_collector.cpp
+          line: 48
+          text: localTable->append(payloadAndMarkVectors);
+sharing:
+  title: Readers keep their view, and only one write runs at a time
+  picture:
+    kind: clients
+    keeps: values
+    locks: all
+    reads: snapshot
+  steps:
+    - text: A long read starts. It notes how far the commits have got, and from then on sees only what was committed by that point.
+      show: [read]
+      code:
+        - file: src/transaction/transaction_manager.cpp
+          line: 27
+          text: std::make_unique<Transaction>(clientContext, type, ++lastTransactionID, lastTimestamp);
+        - file: src/storage/table/update_info.cpp
+          line: 51
+          text: if (current->version <= transaction->getStartTS()) {
+    - text: A write starts beside it. It leaves the old age where it is and puts the new one in memory, marked as its own, so that nobody else sees it.
+      show: [start first]
+      code:
+        - file: src/storage/table/update_info.cpp
+          line: 126
+          text: |-
+            auto newInfo = std::make_unique<VectorUpdateInfo>(memoryManager, transaction->getID(),
+                        dataType.copy());
+    - text: Two more writes arrive. By default only one write can be open, so both are refused at once, even the one that changes Ben. Their clients have to try again.
+      show: [fail second + fail third]
+      code:
+        - file: src/transaction/transaction_manager.cpp
+          line: 33
+          text: if (!clientContext.getDBConfig()->enableMultiWrites && hasActiveWriteTransactionNoLock()) {
+        - file: src/main/db_config.cpp
+          line: 30
+          text: enableMultiWrites{false}
+    - text: The first write commits. Its change is now marked with the number of this commit, and reads that start later see 32.
+      show: [commit first]
+      code:
+        - file: src/transaction/transaction_manager.cpp
+          line: 63
+          text: |-
+            lastTimestamp++;
+                    transaction->commitTS = lastTimestamp;
+        - file: src/storage/undo_buffer.cpp
+          line: 226
+          text: undoRecord.vectorUpdateInfo->version = commitTS;
+    - text: The long read looks at Ana again and still finds 31, because the change was committed after it started. Then it ends.
+      show: [see, end]
+      code:
+        - file: src/storage/table/column_chunk.cpp
+          line: 68
+          text: if (const auto vectorInfo = updateInfo->getVectorInfo(transaction, idx);
+saving:
+  title: Log on disk first, then answer
+  picture:
+    kind: disk
+    files:
+      - name: Data file
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. The new value waits in memory, and a note of the change is kept with the transaction.
+      show: [change, hold]
+      code:
+        - file: src/storage/table/column_chunk.cpp
+          line: 198
+          text: const auto vectorUpdateInfo = updateInfo->update(data->getMemoryManager(), transaction,
+        - file: src/storage/table/node_table.cpp
+          line: 501
+          text: wal.logNodeUpdate(tableID, nodeUpdateState.columnID, nodeOffset,
+    - text: On commit, the change is marked as committed in memory and added to the write-ahead log, and the log is forced to disk.
+      show: [apply, log, force]
+      code:
+        - file: src/transaction/transaction.cpp
+          line: 63
+          text: undoBuffer->commit(commitTS);
+        - file: src/storage/wal/wal.cpp
+          line: 29
+          text: |-
+            localWAL.writer->flush(*writer);
+                flushAndSyncNoLock();
+        - file: src/storage/wal/wal.cpp
+          line: 58
+          text: writer->sync();
+    - text: Only then does the client get its answer.
+      show: [answer]
+      code:
+        - file: src/main/client_context.cpp
+          line: 654
+          text: |-
+            (context.isAutoTransaction() && commitIfAuto(action))) {
+                        context.commit();
+    - text: Later, a checkpoint writes the change into the data file and empties the log. By default that is when the log passes 16 MB, or when the database is closed.
+      show: [file, empty]
+      code:
+        - file: src/include/main/database.h
+          line: 74
+          text: bool autoCheckpoint = true, uint64_t checkpointThreshold = 16777216 /* 16MB */,
+        - file: src/storage/shadow_file.cpp
+          line: 76
+          text: dataFileInfo->syncFile();
+        - file: src/main/database.cpp
+          line: 144
+          text: transactionManager->checkpoint(clientContext);

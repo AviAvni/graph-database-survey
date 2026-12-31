@@ -1,0 +1,297 @@
+version: 2.18.6.1
+repo: skaiworldwide-oss/agensgraph
+ref: v2.18.6.1
+checked: 2026-12-31
+storing:
+  title: 'PostgreSQL tables: one for each label, one row for each thing'
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: A graph is a PostgreSQL schema, and each label is a table. Every person is a row in the table person, with an id and one column that holds all properties as JSON.
+      show:
+        - id: person
+          name: person, first rows
+          head: [id, properties]
+          rows:
+            - ['3.1', 'p0 {"name":"Ana","age":31}']
+            - ['3.2', 'p1 {"name":"Ben","age":25}']
+      code:
+        - file: src/backend/catalog/ag_graph.c
+          line: 310
+          text: schemaoid = CreateSchemaCommand(schemaStmt, queryString,
+        - file: src/backend/parser/parse_utilcmd.c
+          line: 5238
+          text: prop_map->typeName = makeTypeName("jsonb");
+        - file: src/backend/parser/parse_utilcmd.c
+          line: 5243
+          text: return list_make2(id, prop_map);
+    - text: The id is made of the label’s number and a running number within the label. So an id also says which table the row is in.
+      show:
+        - id: person
+          name: person
+          rows:
+            - ['3.3', 'p2 {"name":"Cara","age":42}']
+      code:
+        - file: src/backend/parser/parse_utilcmd.c
+          line: 5457
+          text: "fcgraphid = makeFuncCall(SystemFuncName(\"graphid\"),\n\t\t\t\t\t\t\t list_make2(fclabid, fcnextval),"
+        - file: src/backend/utils/adt/graph.c
+          line: 112
+          text: GraphidSet(&id, (uint16) labid_i4, (uint64) locid_i8);
+    - text: Each relationship type is a table too. “Ana knows Ben” is one row, with an id, the ids of both ends and any properties.
+      show:
+        - id: knows
+          name: knows, first rows
+          head: [id, start, end]
+          rows:
+            - [k0 4.1, p0 3.1, p1 3.2]
+            - [k1 4.2, p0 3.1, p2 3.3]
+            - [k2 4.3, p1 3.2, p3 3.4]
+      code:
+        - file: src/backend/parser/parse_utilcmd.c
+          line: 5269
+          text: start->colname = AG_START_ID;
+        - file: src/backend/parser/parse_utilcmd.c
+          line: 5275
+          text: end->colname = AG_END_ID;
+        - file: src/backend/parser/parse_utilcmd.c
+          line: 5295
+          text: return list_make4(id, start, end, prop_map);
+    - text: A relationship table gets two sorted indexes, one by start then end, one by end then start. So a hop can go either way.
+      show:
+        - id: out
+          name: start, end
+          rows:
+            - [p0 3.1, p1 3.2]
+            - [p0 3.1, p2 3.3]
+            - [p1 3.2, p3 3.4]
+        - id: in
+          name: end, start
+          beside: true
+          rows:
+            - [p1 3.2, p0 3.1]
+            - [p2 3.3, p0 3.1]
+            - [p3 3.4, p1 3.2]
+      code:
+        - file: src/backend/parser/parse_utilcmd.c
+          line: 5338
+          text: start_idx->indexParams = list_make2(start_col, end_col);
+        - file: src/backend/parser/parse_utilcmd.c
+          line: 5345
+          text: end_idx->indexParams = list_make2(end_col, start_col);
+asking:
+  title: PostgreSQL joins the tables, one row at a time
+  picture:
+    kind: plan
+    style: row
+    query:
+      - 'MATCH (a:person {name: ''Ana''})'
+      - '      -[:knows]->(b)-[:knows]->(c)'
+      - RETURN c.name
+    plan:
+      - does: find
+        name: Index
+      - does: hop1
+        name: Follow knows
+      - does: hop2
+        name: Follow knows
+      - does: other
+        name: Not the same twice?
+      - does: name
+        name: Read name
+      - does: give
+        name: Give to client
+    data:
+      name: Index of knows by start
+      zone: Disk
+      widths: [1, 1]
+      rows:
+        - of: 0
+          cells: [p0 Ana, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, p4 Eve]
+  steps:
+    - text: The Cypher becomes an ordinary PostgreSQL query that joins the tables. PostgreSQL chooses how to join them by cost. The picture shows nested loops, which suit one starting person.
+      show: [plan]
+      code:
+        - file: src/backend/parser/parse_graph.c
+          line: 4291
+          text: qual = addQualRelPath(pstate, qual, prev_crel, prev_edge,
+        - file: src/backend/executor/nodeNestloop.c
+          line: 159
+          text: innerTupleSlot = ExecProcNode(innerPlan);
+    - text: '{name: ''Ana''} becomes a plain test on the JSON column. With an index on names, which the user makes, it finds Ana’s row without reading everybody.'
+      show: [find]
+      code:
+        - file: src/backend/parser/parse_graph.c
+          line: 6130
+          text: "expr = make_op(ctx->pstate, list_make1(makeString(\"=\")),\n\t\t\t\t\t\t\t   lval, rval, ctx->pstate->p_last_srf, -1);"
+        - file: src/backend/executor/nodeIndexscan.c
+          line: 131
+          text: while (index_getnext_slot(scandesc, direction, slot))
+    - text: The index of knows leads from Ana to Ben, and from Ben to Dan. Each node is also looked up by its id. This row goes to the client before the next one is made.
+      show: [row1]
+      code:
+        - file: src/backend/parser/parse_utilcmd.c
+          line: 5338
+          text: start_idx->indexParams = list_make2(start_col, end_col);
+        - file: src/backend/parser/parse_graph.c
+          line: 4272
+          text: qual = addQualNodeIn(pstate, qual, vertex,
+        - file: src/backend/executor/nodeNestloop.c
+          line: 108
+          text: outerTupleSlot = ExecProcNode(outerPlan);
+    - text: Ben knows nobody else, so the join goes back to Ana’s next relationship, to Cara, who knows Dan. A test makes sure the two relationships of a row differ.
+      show: [row2]
+      code:
+        - file: src/backend/parser/parse_graph.c
+          line: 5819
+          text: ne->opfuncid = F_GRAPHID_NE;
+        - file: src/backend/executor/nodeNestloop.c
+          line: 151
+          text: ExecReScan(innerPlan);
+    - text: Cara also knows Eve, which gives the last row. Then no step has more, and the query ends.
+      show: [row3]
+      code:
+        - file: src/backend/executor/nodeIndexscan.c
+          line: 131
+          text: while (index_getnext_slot(scandesc, direction, slot))
+sharing:
+  title: Writers lock rows, and a waiting write checks the new row
+  picture:
+    kind: clients
+    keeps: values
+    locks: record
+    reads: snapshot
+    label: Rows, with older versions kept
+  steps:
+    - text: A long read starts. By default the level is read committed, so this one query takes a snapshot of what has committed. It finds that Ana is 31, and locks no row.
+      show: [read]
+      code:
+        - file: src/backend/tcop/pquery.c
+          line: 505
+          text: PushActiveSnapshot(GetTransactionSnapshot());
+        - file: src/backend/utils/misc/guc_tables.c
+          line: 5235
+          text: XACT_READ_COMMITTED, isolation_level_options,
+    - text: A write changes Ana. It leaves the old row in place and writes a new version, marking the old one as replaced by this transaction.
+      show: [start first]
+      code:
+        - file: src/backend/executor/execCypherSet.c
+          line: 687
+          text: result = table_tuple_update(resultRelationDesc, ctid, elemTupleSlot,
+        - file: src/backend/access/heap/heapam.c
+          line: 4253
+          text: RelationPutHeapTuple(relation, newbuf, heaptup, false); /* insert new tuple */
+    - text: A write to Ben runs at the same time. Another write to Ana finds that her row is being changed, and waits for that transaction to end.
+      show: [start second + wait third]
+      code:
+        - file: src/backend/access/heap/heapam.c
+          line: 3714
+          text: XactLockTableWait(xwait, relation, &oldtup.t_self,
+    - text: The first write commits. The waiting one locks the newest version of Ana’s row, runs its match again on it, and writes its change on top.
+      show: [commit first, go third]
+      code:
+        - file: src/backend/executor/execCypherSet.c
+          line: 760
+          text: result = table_tuple_lock(resultRelationDesc, ctid,
+        - file: src/backend/executor/execCypherSet.c
+          line: 798
+          text: epqslot = recheckElement(mgstate, scanrelid,
+    - text: The other two writes commit as well.
+      show: [commit second, commit third]
+      code:
+        - file: src/backend/access/transam/xact.c
+          line: 1508
+          text: TransactionIdCommitTree(xid, nchildren, children);
+    - text: The long read looks at Ana again. The newer versions were committed after its snapshot, so it still finds 31. Old versions are cleared away later.
+      show: [see, end + forget]
+      code:
+        - file: src/backend/access/heap/heapam_visibility.c
+          line: 1111
+          text: "if (XidInMVCCSnapshot(xmax, snapshot))\n\t\t\treturn true;"
+        - file: src/backend/access/heap/pruneheap.c
+          line: 785
+          text: heap_page_prune_execute(buffer, false,
+  note:
+    about: Sometimes the waiting write fails instead
+    text: At repeatable read or serializable, or if the query had already written something before this SET, the waiting write gets an error and the client has to try again.
+    code:
+      - file: src/backend/executor/execCypherSet.c
+        line: 719
+        text: if (IsolationUsesXactSnapshot())
+      - file: src/backend/executor/execCypherSet.c
+        line: 712
+        text: if (plan->nr_modify > 0)
+saving:
+  title: The log is forced to disk before the client is answered
+  picture:
+    kind: disk
+    files:
+      - name: Data files
+        holds: data
+      - name: Write-ahead log
+        holds: log
+  steps:
+    - text: A client sets Ana’s age to 32. PostgreSQL writes a new version of her row into a page in memory. It does not count until the transaction commits.
+      show: [change, apply]
+      code:
+        - file: src/backend/executor/execCypherSet.c
+          line: 687
+          text: result = table_tuple_update(resultRelationDesc, ctid, elemTupleSlot,
+        - file: src/backend/access/heap/heapam.c
+          line: 4253
+          text: RelationPutHeapTuple(relation, newbuf, heaptup, false); /* insert new tuple */
+    - text: The change is also noted in the write-ahead log. At first the note is only in memory.
+      show: [log]
+      code:
+        - file: src/backend/access/heap/heapam.c
+          line: 4325
+          text: recptr = log_heap_update(relation, buffer,
+    - text: A statement sent on its own commits at once. The commit is added to the log, and by default the log is forced to disk before the commit goes on.
+      show: [force]
+      code:
+        - file: src/backend/access/transam/xact.c
+          line: 1502
+          text: XLogFlush(XactLastRecEnd);
+        - file: src/backend/access/transam/xlog.c
+          line: 2550
+          text: issue_xlog_fsync(openLogFile, openLogSegNo, tli);
+        - file: src/backend/utils/misc/guc_tables.c
+          line: 5339
+          text: "&synchronous_commit,\n\t\tSYNCHRONOUS_COMMIT_ON, synchronous_commit_options,"
+    - text: Only then is the client told that the change is done.
+      show: [answer]
+      code:
+        - file: src/backend/tcop/postgres.c
+          line: 1310
+          text: finish_xact_command();
+        - file: src/backend/tcop/postgres.c
+          line: 1341
+          text: EndCommand(&qc, dest, false);
+    - text: Changed pages reach the data files later. A checkpoint, by default at least every 5 minutes, makes sure of it. After a crash, the log since the last checkpoint is replayed.
+      show: [file, clear]
+      code:
+        - file: src/backend/access/transam/xlog.c
+          line: 7568
+          text: CheckPointBuffers(flags);
+        - file: src/backend/access/transam/xlogrecovery.c
+          line: 1850
+          text: ApplyWalRecord(xlogreader, record, &replayTLI);
+        - file: src/backend/utils/misc/guc_tables.c
+          line: 3099
+          text: "&CheckPointTimeout,\n\t\t300, 30, 86400,"
+  note:
+    about: With synchronous_commit off it is different
+    text: With the setting synchronous_commit off, the client is answered before the log is forced to disk. A crash can then lose the latest commits.
+    code:
+      - file: src/backend/access/transam/xact.c
+        line: 1499
+        text: synchronous_commit > SYNCHRONOUS_COMMIT_OFF) ||

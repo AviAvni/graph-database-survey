@@ -119,5 +119,13 @@ def test_an_index_that_never_finds_enough_has_no_time(searches, monkeypatch):
 
 
 def test_the_same_person_twice_is_wrong(searches):
-    with pytest.raises(Wrong):
-        searches.check_people([1] * 10)
+    for ids in ([1] * 10, [1, 1], list(range(1, 12))):
+        with pytest.raises(Wrong):
+            searches.check_people(ids)
+
+
+def test_people_that_an_index_leaves_out_count_as_not_found(searches, monkeypatch):
+    monkeypatch.setattr(Exact, "nearest", lambda self, v, width: self.order(v)[: min(10, width)])
+    searches.system.narrowest = 1
+    found = searches.run("nearest_95")
+    assert found["tries"][8] == pytest.approx(0.8) and found["width"] == 10

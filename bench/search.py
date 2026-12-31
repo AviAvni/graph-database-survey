@@ -45,10 +45,11 @@ class Searches:
         self.start, self.known = whole[1 : self.people + 2], whole[self.people + 2 :]
 
     def check_people(self, ids: list[int]) -> None:
-        """Ten different people, whether or not they are the right ones."""
+        """At most ten different people, whether or not they are the right ones. An index may find
+        fewer, and those that are missing count as not found."""
         real = all(isinstance(id, int) and 1 <= id <= self.people for id in ids)
-        if len(ids) != NEAREST or len(set(ids)) != NEAREST or not real:
-            raise Wrong(f"expected the ids of ten different people, got {ids}")
+        if len(ids) > NEAREST or len(set(ids)) != len(ids) or not real:
+            raise Wrong(f"expected the ids of up to ten different people, got {ids}")
 
     def known_by(self, ids: list[int]) -> list[int]:
         """How many people at least one of these knows, and the sum of their ids."""

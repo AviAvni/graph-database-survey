@@ -3,8 +3,8 @@
 {% block title %}Licences{% endblock %}
 {% block main %}
 {% set open = rows | selectattr("open_source") | list %}
-<h1>{{ open | length }} of {{ rows | length }} are open source</h1>
-<p class="lead">Open source here means a licence approved by the Open Source Initiative. The others publish their code but limit how you may use it, most often by forbidding you to sell it as a hosted service. This is a summary, not legal advice.</p>
+<h1>Licences</h1>
+<p class="lead">{{ open | length }} of the {{ rows | length }} systems are open source, which here means a licence approved by the Open Source Initiative. The others publish their code but limit how you may use it, most often by forbidding you to sell it as a hosted service. This is a summary, not legal advice.</p>
 <div class="scroll">
 <table>
   <thead><tr>

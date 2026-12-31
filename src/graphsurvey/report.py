@@ -624,6 +624,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             text = json.dumps(sides, ensure_ascii=False)
             script = f"(globalThis.howTheyWork ??= {{}})[{json.dumps(row['id'])}] = {text};\n"
             (out / "works" / f"{row['id']}.js").write_text(script)
+    shutil.copytree(root / "templates" / "fonts", out / "fonts")
     (out / "logos").mkdir()
     for id in sorted(logos & by_id.keys()):
         shutil.copyfile(root / "logos" / f"{id}.png", out / "logos" / f"{id}.png")

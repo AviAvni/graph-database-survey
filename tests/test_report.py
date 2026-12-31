@@ -3,6 +3,7 @@ import io
 import json
 import re
 import shutil
+import subprocess
 from datetime import date
 from pathlib import Path
 
@@ -16,6 +17,8 @@ from graphsurvey.trends import compare_years, trend_view
 from graphsurvey.validate import load_survey
 
 ROOT = Path(__file__).parent.parent
+MAC_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which(MAC_CHROME)
 
 
 @pytest.fixture
@@ -33,7 +36,7 @@ def site(root, name="site"):
     pages = {
         str(p.relative_to(root / name)): p.read_text()
         for p in sorted((root / name).rglob("*"))
-        if p.is_file() and p.suffix != ".png"
+        if p.is_file() and p.suffix not in {".png", ".woff2"}
     }
     return pages, missing
 
@@ -508,3 +511,16 @@ def test_links_to_a_part_of_a_page_lead_somewhere(copy):
     for name in ("index.html", "method.html", "compare.html"):
         for page, part in re.findall(r'href="([^":#?]*)#([^"]+)"', pages[name]):
             assert f'id="{part}"' in pages[page or name], (name, page, part)
+
+
+@pytest.mark.skipif(not CHROME, reason="Chrome is not installed")
+def test_how_they_work_opens_with_one_question(copy):
+    site(copy)
+    command = [CHROME, "--headless=new", "--disable-gpu", "--no-first-run"]
+    command += [f"--user-data-dir={copy / 'chrome'}", "--virtual-time-budget=5000", "--dump-dom"]
+    page = (copy / "site" / "works.html").as_uri()
+    done = subprocess.run([*command, page], capture_output=True, text=True, timeout=60)
+    tabs = re.findall(r'<button[^>]*role="tab"[^>]*>', done.stdout)
+    assert [tab.count('aria-selected="true"') for tab in tabs] == [1, 0, 0, 0]
+    scenes = re.findall(r'<section class="scene[^>]*>', done.stdout)
+    assert [" hidden" in scene for scene in scenes] == [False, True, True, True]

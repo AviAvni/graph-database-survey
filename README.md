@@ -16,4 +16,4 @@ The maintainer works on FalkorDB, one of the systems compared. The plan describe
 
 ## Licence
 
-The code, data and text are under the [MIT licence](LICENSE). Passages quoted from a project's documentation in `systems/`, and the logos in `logos/`, belong to that project.
+The code, data and text are under the [MIT licence](LICENSE). Passages quoted from a project's documentation in `systems/`, and the logos in `logos/`, belong to that project. The font in `templates/fonts/` is Archivo, under the [SIL Open Font License](templates/fonts/OFL.txt).

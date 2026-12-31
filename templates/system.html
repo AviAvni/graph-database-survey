@@ -6,14 +6,20 @@
 {% from "works_macros.html" import player %}
 {% block title %}{{ row.name }}{% endblock %}
 {% block about %}{{ row.name }}: version, licence, activity, code size, {{ checklist.features | length }} features and measured times, with a source for every answer.{% endblock %}
+{% block parts %}<a href="#facts">Facts</a>{% if system.works %}<a href="#how-it-works">How it works</a>{% endif %}{% if system.architecture.storage %}<a href="#architecture">Architecture</a>{% endif %}<a href="#features">Features</a><a href="#benchmark">Timings</a><a href="#commits">Commits</a>{% if row.id in code_numbers %}<a href="#map">Map of the code</a>{% endif %}{% endblock %}
+{% block head %}
+<section class="hero"><div>
+<h1 class="named">{{ m.logo(row, base, 56) }}{{ row.name }}</h1>
+<p class="lead">{{ {"Embedded": "Embedded in a program", "Server": "A server", "Embedded, server": "A server, or embedded in a program"}.get(row.modes, "A " ~ row.modes) }}, queried with {{ row.languages | join(", ") }}. {{ row.license }}.{% if row.affiliation %} {{ row.affiliation }}{% endif %}</p>
+<p class="actions"><a class="button" href="{{ base }}compare.html?systems={{ row.id }}">Compare with others</a> <a class="button plain" href="https://github.com/{{ row.repo }}">{{ row.repo }} on GitHub</a></p>
+</div></section>
+{% endblock %}
 {% block main %}
-<h1 class="named">{{ m.logo(row, base, 44) }}{{ row.name }}</h1>
-<p class="lead"><a href="https://github.com/{{ row.repo }}">github.com/{{ row.repo }}</a>. <a href="{{ base }}compare.html?systems={{ row.id }}">Compare with others</a></p>
-{% if row.affiliation %}<p class="notice">{{ row.affiliation }}</p>{% endif %}
 {% for source, when in row.old.items() %}<p class="notice">{{ {"github": "GitHub figures", "version": "Version", "trend": "Commit and release history", "code": "Lines of code"}[source] }} could not be updated. Shown as of {{ when | date }}.</p>{% endfor %}
-<div class="columns">
+<h2 id="facts" class="sr">Facts</h2>
+<div class="columns panel">
 <section>
-  <h2>Basics</h2>
+  <h3>Basics</h3>
   <dl class="facts">
     <dt>Status</dt><dd><span class="status {{ row.status | lower }}">{{ row.status }}</span> <small>{{ {"Active": "a commit in the last 90 days", "Quiet": "no commit in 90 days", "Dormant": "no commit in a year", "Archived": "closed by its owners"}[row.status] }}</small></dd>
     <dt>Version</dt><dd>{{ row.version or "No releases" }}{% if row.released %}, {{ row.released | date }}{% endif %}</dd>
@@ -23,7 +29,7 @@
   </dl>
 </section>
 <section>
-  <h2>Project</h2>
+  <h3>Project</h3>
   <dl class="facts">
     <dt>Stars</dt><dd>{{ row.stars | number }}{% if row.stars_gained is not none %}, {{ "{:+,}".format(row.stars_gained) }} since {{ growth_since | date }}{% endif %}</dd>
     <dt>Contributors</dt><dd>{{ row.contributors | number }}</dd>
@@ -34,7 +40,7 @@
   </dl>
 </section>
 <section>
-  <h2>Code</h2>
+  <h3>Code</h3>
   <dl class="facts">
     <dt>Own code</dt><dd>{{ row.product_lines | number }} lines</dd>
     <dt>Languages</dt><dd>{% for language, lines in row.code_languages if lines / row.product_lines >= 0.01 %}{{ language }} {{ (lines / row.product_lines * 100) | round | int }}%{{ ", " if not loop.last }}{% endfor %}</dd>
@@ -45,24 +51,10 @@
   {% if system.code.note %}<p class="note">{{ system.code.note }}</p>{% endif %}
 </section>
 </div>
-{% if row.id in code_numbers %}
-{% set n = code_numbers[row.id] %}
-<h2 id="map">Map of the code</h2>
-<p class="prose">Each tile is a file of {{ row.name }}’s own code, inside its folders, and as large as its share of the lines. Select a folder to open it, or a file to read it on GitHub. <a href="{{ base }}maps.html?systems={{ row.id }}">Compare this map with another</a></p>
-<form class="filters" id="shading" hidden>{{ shading() }}</form>
-{{ legend() }}
-<div class="maps" id="maps" data-base="{{ base }}" data-system="{{ row.id }}" hidden><figure><p class="trail"></p><div class="map"></div></figure></div>
-{{ rest() }}
-<div class="columns files">
-<section>
-  <h3>Longest files</h3>
-  <table><tbody>{% for item in n.longest %}<tr><td>{{ file(row, facts.code.commit, item) }}</td><td class="num">{{ item.lines | number }} lines</td></tr>{% endfor %}</tbody></table>
-</section>
-{% if n.busiest %}<section>
-  <h3>Files changed most often in 90 days</h3>
-  <table><tbody>{% for item in n.busiest %}<tr><td>{{ file(row, facts.code.commit, item) }}</td><td class="num">{{ item.commits | number }} commit{{ "s" if item.commits != 1 }}</td></tr>{% endfor %}</tbody></table>
-</section>{% endif %}
-</div>
+{% if system.works %}
+<h2 id="how-it-works">How it works</h2>
+<p class="prose">Read in the source code of version {{ system.works.version }}, with its default settings. {% if explained | length > 1 %}<a href="{{ base }}works.html?systems={{ row.id }},{{ (explained | rejectattr("id", "equalto", row.id) | first).id }}">Watch it beside another system</a>{% endif %}</p>
+{{ player(row, system.works, base) }}
 {% endif %}
 {% if system.architecture.storage %}
 <h2 id="architecture">Architecture</h2>
@@ -70,17 +62,25 @@
   {% for key, question in architecture.items() %}<dt>{{ question }}</dt><dd class="design">{{ design(system.architecture[key]) }}</dd>{% endfor %}
 </dl>
 {% endif %}
-{% if system.works %}
-<h2 id="how-it-works">How it works</h2>
-<p class="prose">Read in the source code of version {{ system.works.version }}, with its default settings. {% if explained | length > 1 %}<a href="{{ base }}works.html?systems={{ row.id }},{{ (explained | rejectattr("id", "equalto", row.id) | first).id }}">Watch it beside another system</a>{% endif %}</p>
-{{ player(row, system.works, base) }}
-{% endif %}
-<h2>Commits per month</h2>
-{{ t.legend() }}
-<div class="single">
-  {{ t.chart(row, trend) }}
+<h2 id="features">Features</h2>
+{% if system.features %}
+<p>{{ system.features | length }} of {{ checklist.features | length }} features assessed. <a href="{{ base }}features.html">Compare with other systems</a></p>
+<div class="feature-groups">
+{% for group in checklist.groups %}
+<section>
+  <h3>{{ group.name }}</h3>
+  <dl class="facts">
+  {% for feature in group.features %}
+    <dt id="{{ feature.id }}" title="{{ feature.definition }}">{{ feature.name }}</dt><dd>{{ entry(system.features.get(feature.id)) }}</dd>
+  {% endfor %}
+  </dl>
+</section>
+{% endfor %}
 </div>
-<h2 id="benchmark">Benchmark</h2>
+{% else %}
+<p>None of the {{ checklist.features | length }} features have been assessed yet.</p>
+{% endif %}
+<h2 id="benchmark">Timings</h2>
 {% if row.id in measured %}
 {% set found = measured[row.id] %}
 <p>{% if found.right %}Version {{ found.version }} completed every workload on the small graph{% else %}Version {{ found.version }} did not complete every workload on the small graph{% endif %}, on {{ found.measured | date }}. <a href="{{ base }}timings.html">See the times</a></p>
@@ -124,22 +124,28 @@
 {% else %}
 <p>Not measured yet.</p>
 {% endif %}
-<h2>Features</h2>
-{% if system.features %}
-<p>{{ system.features | length }} of {{ checklist.features | length }} features assessed. <a href="{{ base }}features.html">Compare with other systems</a></p>
-<div class="feature-groups">
-{% for group in checklist.groups %}
-<section>
-  <h3>{{ group.name }}</h3>
-  <dl class="facts">
-  {% for feature in group.features %}
-    <dt id="{{ feature.id }}" title="{{ feature.definition }}">{{ feature.name }}</dt><dd>{{ entry(system.features.get(feature.id)) }}</dd>
-  {% endfor %}
-  </dl>
-</section>
-{% endfor %}
+<h2 id="commits">Commits per month</h2>
+{{ t.legend() }}
+<div class="single">
+  {{ t.chart(row, trend) }}
 </div>
-{% else %}
-<p>None of the {{ checklist.features | length }} features have been assessed yet.</p>
+{% if row.id in code_numbers %}
+{% set n = code_numbers[row.id] %}
+<h2 id="map">Map of the code</h2>
+<p class="prose">Each tile is a file of {{ row.name }}’s own code, inside its folders, and as large as its share of the lines. Select a folder to open it, or a file to read it on GitHub. <a href="{{ base }}maps.html?systems={{ row.id }}">Compare this map with another</a></p>
+<form class="filters" id="shading" hidden>{{ shading() }}</form>
+{{ legend() }}
+<div class="maps" id="maps" data-base="{{ base }}" data-system="{{ row.id }}" hidden><figure><p class="trail"></p><div class="map"></div></figure></div>
+{{ rest() }}
+<div class="columns files">
+<section>
+  <h3>Longest files</h3>
+  <table><tbody>{% for item in n.longest %}<tr><td>{{ file(row, facts.code.commit, item) }}</td><td class="num">{{ item.lines | number }} lines</td></tr>{% endfor %}</tbody></table>
+</section>
+{% if n.busiest %}<section>
+  <h3>Files changed most often in 90 days</h3>
+  <table><tbody>{% for item in n.busiest %}<tr><td>{{ file(row, facts.code.commit, item) }}</td><td class="num">{{ item.commits | number }} commit{{ "s" if item.commits != 1 }}</td></tr>{% endfor %}</tbody></table>
+</section>{% endif %}
+</div>
 {% endif %}
 {% endblock %}

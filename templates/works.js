@@ -505,7 +505,7 @@ player.ready = () => {
   const open = tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.scene;
   for (const scene of player.scenes) scene.stop();
   player.scenes = [...document.querySelectorAll("#works .scene")].map((root) => new Scene(root, player));
-  if (open) player.open(open, false);
+  player.open(open ?? location.hash.slice(1), false);
 };
 for (const select of document.querySelectorAll(".speed")) select.onchange = () => { player.speed = Number(select.value); for (const other of document.querySelectorAll(".speed")) other.value = select.value; };
 // One question at a time, chosen by its tab.
@@ -529,13 +529,13 @@ if (choice) {
     for (const select of selects) for (const option of select.options) option.disabled = option.value !== "" && option.value !== select.value && ids.includes(option.value);
     await Promise.all(ids.map(fetched)); if (ids.join() !== [...new Set(selects.map((select) => select.value).filter(Boolean))].join()) return;
     for (const root of document.querySelectorAll("#works .scene")) root.querySelector(".sides").innerHTML = ids.map((id) => globalThis.howTheyWork[id][root.id]).join("");
-    document.querySelector("#works").classList.toggle("one", ids.length === 1); player.ready(); if (!player.scenes.some((scene) => !scene.root.hidden)) player.open(location.hash.slice(1), false);
+    document.querySelector("#works").classList.toggle("one", ids.length === 1); player.ready();
   };
   const wanted = (asked.get("systems") ?? "").split(",").filter((id) => known.has(id)), first = wanted.length ? wanted : choice.dataset.example.split(" ");
   selects.forEach((select, i) => { select.value = first[i] ?? ""; });
   choice.onchange = () => { history.replaceState(null, "", `?systems=${selects.map((select) => select.value).filter(Boolean).join(",")}${location.hash}`); show(); };
   choice.onsubmit = (event) => event.preventDefault(); choice.hidden = false; show();
-} else { player.ready(); player.open(location.hash.slice(1), false); }
+} else player.ready();
 // On the page of its own the picture starts by itself, once, when it comes into view.
 if (choice && !player.still) new IntersectionObserver((seen, watch) => { const scene = player.scenes.find((each) => !each.root.hidden); if (scene && seen.some((entry) => entry.isIntersecting)) { watch.disconnect(); if (!player.scenes.some((each) => each.playing)) scene.start(); } }, { threshold: 0.3 }).observe(document.querySelector("#works"));
 })();

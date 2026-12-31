@@ -70,3 +70,37 @@ const fit = () => {
 };
 fit();
 addEventListener("resize", fit);
+
+// Choosing a name from the list at the top opens the page of that system.
+const go = document.querySelector(".go");
+if (go) {
+  go.hidden = false;
+  const box = go.querySelector("input");
+  const open = (event) => {
+    event.preventDefault();
+    const typed = box.value.trim().toLowerCase();
+    const found = [...go.querySelectorAll("option")].find((o) => o.value.toLowerCase() === typed);
+    if (found) location.href = `${box.dataset.base}${found.dataset.id}.html`;
+  };
+  go.addEventListener("submit", open);
+  box.addEventListener("change", open);
+}
+
+// The link to the part of the page that is being read is marked.
+const links = [...document.querySelectorAll(".parts a")];
+if (links.length) {
+  const parts = links.map((link) => document.getElementById(link.hash.slice(1)));
+  let marked;
+  const mark = () => {
+    const last = parts.findLastIndex((part) => part.getBoundingClientRect().top < 120);
+    if (last === marked) return;
+    links[marked]?.removeAttribute("aria-current");
+    marked = last;
+    const link = links[last];
+    if (!link) return;
+    link.setAttribute("aria-current", "true");
+    link.parentElement.scrollLeft = link.offsetLeft - link.parentElement.clientWidth / 3;
+  };
+  addEventListener("scroll", mark, { passive: true });
+  mark();
+}

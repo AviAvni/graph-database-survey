@@ -2,11 +2,25 @@
 {% import "macros.html" as m %}
 {% import "trend.html" as t %}
 {% block title %}Trends{% endblock %}
-{% block main %}
+{% block head %}
+<section class="title">
 <h1>Trends</h1>
 <p class="lead">{{ compared.more }} of the {{ compared.total }} projects with at least two years of their own history made more commits in the last 12 months than in the 12 months before.</p>
-<p class="note">Commits per month for the last three full years, {{ years[2].start | month }} to {{ years[0].end | month }}. Each chart has its own scale, so compare shapes, not heights. The line above it gives the project’s busiest month. More commits can also mean smaller commits, or more of them written by tools.</p>
-{{ t.legend() }}
+<div class="columns panel">
+<section>
+  <h3>How to read the charts</h3>
+  <p>Commits per month for the last three full years, {{ years[2].start | month }} to {{ years[0].end | month }}. The line above a chart gives the project’s busiest month.</p>
+  {{ t.legend() }}
+</section>
+<section>
+  <h3>Before you compare</h3>
+  <p>Each chart has its own scale, so compare shapes, not heights.</p>
+  <p>More commits can also mean smaller commits, or more of them written by tools.</p>
+</section>
+</div>
+</section>
+{% endblock %}
+{% block main %}
 <div class="trends">
 {% for row in rows | sort(attribute="name", case_sensitive=false) %}
 <section>

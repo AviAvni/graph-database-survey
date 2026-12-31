@@ -1,18 +1,34 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
 {% block title %}Features{% endblock %}
-{% block main %}
+{% block parts %}{% for group in checklist.groups %}<a href="#{{ group.id }}-heading">{{ group.name }}</a>{% endfor %}{% endblock %}
+{% block head %}
+<section class="title">
 <h1>Features</h1>
 <p class="lead">{% if assessed | length == rows | length %}{{ checklist.features | length }} features of {{ rows | length }} systems, taken from each project’s own documentation.{% else %}{{ assessed | length }} of {{ rows | length }} systems have been assessed so far, on {{ checklist.features | length }} features each.{% endif %} Select an answer to see its source.</p>
-<p class="note">“Partial” means that only part of the definition is met. “Paid” means that only a paid edition or hosted service has it. “Unknown” means that the documentation does not say, which is not a “no”. An underlined answer was confirmed by running that version. Counting answers would not show which system is better: a missing cluster feature, for example, means little for a library that runs inside an application.</p>
-<p class="notice">The projects have not reviewed these answers yet. The maintainer of this survey works on FalkorDB, and nobody outside FalkorDB has checked its answers.</p>
+<div class="columns panel answers">
+<section>
+  <h3>What the answers mean</h3>
+  <p><span class="value partial">Partial</span> Only part of the definition is met.</p>
+  <p><span class="value paid">Paid</span> Only a paid edition or hosted service has it.</p>
+  <p><span class="value unknown">Unknown</span> The documentation does not say, which is not a “no”.</p>
+  <p><span class="value yes tested">Yes</span> Underlined: confirmed by running that version.</p>
+</section>
+<section>
+  <h3>Before you compare</h3>
+  <p>Counting answers would not show which system is better. A missing cluster feature, for example, means little for a library that runs inside an application.</p>
+  <p>The projects have not reviewed these answers yet. The maintainer of this survey works on FalkorDB, and nobody outside FalkorDB has checked its answers.</p>
+</section>
+</div>
+</section>
+{% endblock %}
+{% block main %}
 <form class="filters" data-filters="{% for group in checklist.groups %}{{ group.id }}{{ " " if not loop.last }}{% endfor %}" hidden>
   <label>Find <input name="text" type="search" placeholder="System or answer"></label>
   <label>Runs as <select name="mode"><option value="">Any</option><option value="embedded">Embedded</option><option value="server">Server</option><option value="extension">Extension</option></select></label>
   <label>Licence <select name="open"><option value="">Any</option><option value="yes">Open source</option><option value="no">Restricted</option></select></label>
   <output></output>
 </form>
-<p class="jump">{% for group in checklist.groups %}<a href="#{{ group.id }}-heading">{{ group.name }}</a>{% endfor %}</p>
 {% for group in checklist.groups %}
 <section>
 <h2 id="{{ group.id }}-heading">{{ group.name }}</h2>

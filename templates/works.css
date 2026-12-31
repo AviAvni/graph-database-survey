@@ -46,7 +46,7 @@
 .progress button { background: linear-gradient(var(--edge), var(--edge)) center / 100% 5px no-repeat; }
 .progress i { display: block; height: 5px; background: #8fc1f7; transform-origin: left; transform: scaleX(0); }
 .progress button:hover { background-size: 100% 9px; }
-.place { color: var(--on-stage-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.place { color: var(--on-stage-soft); white-space: nowrap; }
 .controls .cut { display: flex; align-items: center; gap: .45rem; border: 1px solid #ef8f80; color: #ffb3a7; border-radius: 6px; padding: .4rem .8rem; margin-left: .75rem; white-space: nowrap; }
 .controls .cut:hover { background: #ef8f80; color: var(--stage-low); }
 .pace { margin-left: .75rem; color: var(--on-stage-soft); white-space: nowrap; }

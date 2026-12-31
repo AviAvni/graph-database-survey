@@ -11,6 +11,7 @@
 <meta property="og:image" content="https://aviavni.github.io/graph-database-survey/card.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{{ base }}icon.svg" type="image/svg+xml">
+<link rel="preload" href="{{ base }}fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ base }}style.css">
 <script src="{{ base }}table.js" defer></script>{% if page in ("find", "compare") %}
 <script src="{{ base }}choose.js" defer></script>{% endif %}{% if page in ("system", "maps") %}
@@ -19,20 +20,37 @@
 <script src="{{ base }}works.js" defer></script>{% endif %}
 
 </head>
+{% set groups = [
+  ("Overview", [("index", "Overview")]),
+  ("Choose", [("find", "Find a system"), ("compare", "Compare")]),
+  ("Design", [("features", "Features"), ("architecture", "Architecture"), ("works", "How they work")]),
+  ("Timings", [("timings", "Timings")]),
+  ("Projects", [("popularity", "Popularity"), ("activity", "Activity"), ("trends", "Trends"), ("licences", "Licences"), ("code", "Code size"), ("maps", "Code maps")]),
+  ("Method", [("method", "Method and data")]),
+] %}
+{% macro item(id, label, current) %}<a href="{{ base }}{{ id }}.html"{% if current %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+{% macro every_page() %}{% for name, pages in groups %}<div>{% if pages | length > 1 %}<b>{{ name }}</b>{% endif %}{% for id, label in pages %}{{ item(id, label, id == page) }}{% endfor %}</div>{% endfor %}{% endmacro %}
 <body>
-<header class="top">
-  <a class="brand" href="{{ base }}index.html">Graph database survey</a>
-  <nav aria-label="Pages">
-  {% for id, label in [("index", "Overview"), ("find", "Find a system"), ("compare", "Compare"), ("popularity", "Popularity"), ("activity", "Activity"), ("trends", "Trends"), ("code", "Code size"), ("maps", "Code maps"), ("licences", "Licences"), ("features", "Features"), ("architecture", "Architecture"), ("works", "How they work"), ("timings", "Timings"), ("method", "Method and data")] %}
-    <a href="{{ base }}{{ id }}.html"{% if page == id %} aria-current="page"{% endif %}>{{ label }}</a>
-  {% endfor %}
-  </nav>
-</header>
-<main>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top"><div>
+  <a class="brand" href="{{ base }}index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7 17 5M7 7l3 11M17 5l-7 13"/><circle cx="7" cy="7" r="3.2"/><circle cx="17" cy="5" r="2.6"/><circle cx="10" cy="18" r="3.4"/></svg>Graph database survey</a>
+  <nav class="groups" aria-label="Pages">{% for name, pages in groups %}<a href="{{ base }}{{ pages[0][0] }}.html"{% if page in pages | map("first") | list %} aria-current="{{ "page" if page == pages[0][0] else "true" }}"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+  <form class="go" hidden><input list="all-systems" placeholder="Go to a system" aria-label="Go to a system" data-base="{{ base }}systems/"><datalist id="all-systems">{% for row in rows | sort(attribute="name", case_sensitive=false) %}<option data-id="{{ row.id }}" value="{{ row.name }}"></option>{% endfor %}</datalist></form>
+  <details class="menu"><summary>Menu</summary><nav aria-label="All pages">{{ every_page() }}</nav></details>
+</div></header>
+{% for name, pages in groups if pages | length > 1 and page in pages | map("first") | list %}
+<nav class="siblings" aria-label="{{ name }}"><div>{% for id, label in pages %}{{ item(id, label, id == page) }}{% endfor %}</div></nav>
+{% endfor %}
+<main id="main">
+{% if false %}{% block parts %}{% endblock %}{% endif %}
+{% block head %}{% endblock %}
+{% set parts = self.parts() | trim %}
+{% if parts %}<nav class="parts" aria-label="On this page"><div>{{ parts | safe }}</div></nav>{% endif %}
 {% block main %}{% endblock %}
 </main>
-<footer>
-  <p>Data as of {{ as_of | date }}. The maintainer of this survey works on FalkorDB, one of the systems compared. <a href="{{ base }}method.html">How the numbers are made</a>. <a href="https://github.com/AviAvni/graph-database-survey/issues/new">Report an error</a></p>
-</footer>
+<footer><div>
+  <p>Data as of {{ as_of | date }}. The maintainer of this survey works on FalkorDB, one of the systems compared.</p>
+  <p><a href="{{ base }}method.html">How the numbers are made</a> <a href="https://github.com/AviAvni/graph-database-survey">Source on GitHub</a> <a href="https://github.com/AviAvni/graph-database-survey/issues/new">Report an error</a></p>
+</div></footer>
 </body>
 </html>

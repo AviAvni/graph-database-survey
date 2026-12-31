@@ -1,9 +1,27 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
 {% block title %}Activity{% endblock %}
-{% block main %}
+{% block head %}
+<section class="title">
 <h1>Activity</h1>
-<p class="lead">Commit counts depend on habits: some teams squash a week of work into one commit, others record every step. The date of the latest commit and release says more than the total.</p>
+<p class="lead">How often each project changes, and when it last did. The date of the latest commit and release says more than the total.</p>
+<div class="columns panel states">
+<section>
+  <h3>What the status means</h3>
+  <p><span class="status active">Active</span> A commit in the last 90 days.</p>
+  <p><span class="status quiet">Quiet</span> None in 90 days.</p>
+  <p><span class="status dormant">Dormant</span> None in a year.</p>
+  <p><span class="status archived">Archived</span> Closed by its owners.</p>
+</section>
+<section>
+  <h3>Before you compare</h3>
+  <p>Commit counts depend on habits: some teams squash a week of work into one commit, others record every step.</p>
+  <p>The share of closed issues means little for projects with few issues.</p>
+</section>
+</div>
+</section>
+{% endblock %}
+{% block main %}
 {% set most = [rows | map(attribute="commits_year") | max, 1] | max %}
 <div class="scroll">
 <table>
@@ -35,5 +53,5 @@
   </tbody>
 </table>
 </div>
-<p class="note">Active: a commit in the last 90 days. Quiet: none in 90 days. Dormant: none in a year. Archived: closed by its owners. Commits are on the default branch, and a release can come from another one. The share of closed issues means little for projects with few issues.</p>
+<p class="note">Commits are on the default branch, and a release can come from another one.</p>
 {% endblock %}

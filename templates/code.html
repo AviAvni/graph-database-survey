@@ -1,9 +1,25 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
 {% block title %}Code size{% endblock %}
-{% block main %}
+{% block head %}
+<section class="title">
 <h1>Code size</h1>
-<p class="lead">Size is not quality. It hints at scope, and at how much there is to maintain. Only the first column compares projects fairly: the others show what was set aside.</p>
+<p class="lead">Size is not quality. It hints at scope, and at how much there is to maintain.</p>
+<div class="columns panel">
+<section>
+  <h3>What is counted</h3>
+  <p>Lines of code without blanks and comments. Only “Own code” compares projects fairly: the other columns show what was set aside.</p>
+  <p>A gray bar means that some or most of the code comes from another project, as its note says.</p>
+</section>
+<section>
+  <h3>Before you compare</h3>
+  <p>Rust projects often keep unit tests beside the code, which makes them look larger.</p>
+  <p>Code kept in other repositories is not counted.</p>
+</section>
+</div>
+</section>
+{% endblock %}
+{% block main %}
 {% set most = rows | map(attribute="product_lines") | max %}
 <div class="scroll">
 <table>
@@ -29,5 +45,5 @@
   </tbody>
 </table>
 </div>
-<p class="note">Lines of code without blanks and comments. A gray bar means that some or most of the code comes from another project, as its note says. Rust projects often keep unit tests beside the code, which makes them look larger. Code kept in other repositories is not counted.</p>
+<p class="note">The <a href="maps.html">code maps</a> show the files behind these numbers.</p>
 {% endblock %}

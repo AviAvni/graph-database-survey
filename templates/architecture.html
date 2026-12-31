@@ -4,11 +4,25 @@
 {% set described = [] %}
 {% for row in rows | sort(attribute="name", case_sensitive=false) if by_id[row.id].architecture.storage %}{% set _ = described.append(row) %}{% endfor %}
 {% block title %}Architecture{% endblock %}
-{% block main %}
+{% block head %}
+<section class="title">
 <h1>Architecture</h1>
-<p class="lead">How the systems are built, from each project’s own documentation, or its source code where the documentation is silent. This explains many of the differences on the other pages, but none of these designs is best for everything.</p>
-{% if described | length < rows | length %}<p class="notice">{{ described | length }} of {{ rows | length }} systems have been described so far.</p>{% endif %}
-<p class="notice">The projects have not reviewed these answers. The maintainer of this survey works on FalkorDB, and nobody outside FalkorDB has checked its answers.</p>
+<p class="lead">How the systems are built. This explains many of the differences on the other pages, but none of these designs is best for everything.</p>
+<div class="columns panel">
+<section>
+  <h3>What the answers mean</h3>
+  <p>They describe the default of the free edition, from each project’s own documentation, or its source code where the documentation is silent. Select “passage” to read the words an answer rests on.</p>
+  <p>“In batches” means that a query handles many rows at a time, which mostly helps large queries.</p>
+</section>
+<section>
+  <h3>Before you compare</h3>
+  {% if described | length < rows | length %}<p>{{ described | length }} of {{ rows | length }} systems have been described so far.</p>{% endif %}
+  <p>The projects have not reviewed these answers. The maintainer of this survey works on FalkorDB, and nobody outside FalkorDB has checked its answers.</p>
+</section>
+</div>
+</section>
+{% endblock %}
+{% block main %}
 <form class="filters" data-filters="built" hidden>
   <label>Find <input name="text" type="search" placeholder="System or design"></label>
   <label>Runs as <select name="mode"><option value="">Any</option><option value="embedded">Embedded</option><option value="server">Server</option><option value="extension">Extension</option></select></label>
@@ -28,5 +42,4 @@
   </tbody>
 </table>
 </div>
-<p class="note">Answers describe the default of the free edition. “In batches” means that a query handles many rows at a time, which mostly helps large queries. Select “passage” to read the words an answer rests on. “From the source” means that we read the code, because the documentation does not say.</p>
 {% endblock %}

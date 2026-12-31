@@ -19,7 +19,7 @@
 </div>
 <div class="matches">
   <p class="tally"><output>{{ rows | length }} systems</output> <button type="reset">Clear</button> <a id="compare" hidden>Compare the selected systems</a></p>
-  <table id="found">
+  <div class="scroll"><table id="found">
     <thead><tr><th scope="col">System</th><th scope="col">Runs as</th><th scope="col">Licence</th><th scope="col">Check before you choose</th><th scope="col">Compare</th></tr></thead>
     <tbody>
     {% for row in rows | sort(attribute="name", case_sensitive=false) %}
@@ -32,7 +32,7 @@
     </tr>
     {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   <p class="note">Systems that fully have everything you ticked come first, then the others, both by name. “Partly” means that only part of a need is met, “paid” that only a paid edition or hosted service has it, and “not known” that the documentation does not say. Point at a need to see what counts. You can compare up to three systems.</p>
 </div>
 </form>

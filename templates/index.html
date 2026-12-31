@@ -1,58 +1,79 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
 {% block title %}Overview{% endblock %}
+{% block head %}
+<section class="hero opening"><div>
+<div>
+<h1>{{ rows | length }} graph databases compared</h1>
+<p class="lead">What each one can do, how it works inside, how fast it answers and how active its project is. Every answer links to its source.</p>
+<p class="actions"><a class="button" href="find.html">Find a system by what you need</a> <a class="button plain" href="compare.html">Compare two or three</a></p>
+</div>
+<figure>
+<div class="skyline" aria-hidden="true">
+<p>{% for year in timeline.years %}<i style="left:{{ timeline.year(year) }}%">{{ year }}</i>{% endfor %}</p>
+{% for row in rows | sort(attribute="created") %}{% set from = timeline.at(row.created) %}{% set to = timeline.at(row.last_commit) %}<a tabindex="-1" class="{{ row.status | lower }}" href="systems/{{ row.id }}.html" title="{{ row.name }}: created {{ row.created | date }}, latest commit {{ row.last_commit | date }}" style="--from:{{ from }}%;--long:{{ (to - from) | round(2) }}%"><span>{{ row.name }}</span><b></b></a>{% endfor %}
+</div>
+<figcaption>{{ new_count }} of the {{ rows | length }} appeared on GitHub in the last two years. Each line runs from the day a repository was created to its latest commit. {% if stopped %}{% for row in stopped %}{{ row.name }}{{ " and " if not loop.last }}{% endfor %} {{ "has" if stopped | length == 1 else "have" }} had no commits for over a year or {{ "is" if stopped | length == 1 else "are" }} archived.{% endif %}</figcaption>
+</figure>
+</div></section>
+{% endblock %}
 {% block main %}
-<h1>{{ new_count }} of these {{ rows | length }} graph databases appeared on GitHub in the last two years</h1>
-<p class="lead">{% for row in stopped %}{{ m.link(row) }}{{ " and " if not loop.last }}{% endfor %} {{ "has" if stopped | length == 1 else "have" }} had no commits for over a year{% if stopped | selectattr("status", "equalto", "Archived") | list %} or {{ "is" if stopped | length == 1 else "are" }} archived{% endif %}. Every other project had a commit in the last year.</p>
-
 {% if missing %}<p class="notice">No data collected yet for {{ missing | join(", ") }}.</p>{% endif %}
 
 {% set total = rows | length %}
 {% set count = findings["values"] %}
 <h2 id="findings">What the survey shows</h2>
+<p class="strip-key"><span class="yes">Yes</span> <span class="partial">In part</span> <span class="paid">Paid edition only</span> <span>No or unknown</span></p>
 <div class="findings">
 <section>
   <h3>{{ rows | selectattr("open_source") | list | length }} of {{ total }} are open source</h3>
+  {{ m.strip(total, rows | selectattr("open_source") | list | length) }}
   <p>The licences of the others limit how you can use them, for example to offer them as a service. <a href="licences.html">Licences</a></p>
 </section>
 <section>
   <h3>{{ count["opencypher", "yes"] + count["opencypher", "partial"] }} of {{ total }} run Cypher queries</h3>
+  {{ m.strip(total, count["opencypher", "yes"], count["opencypher", "partial"]) }}
   <p>{{ count["opencypher", "partial"] }} of them support only part of openCypher. Of all {{ total }}, {{ count["gql", "yes"] }} fully supports GQL, the newer ISO standard, and {{ count["gql", "partial"] }} support part of it. <a href="features.html#querying-heading">Querying</a></p>
 </section>
 <section>
   <h3>{{ count["acid", "yes"] }} of {{ total }} have full transactions by default</h3>
+  {{ m.strip(total, count["acid", "yes"], count["acid", "partial"]) }}
   <p>In {{ count["acid", "partial"] }} more, a transaction covers a single statement only, or a power loss can undo it with the default settings. <a href="features.html#transactions-heading">Transactions</a></p>
 </section>
 <section>
   <h3>{{ count["sharding", "yes"] }} of {{ total }} can split a graph over several machines</h3>
+  {{ m.strip(total, count["sharding", "yes"], count["sharding", "partial"], count["sharding", "paid"]) }}
   <p>{{ count["sharding", "partial"] }} more can with limits, and {{ count["sharding", "paid"] }} in a paid edition. Automatic failover is more common: {{ count["automatic_failover", "yes"] }} have it, and {{ count["automatic_failover", "paid"] }} more sell it. <a href="features.html#scaling-heading">Scaling</a></p>
 </section>
 <section>
   <h3>{{ count["vector_index", "yes"] }} of {{ total }} have a vector index</h3>
+  {{ m.strip(total, count["vector_index", "yes"], count["vector_index", "partial"], count["vector_index", "paid"]) }}
   <p>{{ count["graph_vector_queries", "yes"] }} can combine vector search, with or without an index, and a traversal in one query, and {{ count["mcp_server", "yes"] }} projects maintain an MCP server for AI assistants. <a href="features.html#search_ai-heading">Search and AI</a></p>
 </section>
 <section>
   <h3>{{ findings.own_engine }} of {{ total }} have their own storage engine</h3>
+  {{ m.strip(total, findings.own_engine) }}
   <p>The others build on one from another project, such as RocksDB or PostgreSQL. <a href="architecture.html">Architecture</a></p>
 </section>
 {% if findings.growth %}
 {% set growth = findings.growth %}
 <section>
   <h3>{% if growth.lookup.times < 1.1 %}Ten times the data hardly slows a lookup{% else %}Ten times the data makes a lookup {{ growth.lookup.times | round(1) }} times as long{% endif %}</h3>
+  <span class="growth" aria-hidden="true">{% for name, key in [("Lookup", "lookup"), ("3 steps", "steps_3"), ("Load", "load"), ("Aggregate", "aggregate")] %}<span><em>{{ name }}</em><b style="width:{{ (growth[key].times * 5.5) | round(1) }}%"></b>{{ growth[key].times | round(1) }}</span>{% endfor %}</span>
   <p>For the middle one of {{ growth.lookup.systems }} systems, a lookup took {{ growth.lookup.times | round(1) }} times as long, a traversal of three steps {{ growth.steps_3.times | round(1) }} times, loading {{ growth.load.times | round(1) }} times, and filtering and aggregating {{ growth.aggregate.times | round(1) }} times. <a href="timings.html">Timings</a></p>
 </section>
 {% endif %}
 {% if measured %}
 <section>
   <h3>{% if wrong %}{{ wrong }} of {{ measured | length }} gave a wrong answer{% else %}No system gave a wrong answer{% endif %}</h3>
+  {{ m.strip(measured | length, completed | length) }}
   <p>{{ completed | length }} of the {{ measured | length }} systems we ran completed every workload on the small graph.{% if graphs | length > 1 %} On the medium graph, {{ graphs[1].failures | length }} of {{ graphs[1].times | length }} did not finish every workload they support. <a href="{{ graphs[1].page }}.html">Medium graph</a>{% endif %}</p>
 </section>
 {% endif %}
 </div>
 <p class="note">{{ "{:,}".format(findings.unknown) }} of the {{ "{:,}".format(findings.answers) }} answers about features are “unknown”, so some of these counts may be too low. None of this is a ranking: which system fits depends on what you need. <a href="find.html">Find a system by what you need</a></p>
 
-<h2>All {{ total }} systems</h2>
-<p class="prose"><span class="about-lines">Each line runs from the day a project’s repository was created to its latest commit. </span>Sort by any column.</p>
+<h2 id="all">All {{ total }} systems</h2>
 <form class="filters" data-filters="systems" hidden>
   <label>Find <input type="search" name="text" placeholder="Name, language or licence"></label>
   <label>Runs as <select name="mode"><option value="">Any</option><option value="embedded">Embedded</option><option value="server">Server</option><option value="extension">Extension</option></select></label>
@@ -64,10 +85,9 @@
 <table id="systems" class="overview">
   <thead><tr>
     {{ m.head("System", first="ascending") }}
-    <th scope="col" class="life"><button type="button" data-first="descending">Repository created to latest commit</button>
-      <span class="axis" aria-hidden="true">{% for year in timeline.years %}<i style="left:{{ timeline.year(year) }}%">{{ year }}</i>{% endfor %}</span></th>
     {{ m.head("Status", first="ascending") }}
     {{ m.head("Stars", "num", sorted=true) }}
+    {{ m.head("Since") }}
     {{ m.head("Version", first="ascending") }}
     {{ m.head("Runs as", first="ascending") }}
     {{ m.head("Query languages", first="ascending") }}
@@ -78,16 +98,9 @@
   {% for row in rows %}
   <tr data-mode="{{ row.mode_keys | join(' ') }}" data-open="{{ 'yes' if row.open_source else 'no' }}">
     {{ m.name(row) }}
-    <td class="life" data-sort="{{ row.created }}">
-      {% set from = timeline.at(row.created) %}{% set to = timeline.at(row.last_commit) %}
-      <span class="track" title="{{ row.name }}: created {{ row.created | date }}, latest commit {{ row.last_commit | date }}">
-        {% for year in timeline.years %}<i class="tick" style="left:{{ timeline.year(year) }}%"></i>{% endfor %}
-        <b class="line {{ row.status | lower }}" style="left:{{ from }}%;width:{{ (to - from) | round(2) }}%"></b>
-      </span>
-      <span class="sr">Created {{ row.created | date }}, latest commit {{ row.last_commit | date }}</span>
-    </td>
     {{ m.status(row) }}
     {{ m.num(row.stars) }}
+    <td data-sort="{{ row.created }}">{{ row.created[:4] }}</td>
     <td>{{ row.version or "No releases" }}</td>
     <td>{{ row.modes }}</td>
     <td>{{ row.languages | join(", ") }}</td>
@@ -98,5 +111,5 @@
   </tbody>
 </table>
 </div>
-<p class="note">Active: a commit in the last 90 days. Quiet: none in 90 days. Dormant: none in a year. Archived: closed by its owners. Own code counts lines without comments, tests, bundled libraries and generated files.</p>
+<p class="note">Since: the year the repository was created. Active: a commit in the last 90 days. Quiet: none in 90 days. Dormant: none in a year. Archived: closed by its owners. Own code counts lines without comments, tests, bundled libraries and generated files.</p>
 {% endblock %}

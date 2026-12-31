@@ -4,7 +4,9 @@
 {% set views = graph.views %}
 {% set main = graph is sameas graphs[0] %}
 {% block title %}Timings{{ "" if main else ", " ~ graph.name | lower }}{% endblock %}
-{% block main %}
+{% block parts %}{% for view in views %}<a href="#{{ view.id }}">{{ view.name }}</a>{% endfor %}{% endblock %}
+{% block head %}
+<section class="title">
 <h1>Timings</h1>
 {% if graphs | length > 1 %}<p class="sizes">{% for other in graphs %}<a href="{{ other.page }}.html"{% if other is sameas graph %} aria-current="page"{% endif %}>{{ other.name }}</a>{% endfor %}</p>{% endif %}
 {% if not views %}
@@ -12,12 +14,31 @@
 {% else %}
 {% set one = times.values() | first %}
 {% set passes = times.values() | map(attribute="passes") | min %}
-<p class="lead">{{ times | length }} systems on a {{ graph.id }} graph of {{ graph.people | number }} people and {{ (graph.people * 10) | number }} relationships, timed on {{ times.values() | map(attribute="measured") | max | date }} on machines from GitHub that all have {{ one.cpus }} processors of the same model, AMD EPYC 7763. Every system ran on at least {{ passes }} of them. The dot is the middle one of these passes, and the line behind it goes from the lowest to the highest.</p>
-<p class="prose">Each mark on the scale is ten times the one before it, so a small step to the right is a big difference.</p>
-<p class="notice">For reads there are two times. The ring and “First time” are the first time each question was asked. The dot and “Repeated” are the same questions after ten seconds of repeating them. A gap between the two can mean different things. {{ m.link(by_name["NornicDB"]) }} keeps the answer to a question and returns it when it is asked again, so its first time says more. Systems written in Java get faster as they warm up, so their repeated time says more.</p>
-<p class="notice">Do not read a small gap between two systems as a difference. {{ graph.uneven }} of the {{ graph.results }} results are uneven, which means that the highest pass was more than 10% above the lowest. They are marked.</p>
-<p class="note">Servers and embedded systems are apart because every request to a server also crosses a network connection. Every system ran with its defaults, two processors and 4 GB of memory, and tuning could change the order. The projects have not reviewed how we set up their systems. The maintainer of this survey works on FalkorDB, and nobody outside FalkorDB has reviewed its setup. Select a system to see how it was set up.</p>
-<p class="jump">{% for view in views %}<a href="#{{ view.id }}">{{ view.name }}</a>{% endfor %}</p>
+<p class="lead">{{ times | length }} systems on a {{ graph.id }} graph of {{ graph.people | number }} people and {{ (graph.people * 10) | number }} relationships, timed on {{ times.values() | map(attribute="measured") | max | date }} on machines from GitHub that all have {{ one.cpus }} processors of the same model, AMD EPYC 7763. Every system ran on at least {{ passes }} of them.</p>
+<div class="columns panel">
+<section class="reading-key">
+  <h3>How to read the scale</h3>
+  <p><span><i class="dot"></i></span>The middle one of the passes. For reads, after ten seconds of repeating the same questions.</p>
+  <p><span><i class="ring"></i></span>For reads, the first time each question was asked.</p>
+  <p><span><i class="reach"></i></span>From the lowest pass to the highest.</p>
+  <p><span><i class="scale"></i></span>Each mark is ten times the one before it, so a small step to the right is a big difference.</p>
+</section>
+<section>
+  <h3>Before you compare</h3>
+  <p>Do not read a small gap as a difference. {{ graph.uneven }} of the {{ graph.results }} results are <span class="uneven">uneven</span>: their highest pass was more than 10% above the lowest.</p>
+  <p>{{ m.link(by_name["NornicDB"]) }} keeps the answer to a question and returns it when it is asked again, so its first time says more. Systems written in Java get faster as they warm up, so their repeated time says more.</p>
+</section>
+<section>
+  <h3>How they were set up</h3>
+  <p>Every system ran with its defaults, two processors and 4 GB of memory. Tuning could change the order. Servers are apart from embedded systems, because a request to a server also crosses a network connection.</p>
+  <p>The projects have not reviewed their setup, and nobody outside FalkorDB has reviewed FalkorDB’s, where the maintainer of this survey works.</p>
+</section>
+</div>
+{% endif %}
+</section>
+{% endblock %}
+{% block main %}
+{% if views %}
 {% for view in views %}
 <section>
 <h2 id="{{ view.id }}">{{ view.name }}</h2>

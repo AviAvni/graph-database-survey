@@ -15,7 +15,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import clients
+from . import clients, search
 from .graph import SIZES
 from .system import CPUS, KILLED, LABEL, MEMORY, OUT_OF_MEMORY
 from .workloads import READS, WRITES
@@ -28,7 +28,13 @@ PYTHON = (
     "@sha256:9ae436dd0e186dd3cbe3243a80008e692411bf2aac115898d3835f2e8307f5df"
 )
 # What is measured in one go: the reads, and the writes, which run in both durability modes.
-SUITES = {"main": (READS, WRITES), "clients": ([], clients.WORKLOADS)}
+SUITES = {
+    "main": (READS, WRITES),
+    "clients": ([], clients.WORKLOADS),
+    "vectors": (search.WORKLOADS, []),
+}
+# What an adapter says about one part only, so it is not in the results of the others.
+EXTRAS = {"clients": "faster_client", "vectors": "vectors"}
 LIMITS = {"start": 600, "load": 1200, "check": 1200, "request": 120}  # seconds
 
 
@@ -45,7 +51,8 @@ def facts(system: str) -> dict:
                 pass
     wanted = ("name", "version", "kind", "client", "loader", "defaults", "synced", "sync")
     found |= {key: names[key] for key in wanted}
-    return found | {key: names[key] for key in ("platform", "note") if key in names}
+    optional = ("platform", "note", *EXTRAS.values())
+    return found | {key: names[key] for key in optional if key in names}
 
 
 def machine() -> dict:
@@ -66,6 +73,8 @@ def remove_containers() -> None:
 def command(system: str, about: dict, data: Path, out: Path, *options: str) -> list[str]:
     adapter = f"bench/systems/{system}.py"
     python = ["uv", "run", "-q", "--no-project", "--python", "3.12"]
+    if clients.WORKLOADS[0] in options and about.get("faster_client"):
+        python += ["--with", about["faster_client"]]
     python += ["--with-requirements", adapter, "python"]
     measure = ["-m", "bench.measure", system]
     if about["kind"] == "server":
@@ -174,7 +183,11 @@ def main() -> None:
         if not (data / "cases.json").exists():
             prepare = [sys.executable, "-m", "bench", options.size, str(data)]
             subprocess.run(prepare, cwd=ROOT, check=True)
+        if options.suite == "vectors" and not (data / "vectors.json").exists():
+            prepare = [sys.executable, "-m", "bench.vectors", options.size, str(data)]
+            subprocess.run(prepare, cwd=ROOT, check=True)
         ways = (options.show, options.suite)
+        shown = EXTRAS.get(options.suite, "")
         result = {
             "system": options.system,
             "size": options.size,
@@ -183,10 +196,10 @@ def main() -> None:
             "started": datetime.now(UTC).isoformat(timespec="seconds"),
             "commit": os.environ.get("GITHUB_SHA", ""),
             "machine": machine() | {"limits": {"cpus": CPUS, "memory": MEMORY}},
-            "about": about,
+            "about": {k: about[k] for k in about if k == shown or k not in EXTRAS.values()},
             "default": measure(options.system, about, data, False, *ways),
         }
-        if about["sync"] == "option":
+        if about["sync"] == "option" and SUITES[options.suite][1]:
             result["synced"] = measure(options.system, about, data, True, *ways)
     options.out.mkdir(parents=True, exist_ok=True)
     suite = "" if options.suite == "main" else f"-{options.suite}"

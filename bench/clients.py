@@ -68,6 +68,7 @@ def crowd(system: System, requests: list, clients: int, first_id: int, alive) ->
     """What the clients saw, how many processors the database used meanwhile, and which part of the
     whole machine was busy. The last two tell whether the clients could have asked for more."""
     server = system.kind == "server"
+    system.allow(clients)
     make = multiprocessing.get_context("fork") if server else threading
     results = make.Queue() if server else queue.Queue()
     ready = make.Barrier(clients + 1)

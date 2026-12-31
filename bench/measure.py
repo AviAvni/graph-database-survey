@@ -13,6 +13,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from . import search
 from .asking import Wrong, add, ask, check, timed
 from .clients import crowd
 from .system import Client, System, Unsupported, memory_used
@@ -39,6 +40,7 @@ class Run:
     def __init__(self, system: System, cases: dict, log: Log):
         self.system, self.cases, self.log = system, cases, log
         self.expected = [cases["load"][k] for k in ("people", "ages", "relationships", "years")]
+        self.searches: search.Searches  # only set if vectors were loaded
         self.free_id = self.expected[0] + 1  # when no other workload has added people
         self.retries = 0
         self.lock = threading.Lock()
@@ -144,6 +146,8 @@ class Run:
         try:
             if workload in READS:
                 result = self.read(workload)
+            elif workload in search.WORKLOADS:
+                result = self.searches.run(workload)
             elif workload.startswith("clients_"):
                 result = self.clients(workload)
             else:
@@ -178,16 +182,27 @@ def main() -> None:
         (folder / "database").mkdir()
         files = [options.data / "people.csv", options.data / "knows.csv"]
         files = system.convert(*files, folder / "files")
+        vectors = options.data / "vectors.csv" if options.workloads[0] in search.WORKLOADS else None
+        if vectors:
+            system.convert_vectors(vectors, folder / "files")
+
+        def load() -> None:
+            system.load(*files)
+            if vectors:
+                system.add_vectors(vectors)
+
         with system.running(folder / "database", options.synced):
             log.write(start="load")
             log.alive()
             try:
-                _, took = timed(system.load, *files)
+                _, took = timed(load)
             except Exception as error:
                 traceback.print_exc()
                 log.write(done="load", status="error", detail=system.reason(error))
                 sys.exit(4)
             run = Run(system, cases, log)
+            if vectors:
+                run.searches = search.Searches(options.data, system, log.alive)
             try:
                 run.added([])
             except Wrong as difference:

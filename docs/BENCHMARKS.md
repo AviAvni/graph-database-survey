@@ -52,11 +52,32 @@ This part is being tried out on a few systems. The rules were written before any
 - **The requests are those of the mixed workload,** from 1, 4, 16 and 64 clients at once. Each client sends its next request as soon as it has the last answer.
 - **Each number of clients runs for a fixed time:** 3 seconds that do not count, then 10 that do. All answers are checked, and so are the totals after each number of clients.
 - **Clients of a server are separate processes.** Threads of one Python program take turns, so they could be slower than the database. An embedded system is part of the program, so its clients are threads of that program.
+- **The clients are as light as we can make them.** They use the official compiled part of the client library where there is one, and requests do not pass through Docker's proxy. In the first trial, on 31 December 2026, neither was so, and our clients were the limit of both servers from 16 clients on.
 - **We show what set the limit.** We record how much of its two processors the database used, and how busy the whole machine was. If the database had processor time left while the machine had none, our clients were the limit, and the report has to say so instead of giving a rate.
 - **Limits on the number of clients or waiting requests are raised** if the documentation of the system says how, and its page then says so. Otherwise, a refused request makes that number of clients a failure.
 - The report shows requests per second, the middle time and the 99th percentile.
 
 `uv run python -m bench.run SYSTEM medium --suite clients` runs this part.
+
+## Vector search and relationships
+
+This part is being tried out on a few systems too, and its rules were also written before any of them was timed on GitHub's machines.
+
+Every person of the same graph gets a vector of 128 numbers. A program makes it from a topic, a part of that topic and some noise, so that people form groups. Vectors from a language model form groups as well, but real ones may be easier or harder to search. `uv run python -m bench.vectors medium FOLDER` writes them.
+
+| Workload | Question | Cases |
+|---|---|---|
+| Nearest | The ten people whose vectors point most nearly the same way as this one, by the index | 200 |
+| Nearest, then whom they know | The same ten, how many different people they know, and the sum of those people's ids | 200 |
+| Known, then nearest | Of all people that this person reaches in at most two steps, the ten nearest to a vector | 200 |
+
+- **Systems are compared at the same quality.** An index misses some of the right people, and searching more widely finds more of them but takes longer. Defaults differ a lot, so each system starts with its default width, and doubles it until it finds at least 95% of the right people for 100 other questions. The report shows that width, the part that was found, and what the default found.
+- **Some systems have no setting for the width of one search.** They are asked for more people than ten, and the query keeps the ten nearest.
+- **Everything but the choice of the nearest is checked exactly.** Whoever the index finds, the people they know must be right. The third question does not need the index, and its answers must be exactly right.
+- Other settings of the index keep their defaults, and the report names them.
+- Loading includes adding the vectors and building the index.
+
+`uv run python -m bench.run SYSTEM medium --suite vectors` runs this part.
 
 ## When a workload counts as not supported
 

@@ -10,6 +10,20 @@ import ladybug
 
 from bench.system import CYPHER, CypherClient, System, folder_size
 
+NEAREST = (
+    "CALL QUERY_VECTOR_INDEX('Person', 'person_vector', $vector, 10, "
+    "efs := {width}) WITH node AS p, distance ORDER BY distance LIMIT 10 "
+)
+NEAREST_KNOWN = NEAREST + (
+    "OPTIONAL MATCH (p)-[:KNOWS]->(f:Person) "
+    "RETURN collect(DISTINCT p.id), count(DISTINCT f.id), sum(DISTINCT f.id)"
+)
+KNOWN_NEAREST = (
+    "MATCH (a:Person {id: $id})-[:KNOWS* SHORTEST 1..2]->(b:Person) WHERE b.id <> $id "
+    "RETURN b.id ORDER BY array_cosine_similarity(b.vector, CAST($vector, 'FLOAT[128]')) DESC "
+    "LIMIT 10"
+)
+
 
 class Connection(CypherClient):
     # The same questions. A SHORTEST pattern gives each person that can be reached once, so there
@@ -30,6 +44,16 @@ class Connection(CypherClient):
     def rows(self, query: str, **parameters) -> list[list]:
         return self.connection.execute(query, parameters).get_all()
 
+    def nearest(self, vector, width):
+        found = self.rows(NEAREST.format(width=width) + "RETURN p.id", vector=vector)
+        return [id for (id,) in found]
+
+    def nearest_known(self, vector, width):
+        return self.rows(NEAREST_KNOWN.format(width=width), vector=vector)[0]
+
+    def known_nearest(self, id, vector):
+        return [id for (id,) in self.rows(KNOWN_NEAREST, id=id, vector=vector)]
+
     def close(self) -> None:
         self.connection.close()
 
@@ -44,7 +68,21 @@ class LadybugDB(System):
     sync = "default"
     synced = "This is the default: the write-ahead log is synced at every commit."
 
+    width = 200
+    vectors = "HNSW with mu 30, ml 60 and efc 200, the defaults"
+
+    with_vectors = None  # the file with people and vectors, if there is one
+
     note = "Shortest paths look at most 30 steps far, the default limit."
+
+    def convert_vectors(self, vectors, folder):
+        """COPY fills all columns of a new table at once, so the vectors go next to the people."""
+        self.with_vectors = folder / "people.csv"
+        people = vectors.with_name("people.csv")
+        with people.open() as old, vectors.open() as added, self.with_vectors.open("w") as new:
+            new.write(f"{old.readline().rstrip()},vector\n")
+            for person, vector in zip(old, added, strict=True):
+                new.write(f'{person.rstrip()},"[{vector.rstrip()}]"\n')
 
     @contextmanager
     def running(self, folder, synced):
@@ -55,13 +93,23 @@ class LadybugDB(System):
 
     def load(self, people, knows):
         main = self.connect()
+        vector = "vector FLOAT[128], " if self.with_vectors else ""
         main.rows(
             "CREATE NODE TABLE Person(id INT64, name STRING, age INT64, city STRING, "
-            "PRIMARY KEY (id))"
+            f"{vector}PRIMARY KEY (id))"
         )
         main.rows("CREATE REL TABLE KNOWS(FROM Person TO Person, since INT64)")
-        main.rows(f"COPY Person FROM '{people}' (header=true)")
+        main.rows(f"COPY Person FROM '{self.with_vectors or people}' (header=true)")
         main.rows(f"COPY KNOWS FROM '{knows}' (header=true)")
+        main.close()
+
+    def add_vectors(self, vectors):  # they were loaded with the people
+        main = self.connect()
+        main.rows("INSTALL vector")
+        main.rows("LOAD vector")
+        main.rows(
+            "CALL CREATE_VECTOR_INDEX('Person', 'person_vector', 'vector', metric := 'cosine')"
+        )
         main.close()
 
     def connect(self):

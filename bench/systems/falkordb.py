@@ -21,6 +21,7 @@ from bench.system import (
     docker,
     in_parts,
     port_of,
+    rows_of,
     run,
     size_inside,
     with_header,
@@ -30,6 +31,20 @@ from probes.common import wait_until
 COUNT_KNOWS_OF = (
     "MATCH (a:Person) WHERE a.id >= $low AND a.id < $high "
     "MATCH (a)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)"
+)
+
+# The search looks at as many candidates as it is asked for, if that is more than efRuntime.
+NEAREST = (
+    "CALL db.idx.vector.queryNodes('Person', 'vector', $width, vecf32($vector)) "
+    "YIELD node AS p, score WITH p, score ORDER BY score LIMIT 10 "
+)
+NEAREST_KNOWN = NEAREST + (
+    "OPTIONAL MATCH (p)-[:KNOWS]->(f:Person) "
+    "RETURN collect(DISTINCT p.id), count(DISTINCT f.id), sum(DISTINCT f.id)"
+)
+KNOWN_NEAREST = (
+    "MATCH (a:Person {id: $id})-[:KNOWS*1..2]->(b:Person) WHERE b.id <> $id WITH DISTINCT b "
+    "RETURN b.id ORDER BY vec.cosineDistance(b.vector, vecf32($vector)) LIMIT 10"
 )
 
 
@@ -57,6 +72,16 @@ class Graph(CypherClient):
             )
         return [*people, *knows]
 
+    def nearest(self, vector, width):
+        found = self.rows(NEAREST + "RETURN p.id", vector=vector, width=width)
+        return [id for (id,) in found]
+
+    def nearest_known(self, vector, width):
+        return self.rows(NEAREST_KNOWN, vector=vector, width=width)[0]
+
+    def known_nearest(self, id, vector):
+        return [id for (id,) in self.rows(KNOWN_NEAREST, id=id, vector=vector)]
+
     def close(self) -> None:
         self.connection.connection.close()
 
@@ -66,10 +91,13 @@ class FalkorDB(System):
     version = "6.4.0"
     kind = "server"
     client = "Redis protocol, falkordb 1.8.2 for Python"
+    faster_client = "hiredis==3.5.0"
     loader = "falkordb-bulk-loader 1.2.0, with its index option"
     defaults = "Commits are kept in memory and saved by periodic snapshots."
     sync = "option"
     synced = "appendonly yes, appendfsync always"
+    width = 10
+    vectors = "HNSW with M 16, efConstruction 200 and efRuntime 10, the defaults"
 
     def convert(self, people, knows, folder):
         return (
@@ -96,6 +124,33 @@ class FalkorDB(System):
             loader, "people", "--server-url", f"redis://127.0.0.1:{self.port}", "--enforce-schema",
             "--id-type", "INTEGER", "--nodes", people, "--relations", knows, "--index", "Person:id",
         )  # fmt: skip
+
+    def allow(self, clients):
+        """The image lets 25 queries wait and refuses more."""
+        connection = Connection(port=self.port)
+        connection.config_set("MAX_QUEUED_QUERIES", 1000)
+        connection.connection.close()
+
+    def add_vectors(self, vectors):
+        graph = self.connect()
+        for rows in rows_of(vectors, 1000):
+            graph.rows(
+                "UNWIND $rows AS row MATCH (p:Person {id: row.id}) "
+                "SET p.vector = vecf32(row.vector)",
+                rows=rows,
+            )
+        graph.rows(
+            "CREATE VECTOR INDEX FOR (p:Person) ON (p.vector) "
+            "OPTIONS {dimension: 128, similarityFunction: 'cosine'}"
+        )
+        wait_until(
+            lambda: all(
+                row[-1] == "OPERATIONAL"
+                for row in graph.rows("CALL db.indexes() YIELD label, status RETURN label, status")
+            ),
+            600,
+        )
+        graph.close()
 
     def connect(self):
         return Graph(self.port)

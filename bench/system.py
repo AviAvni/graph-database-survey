@@ -69,6 +69,20 @@ class Client(ABC):
     def write_many(self, rows: list[dict]) -> None:
         """Adds these people in one transaction."""
 
+    def nearest(self, vector: list[int], width: int) -> list[int]:
+        """The ids of the ten people whose vectors point most nearly the same way, by the index.
+        `width` is how many candidates the index looks at, in the way this system sets that."""
+        raise Unsupported("Vector search was not tried.")
+
+    def nearest_known(self, vector: list[int], width: int) -> list:
+        """The same ten ids as a list, how many different people they know, and those ids' sum."""
+        raise Unsupported("Vector search was not tried.")
+
+    def known_nearest(self, id: int, vector: list[int]) -> list[int]:
+        """The ids of the ten nearest among those whom this person reaches in at most two steps.
+        This has to be exact, so every one of them is compared."""
+        raise Unsupported("Vector search was not tried.")
+
     def close(self) -> None:  # noqa: B027
         pass
 
@@ -83,11 +97,22 @@ class System(ABC):
     synced: str  # how every commit is made to reach the disk, or why it cannot
     sync: str  # "default", "option" or "none": whether that can be done
 
+    width = 0  # how widely its vector index searches by default, if it was tried
+    vectors = ""  # the settings of that index
+
     note = ""  # what else a reader has to know to understand the times
 
     def convert(self, people: Path, knows: Path, folder: Path) -> tuple[Path, Path]:
         """Rewrites the files the way the loader wants them. This is not timed."""
         return people, knows
+
+    def convert_vectors(self, vectors: Path, folder: Path) -> None:  # noqa: B027
+        """Rewrites the vectors, if the loader wants them in a file. Called after convert(), and
+        not timed. Line n of the file is the vector of the person with the id n."""
+
+    def add_vectors(self, vectors: Path) -> None:
+        """Called after load(). Afterwards every person has a vector and the index is complete."""
+        raise Unsupported("Vector search was not tried.")
 
     @abstractmethod
     def running(self, folder: Path, synced: bool):
@@ -102,6 +127,12 @@ class System(ABC):
     @abstractmethod
     def connect(self) -> Client:
         """A new connection."""
+
+    # An official compiled part of the client library, used when many clients ask at once.
+    faster_client = ""
+
+    def allow(self, clients: int) -> None:  # noqa: B027
+        """Raises documented limits on connections or waiting requests, if they are lower."""
 
     def after_fork(self) -> None:  # noqa: B027
         """For a client library whose connections cannot be used in a copy of this process: makes
@@ -243,6 +274,19 @@ def with_header(source: Path, target: Path, header: str) -> Path:
             new.write(block)
     target.chmod(0o644)
     return target
+
+
+def rows_of(vectors: Path, count: int) -> Iterator[list[dict]]:
+    """People's ids and vectors, this many at a time."""
+    rows = []
+    with vectors.open() as file:
+        for id, line in enumerate(file, 1):
+            rows.append({"id": id, "vector": [float(part) for part in line.split(",")]})
+            if len(rows) == count:
+                yield rows
+                rows = []
+    if rows:
+        yield rows
 
 
 def folder_size(folder: Path) -> int:

@@ -45,15 +45,26 @@ The exact wording in Cypher is in [`workloads.py`](../bench/workloads.py). A sys
 - **The three write workloads run one after another on the same graph:** single writes, mixed, batched writes. The totals are checked after each one.
 - **Checking the totals is not part of a workload.** Some systems stop a query over all relationships of the `medium` graph, for its time, its size or its memory. They are asked for the totals of some people at a time, and the parts are added up.
 
+## The large graph
+
+The workloads are the same as on the other two graphs, and so are the limits: two processors, 4 GB of memory, 20 minutes to load and 120 seconds for a request.
+
+- **A system that needs more memory than it gets has a result too.** The report says so instead of giving a time. Before we call it that, we make sure that our own setup is not the reason.
+- **Files may be loaded in several steps,** and a loader may get less memory than its default if its documentation says how. We use either only where loading everything at once fails, and the system's page says so.
+- **Totals may be added up from parts,** as on the `medium` graph.
+- **These rules were completed after a first attempt** with all systems, on 31 December 2026. In it, ArcadeDB, CozoDB, Dgraph, GraphQLite, HugeGraph and NebulaGraph failed for reasons that looked like ours: one request with the whole file, one transaction for all relationships, a loader with settings for larger machines, or our own count of the totals.
+
+`uv run python -m bench.run SYSTEM large` runs this part.
+
 ## More clients at once
 
-This part is being tried out on a few systems. The rules were written before any of them was timed.
+The rules were written before any system was timed.
 
 - **The requests are those of the mixed workload,** from 1, 4, 16 and 64 clients at once. Each client sends its next request as soon as it has the last answer.
 - **Each number of clients runs for a fixed time:** 3 seconds that do not count, then 10 that do. All answers are checked, and so are the totals after each number of clients.
-- **Clients of a server are separate processes.** Threads of one Python program take turns, so they could be slower than the database. An embedded system is part of the program, so its clients are threads of that program.
+- **Clients of a server are separate processes,** each started afresh. Threads of one Python program take turns, so they could be slower than the database. An embedded system is part of the program, so its clients are threads of that program.
 - **The clients are as light as we can make them.** They use the official compiled part of the client library where there is one, and requests do not pass through Docker's proxy. In the first trial, on 31 December 2026, neither was so, and our clients were the limit of both servers from 16 clients on.
-- **We show what set the limit.** We record how much of its two processors the database used, and how busy the whole machine was. If the database had processor time left while the machine had none, our clients were the limit, and the report has to say so instead of giving a rate.
+- **We show what set the limit.** We record how much of its two processors the database used, and how busy the whole machine was. If the database had processor time left while the machine had none, our clients were the limit, and the report says so instead of giving a rate. This is decided over all passes: it counts if it happened in half of them or more.
 - **Limits on the number of clients or waiting requests are raised** if the documentation of the system says how, and its page then says so. Otherwise, a refused request makes that number of clients a failure.
 - The report shows requests per second, the middle time and the 99th percentile.
 
@@ -61,7 +72,9 @@ This part is being tried out on a few systems. The rules were written before any
 
 ## Vector search and relationships
 
-This part is being tried out on a few systems too, and its rules were also written before any of them was timed on GitHub's machines.
+The rules were written before any system was timed on GitHub's machines, and changed once, as described below.
+
+This part is for systems whose own project makes the vector index. AgensGraph, Apache AGE, DuckPGQ and GraphQLite are left out, because there the index would come from another project that is installed next to them. That says nothing about how well the two work together.
 
 Every person of the same graph gets a vector of 128 numbers. A program makes it from a topic, a part of that topic and some noise, so that people form groups. Vectors from a language model form groups as well, but real ones may be easier or harder to search. `uv run python -m bench.vectors medium FOLDER` writes them.
 
@@ -75,6 +88,7 @@ Every person of the same graph gets a vector of 128 numbers. A program makes it 
 - **Some systems have no setting for the width of one search.** They are asked for more people than ten, and the query keeps the ten nearest.
 - **Everything but the choice of the nearest is checked exactly.** Whoever the index finds, the people they know must be right. The third question does not need the index, and its answers must be exactly right.
 - **This rule was changed after the first trial,** on 31 December 2026. Systems had started with their own default and only searched more widely. LadybugDB's default finds all of the right people, so it was timed doing more than was asked, while the default of FalkorDB happened to find just over 95%. The second level was added for the same reason. After the second trial, the width was chosen by the timed questions themselves. A hundred others had been too few: a search that found 95% for them found 92.5% for the timed ones.
+- **The questions are repeated without timing them until they no longer get faster,** in blocks of ten seconds and for at most 90 seconds. With a fixed ten seconds, Neo4j was still getting faster, and answered the harder question sooner than the easier one.
 - Other settings of the index keep their defaults, and the report names them.
 - Loading includes adding the vectors and building the index.
 

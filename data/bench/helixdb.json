@@ -7,9 +7,9 @@
  "defaults": "Data is kept in memory only, so every write is lost when the server stops.",
  "sync": "option",
  "synced": "HELIX_DATA_DIR, which keeps the data in a local folder and syncs every write",
- "note": "A write is confirmed at the next upload of its log, every 100 ms by default, in memory too. Without HELIX_DATA_DIR nothing is on disk. Traversals and shortest paths, of at most 30 steps, use its query API, because its Cypher has no patterns of variable length.",
+ "note": "A write is confirmed at the next upload of its log, every 100 ms by default, in memory too. Without HELIX_DATA_DIR nothing is on disk. Traversals and shortest paths, of at most 30 steps, use its query API, because its Cypher has no patterns of variable length. Vector searches use the query API too. Among the people within two steps, up to 8,192 are all compared, as documented; larger sets would be searched approximately.",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2026-12-31",
  "outcomes": {
   "default": {
    "load": {

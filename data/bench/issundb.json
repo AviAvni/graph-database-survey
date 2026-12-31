@@ -7,9 +7,9 @@
  "defaults": "Every commit reaches the disk before it is confirmed.",
  "sync": "default",
  "synced": "This is the default: each commit is a synced LMDB commit.",
- "note": "A shortest path takes two requests: one for the internal ids, one for the issundb.shortestPath procedure.",
+ "note": "A shortest path takes two requests: one for the internal ids, one for the issundb.shortestPath procedure. A vector search followed by the people whom the found ones know is two queries, because one query would not use the index. Vectors are added one at a time, and so one commit each, with upsert_vector.",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2026-12-31",
  "outcomes": {
   "default": {
    "load": {

@@ -7,9 +7,9 @@
  "defaults": "Commits are synced to disk in groups, every 50 ms, so a crash can lose the latest ones.",
  "sync": "option",
  "synced": "wal_sync_mode=\"immediate\"",
- "note": "Traversals and the totals raise the query limits on paths and rows, which are passed with each request. A batch of writes uses a write transaction of the library, because there is no UNWIND. Shortest paths look at most 16 steps far, the default limit.",
+ "note": "Traversals and the totals raise the query limits on paths and rows, which are passed with each request. A batch of writes uses a write transaction of the library, because there is no UNWIND. Shortest paths look at most 16 steps far, the default limit. GQL has no vector search, so the search is a method of the library, which gives OverGraph's own ids. Looking up the people and whom they know is a second call.",
  "size": "small",
- "measured": "2026-12-28",
+ "measured": "2026-12-31",
  "outcomes": {
   "default": {
    "load": {

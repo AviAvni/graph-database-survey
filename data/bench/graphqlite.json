@@ -7,9 +7,9 @@
  "defaults": "Commits are synced, but SQLite says a power loss right after one can still undo it on some file systems.",
  "sync": "option",
  "synced": "PRAGMA synchronous = EXTRA, which SQLite advises for its default rollback journal.",
- "note": "Traversals of two and three steps and shortest paths use its graph algorithms, on a copy of the graph that each connection loads into memory when it opens. A batch is 1,000 CREATE statements in one transaction, because UNWIND does not use the index.",
+ "note": "Traversals of two and three steps and shortest paths use its graph algorithms, on a copy of the graph that a connection loads into memory when it opens. Several clients at once do not need such copies and open without them. A batch is 1,000 CREATE statements in one transaction, because UNWIND does not use the index.",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2026-12-31",
  "outcomes": {
   "default": {
    "load": {

@@ -7,9 +7,9 @@
  "defaults": "Every commit reaches the disk before it is confirmed.",
  "sync": "default",
  "synced": "This is the default: the write-ahead log is synced at every commit.",
- "note": "Kuzu allows one write transaction at a time, so the eight clients queue their writes. Shortest paths look at most 30 steps far, the default limit. The ids that a request starts from are part of the query text, because Kuzu does not use its index for numbers that its Python library sends as parameters.",
+ "note": "Kuzu allows one write transaction at a time, so the eight clients queue their writes. A vector search followed by the people whom the found ones know is two queries, because one query would read every relationship. Shortest paths look at most 30 steps far, the default limit. The ids that a request starts from are part of the query text, because Kuzu does not use its index for numbers that its Python library sends as parameters.",
  "size": "small",
- "measured": "2026-12-28",
+ "measured": "2026-12-31",
  "outcomes": {
   "default": {
    "load": {

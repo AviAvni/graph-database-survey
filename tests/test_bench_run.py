@@ -1,12 +1,14 @@
 import json
 import sys
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
 from bench import record, run
-from bench.measure import Log, Run, plain
+from bench.asking import plain
+from bench.measure import Log, Run
 from bench.select_systems import SKIPPED, select
 from bench.system import Client, Retry, System, Unsupported, in_parts
 from bench.workloads import READS, WRITES
@@ -21,6 +23,7 @@ CASES = {
     "steps_1": [[{"id": 1}, [1, 2]]],
     "shortest_path": [[{"source": 2, "target": 1}, None]],
     "write_single": [NEW],
+    "mixed": [[["lookup", {"id": 1}, PEOPLE[1]]], [["write_single", {"row": NEW}, None]]],
 }
 
 
@@ -49,7 +52,10 @@ class Fake(Client):
         if self.system.refusals:
             self.system.refusals -= 1
             raise Retry
-        self.system.numbers = [3, 90, 2, 3990]
+        with self.system.lock:
+            added = (1, row["age"], 1, row["since"])
+            pairs = zip(self.system.numbers, added, strict=True)
+            self.system.numbers = [before + more for before, more in pairs]
 
     def write_many(self, rows):
         raise ConnectionError("the server went away")
@@ -61,6 +67,7 @@ class FakeSystem(System):
 
     def __init__(self):
         self.numbers = [2, 70, 1, 1990]
+        self.lock = threading.Lock()
 
     @contextmanager
     def running(self, folder, synced):
@@ -116,6 +123,33 @@ def test_lost_writes_are_wrong(outcome, monkeypatch):
     monkeypatch.setattr(Fake, "write_one", lambda self, row: None)
     found = outcome("write_single")
     assert found["status"] == "wrong" and not found["usable"]
+
+
+@pytest.fixture
+def quick(monkeypatch):
+    monkeypatch.setattr("bench.clients.WARM_UP", 0.05)
+    monkeypatch.setattr("bench.clients.MEASURED", 0.2)
+
+
+def test_many_clients_are_counted_and_checked(outcome, quick):
+    found = outcome("clients_4")
+    assert found["status"] == "ok", found
+    assert found["clients"] == 4 and found["rate"] > 0 and found["slowest_client"] > 0
+    assert set(found["kinds"]) == {"lookup", "write_single"} and found["retries"] == 2
+    assert "added" not in found and "next_id" not in found
+    assert outcome("clients_1")["status"] == "ok"
+
+
+def test_one_wrong_answer_among_many_clients_is_found(outcome, quick, monkeypatch):
+    monkeypatch.setattr(Fake, "lookup", lambda self, id: ["Somebody", 1, "City 00"])
+    found = outcome("clients_4")
+    assert found["status"] == "wrong" and "Somebody" in found["detail"]
+
+
+def test_writes_that_many_clients_lost_are_found(outcome, quick, monkeypatch):
+    monkeypatch.setattr(Fake, "write_one", lambda self, row: None)
+    found = outcome("clients_4")
+    assert found["status"] == "wrong" and "the totals" in found["detail"]
 
 
 def test_only_the_form_of_an_answer_is_forgiven():

@@ -13,43 +13,13 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .system import Client, Retry, System, Unsupported, memory_used
+from .asking import Wrong, add, ask, check, timed
+from .clients import crowd
+from .system import Client, System, Unsupported, memory_used
 from .workloads import READS
 
 WARM_UP = 10  # seconds of the same requests, untimed. Java compiles its hot code meanwhile.
 LATER_PASSES, LATER_SECONDS = 3, 30  # whichever comes first
-
-
-class Wrong(Exception):
-    pass
-
-
-def plain(answer):
-    """Lists instead of tuples, and 12 instead of 12.0. Nothing else is forgiven."""
-    if isinstance(answer, list | tuple):
-        return [plain(part) for part in answer]
-    if isinstance(answer, float) and answer.is_integer():
-        return int(answer)
-    return answer
-
-
-def check(given: object, expected: object, answer: object) -> None:
-    if plain(answer) != expected or isinstance(answer, bool):
-        text = f"for {given}: expected {expected}, got {plain(answer)}"
-        raise Wrong(text if len(text) < 600 else text[:600] + " ...")
-
-
-def ask(client: Client, workload: str, given: dict) -> object:
-    match workload:
-        case "lookup":
-            return client.lookup(given["id"])
-        case "steps_1" | "steps_2" | "steps_3":
-            return client.within(given["id"], int(workload[-1]))
-        case "aggregate":
-            return client.by_city(given["low"], given["high"])
-        case "shortest_path":
-            return client.distance(given["source"], given["target"])
-    raise ValueError(workload)
 
 
 class Log:
@@ -65,17 +35,11 @@ class Log:
         self.pulse.touch()
 
 
-def timed(function: Callable, *arguments) -> tuple[object, float]:
-    """The result, and the time in milliseconds."""
-    started = time.perf_counter_ns()
-    result = function(*arguments)
-    return result, round((time.perf_counter_ns() - started) / 1e6, 4)
-
-
 class Run:
     def __init__(self, system: System, cases: dict, log: Log):
         self.system, self.cases, self.log = system, cases, log
         self.expected = [cases["load"][k] for k in ("people", "ages", "relationships", "years")]
+        self.free_id = self.expected[0] + 1  # when no other workload has added people
         self.retries = 0
         self.lock = threading.Lock()
 
@@ -101,22 +65,18 @@ class Run:
         return {"first": first, "later": later}
 
     def add(self, write: Callable, rows: list[dict] | dict) -> None:
-        for attempt in range(1000):
-            try:
-                return write(rows)
-            except Retry:
-                with self.lock:
-                    self.retries += 1
-                time.sleep(min(0.001 * 2**attempt, 0.05))
-        raise RuntimeError("a write was refused 1,000 times because of other writes")
+        if refused := add(write, rows):
+            with self.lock:
+                self.retries += refused
 
     def added(self, rows: list[dict]) -> None:
         """Checks the totals after these people were added."""
-        self.expected[0] += len(rows)
-        self.expected[1] += sum(row["age"] for row in rows)
-        self.expected[2] += len(rows)
-        self.expected[3] += sum(row["since"] for row in rows)
-        if rows:
+        ages, years = (sum(row[key] for row in rows) for key in ("age", "since"))
+        self.totals([len(rows), ages, len(rows), years])
+
+    def totals(self, added: list[int]) -> None:
+        self.expected = [before + more for before, more in zip(self.expected, added, strict=True)]
+        if any(added):
             self.log.write(check="the totals")  # this may take longer than a request
             self.log.alive()
         client = self.system.connect()
@@ -168,12 +128,26 @@ class Run:
         kinds = {workload: [t for w, t in times if w == workload] for workload, _ in times}
         return {"seconds": seconds, "requests": len(times), "kinds": kinds, "retries": self.retries}
 
+    def clients(self, workload: str) -> dict:
+        """The mixed requests again, from this many clients and for a fixed time."""
+        requests = [request for each in self.cases["mixed"] for request in each]
+        count = int(workload.split("_")[1])
+        found = crowd(self.system, requests, count, self.free_id, self.log.alive)
+        self.free_id = found.pop("next_id")
+        self.totals(found.pop("added"))
+        return found
+
     def workload(self, workload: str) -> bool:
         """Runs one workload and logs the outcome. False if the database can no longer be used."""
         self.log.write(start=workload)
         self.log.alive()
         try:
-            result = self.read(workload) if workload in READS else getattr(self, workload)()
+            if workload in READS:
+                result = self.read(workload)
+            elif workload.startswith("clients_"):
+                result = self.clients(workload)
+            else:
+                result = getattr(self, workload)()
         except Unsupported as reason:
             self.log.write(done=workload, status="unsupported", detail=str(reason))
         except Wrong as difference:

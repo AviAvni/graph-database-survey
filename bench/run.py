@@ -15,6 +15,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from . import clients
 from .graph import SIZES
 from .system import CPUS, KILLED, LABEL, MEMORY, OUT_OF_MEMORY
 from .workloads import READS, WRITES
@@ -26,6 +27,8 @@ PYTHON = (
     "ghcr.io/astral-sh/uv:python3.12-trixie"
     "@sha256:9ae436dd0e186dd3cbe3243a80008e692411bf2aac115898d3835f2e8307f5df"
 )
+# What is measured in one go: the reads, and the writes, which run in both durability modes.
+SUITES = {"main": (READS, WRITES), "clients": ([], clients.WORKLOADS)}
 LIMITS = {"start": 600, "load": 1200, "check": 1200, "request": 120}  # seconds
 
 
@@ -107,9 +110,12 @@ def ended(code: int, said: str) -> str:
     return lines[-1][:1000] if lines else f"It stopped with exit code {code}."
 
 
-def measure(system: str, about: dict, data: Path, synced: bool, show: bool) -> dict:
+def measure(
+    system: str, about: dict, data: Path, synced: bool, show: bool, suite: str = "main"
+) -> dict:
     """The outcome of every workload in one durability mode."""
-    waiting = [*WRITES] if synced else [*READS, *WRITES]
+    reads, writes = SUITES[suite]
+    waiting = [*writes] if synced else [*reads, *writes]
     done: dict[str, dict] = {}
     while waiting:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
@@ -159,6 +165,7 @@ def main() -> None:
     parser.add_argument("--data", type=Path, help="keeps the graph here and uses it again")
     parser.add_argument("--out", type=Path, default=Path("results"))
     parser.add_argument("--run", default="1", help="a name for this run, to tell repeats apart")
+    parser.add_argument("--suite", choices=SUITES, default="main")
     parser.add_argument("--show", action="store_true", help="prints what the system prints")
     options = parser.parse_args()
     about = facts(options.system)
@@ -167,20 +174,23 @@ def main() -> None:
         if not (data / "cases.json").exists():
             prepare = [sys.executable, "-m", "bench", options.size, str(data)]
             subprocess.run(prepare, cwd=ROOT, check=True)
+        ways = (options.show, options.suite)
         result = {
             "system": options.system,
             "size": options.size,
+            "suite": options.suite,
             "run": options.run,
             "started": datetime.now(UTC).isoformat(timespec="seconds"),
             "commit": os.environ.get("GITHUB_SHA", ""),
             "machine": machine() | {"limits": {"cpus": CPUS, "memory": MEMORY}},
             "about": about,
-            "default": measure(options.system, about, data, False, options.show),
+            "default": measure(options.system, about, data, False, *ways),
         }
         if about["sync"] == "option":
-            result["synced"] = measure(options.system, about, data, True, options.show)
+            result["synced"] = measure(options.system, about, data, True, *ways)
     options.out.mkdir(parents=True, exist_ok=True)
-    path = options.out / f"{options.system}-{options.size}-{options.run}.json"
+    suite = "" if options.suite == "main" else f"-{options.suite}"
+    path = options.out / f"{options.system}-{options.size}{suite}-{options.run}.json"
     path.write_text(json.dumps(result, separators=(",", ":")) + "\n")
     bad = 0
     for mode in ("default", "synced"):
@@ -196,6 +206,13 @@ def brief(outcome: dict) -> str:
         return outcome.get("detail", "").replace("\n", " ")[:200]
     if "disk" in outcome:
         return f"{outcome['seconds']:.2f} s, {outcome['disk'] / 1e6:.1f} MB on disk"
+    if "clients" in outcome:
+        used, busy = outcome.get("database_processors"), outcome.get("machine_busy")
+        return (
+            f"{outcome['rate']:.0f} requests per second, median {outcome['median']:.2f} ms, "
+            f"99th percentile {outcome['high']:.2f} ms, {outcome['retries']} retries, "
+            f"database used {used} processors, machine {busy} busy"
+        )
     if "requests" in outcome:
         rate = outcome["requests"] / outcome["seconds"]
         return f"{rate:.0f} requests per second, {outcome['retries']} retries"

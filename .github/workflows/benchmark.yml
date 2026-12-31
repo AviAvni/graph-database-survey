@@ -14,6 +14,11 @@ on:
         type: choice
         options: [small, medium, large]
         default: small
+      suite:
+        description: What to measure. The report uses main, and the others are being tried out.
+        type: choice
+        options: [main, clients]
+        default: main
       runs:
         description: How many times, each on a machine of its own, as a JSON list
         default: "[1]"
@@ -27,6 +32,7 @@ concurrency:
 
 env:
   SIZE: ${{ inputs.size || 'small' }}
+  SUITE: ${{ inputs.suite || 'main' }}
 
 jobs:
   select:
@@ -71,17 +77,17 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync -q --locked
-      - run: uv run python -m bench.run "$SYSTEM" "$SIZE" --run "$RUN" --out results
+      - run: uv run python -m bench.run "$SYSTEM" "$SIZE" --suite "$SUITE" --run "$RUN" --out results
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: benchmark-${{ matrix.system }}-${{ env.SIZE }}-${{ matrix.run }}
+          name: benchmark-${{ matrix.system }}-${{ env.SIZE }}-${{ env.SUITE }}-${{ matrix.run }}
           path: results
           retention-days: 90
 
   # The report shows what data/bench says, so this fails if a run found something else.
   compare:
     needs: measure
-    if: ${{ !cancelled() && needs.measure.result != 'skipped' && (inputs.size || 'small') == 'small' }}
+    if: ${{ !cancelled() && needs.measure.result != 'skipped' && (inputs.size || 'small') == 'small' && (inputs.suite || 'main') == 'main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -103,6 +103,10 @@ class System(ABC):
     def connect(self) -> Client:
         """A new connection."""
 
+    def after_fork(self) -> None:  # noqa: B027
+        """For a client library whose connections cannot be used in a copy of this process: makes
+        new ones. connect() is called next."""
+
     def reason(self, error: Exception) -> str:
         """What went wrong, for readers of the report. A server that is gone matters more than the
         lost connection that the client noticed."""
@@ -254,6 +258,21 @@ def size_beside(container: str, path: str) -> int:
     """The same for a volume of a container that has no `du`."""
     found = docker("run", "--rm", "--volumes-from", f"{container}:ro", DU, "du", "-sk", path)
     return int(found.split()[0]) * 1024
+
+
+def processor_seconds() -> float | None:
+    """Processor time that the benchmark's containers have used so far. For an embedded system this
+    is the container that this program itself runs in. None where Linux does not show it."""
+    control = Path("/sys/fs/cgroup")
+    if Path("/.dockerenv").exists():
+        files = [control / "cpu.stat"]
+    else:
+        names = docker("ps", "-q", "--no-trunc", "--filter", f"label={LABEL}").split()
+        files = [control / f"system.slice/docker-{name}.scope/cpu.stat" for name in names]
+    if not files or not all(file.exists() for file in files):
+        return None
+    stats = [dict(line.split() for line in file.read_text().splitlines()) for file in files]
+    return sum(int(stat["usage_usec"]) for stat in stats) / 1e6
 
 
 def memory_used() -> int:

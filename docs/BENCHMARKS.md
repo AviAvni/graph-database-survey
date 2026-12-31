@@ -45,6 +45,19 @@ The exact wording in Cypher is in [`workloads.py`](../bench/workloads.py). A sys
 - **The three write workloads run one after another on the same graph:** single writes, mixed, batched writes. The totals are checked after each one.
 - **Checking the totals is not part of a workload.** Some systems stop a query over all relationships of the `medium` graph, for its time, its size or its memory. They are asked for the totals of some people at a time, and the parts are added up.
 
+## More clients at once
+
+This part is being tried out on a few systems. The rules were written before any of them was timed.
+
+- **The requests are those of the mixed workload,** from 1, 4, 16 and 64 clients at once. Each client sends its next request as soon as it has the last answer.
+- **Each number of clients runs for a fixed time:** 3 seconds that do not count, then 10 that do. All answers are checked, and so are the totals after each number of clients.
+- **Clients of a server are separate processes.** Threads of one Python program take turns, so they could be slower than the database. An embedded system is part of the program, so its clients are threads of that program.
+- **We show what set the limit.** We record how much of its two processors the database used, and how busy the whole machine was. If the database had processor time left while the machine had none, our clients were the limit, and the report has to say so instead of giving a rate.
+- **Limits on the number of clients or waiting requests are raised** if the documentation of the system says how, and its page then says so. Otherwise, a refused request makes that number of clients a failure.
+- The report shows requests per second, the middle time and the 99th percentile.
+
+`uv run python -m bench.run SYSTEM medium --suite clients` runs this part.
+
 ## When a workload counts as not supported
 
 The same rules apply to every system:

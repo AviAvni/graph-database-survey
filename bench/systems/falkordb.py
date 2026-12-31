@@ -11,17 +11,26 @@ from pathlib import Path
 from falkordb import FalkorDB as Connection
 
 from bench.system import (
+    COUNT_KNOWS,
+    COUNT_PEOPLE,
     CYPHER,
+    WHOLE,
     CypherClient,
     System,
     container,
     docker,
+    in_parts,
     port_of,
     run,
     size_inside,
     with_header,
 )
 from probes.common import wait_until
+
+COUNT_KNOWS_OF = (
+    "MATCH (a:Person) WHERE a.id >= $low AND a.id < $high "
+    "MATCH (a)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)"
+)
 
 
 class Graph(CypherClient):
@@ -37,6 +46,16 @@ class Graph(CypherClient):
 
     def rows(self, query: str, **parameters) -> list[list]:
         return self.graph.query(query, parameters).result_set
+
+    def totals(self) -> list[int]:
+        [people] = self.rows(COUNT_PEOPLE)
+        if people[0] < WHOLE:
+            [knows] = self.rows(COUNT_KNOWS)
+        else:  # a query may take one second, and this one takes longer on the large graph
+            knows = in_parts(
+                people[0], lambda low, high: self.rows(COUNT_KNOWS_OF, low=low, high=high)[0]
+            )
+        return [*people, *knows]
 
     def close(self) -> None:
         self.connection.connection.close()

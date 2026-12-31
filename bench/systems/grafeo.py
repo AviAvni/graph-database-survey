@@ -8,7 +8,19 @@ from contextlib import contextmanager
 
 import grafeo
 
-from bench.system import CypherClient, Retry, System, folder_size, split
+from bench.system import CypherClient, Retry, System, folder_size, rows_of, split
+
+# Cypher's search procedure has no setting for the width of one search, the Python method has ef.
+# It gives Grafeo's own node numbers, so one query turns those into people, by seeking them.
+FOUND = "MATCH (p:Person) WHERE id(p) IN $found "
+FOUND_KNOWN = FOUND + (
+    "OPTIONAL MATCH (p)-[:KNOWS]->(f:Person) "
+    "RETURN collect(DISTINCT p.id), count(DISTINCT f.id), sum(DISTINCT f.id)"
+)
+KNOWN_NEAREST = (
+    "MATCH (a:Person {id: $id})-[:KNOWS*1..2]->(b:Person) WHERE b.id <> $id WITH DISTINCT b "
+    "RETURN b.id ORDER BY cosine_similarity(b.vector, $vector) DESC LIMIT 10"
+)
 
 
 class Database(CypherClient):
@@ -26,6 +38,20 @@ class Database(CypherClient):
                 raise Retry from error
             raise
 
+    def search(self, vector, width) -> list[int]:
+        found = self.database.vector_search("Person", "vector", vector, 10, ef=width)
+        return [node for node, _ in found]
+
+    def nearest(self, vector, width):
+        found = self.rows(FOUND + "RETURN p.id", found=self.search(vector, width))
+        return [id for (id,) in found]
+
+    def nearest_known(self, vector, width):
+        return self.rows(FOUND_KNOWN, found=self.search(vector, width))[0]
+
+    def known_nearest(self, id, vector):
+        return [id for (id,) in self.rows(KNOWN_NEAREST, id=id, vector=vector)]
+
 
 class Grafeo(System):
     name = "Grafeo"
@@ -40,6 +66,13 @@ class Grafeo(System):
     sync = "none"
     synced = (
         "The Python library cannot change the sync mode; only the Rust library and the server can."
+    )
+
+    width = 50
+    vectors = "HNSW with M 16, efConstruction 128 and ef 50, the defaults"
+    note = (
+        "A vector search with its own width is a method of the library that gives internal node "
+        "numbers, so a second query reads the people, or whom they know."
     )
 
     @contextmanager
@@ -65,6 +98,15 @@ class Grafeo(System):
                 target=("Person", "id", "target"),
                 types={"source": "int64", "target": "int64", "since": "int64"},
             )
+
+    def add_vectors(self, vectors):
+        for rows in rows_of(vectors, 1000):
+            self.database.execute_cypher(
+                "UNWIND $rows AS row MATCH (p:Person {id: row.id}) "
+                "SET p.vector = vector(row.vector)",
+                {"rows": rows},
+            )
+        self.database.create_vector_index("Person", "vector", dimensions=128, metric="cosine")
 
     def connect(self):
         return Database(self.database)

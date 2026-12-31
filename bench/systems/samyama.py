@@ -10,12 +10,30 @@ from itertools import islice
 
 from redis import Redis
 
-from bench.system import CYPHER, CypherClient, System, container, port_of, size_beside
+from bench.system import CYPHER, CypherClient, System, container, port_of, rows_of, size_beside
 from probes.common import wait_until
 
 IMAGE = (
     "ghcr.io/samyama-ai/samyama-graph:1.21.0"
     "@sha256:1b10b4ed88c6eaef5161157f236d3ce41cea7598bff81f2a389be1bad170eb25"
+)
+
+# ef is the width of one search. It has to be written into the query, a parameter is refused.
+NEAREST = (
+    "CALL db.index.vector.queryNodes('person_vector', 10, $vector, {{ef: {width}}}) YIELD node "
+)
+# An OPTIONAL MATCH after the search reads every person, so the ten are unwound and matched, and
+# their ids are collected before that, to keep those who know nobody. The list of whom they know is
+# made distinct before the sum, because Samyama's sum(DISTINCT) adds up repeated values too.
+NEAREST_KNOWN = NEAREST + (
+    "WITH collect(node.id) AS found, collect(node) AS near "
+    "UNWIND near AS p MATCH (p)-[:KNOWS]->(f:Person) "
+    "WITH found, collect(DISTINCT f.id) AS known "
+    "UNWIND known AS k RETURN found, count(k), sum(k)"
+)
+KNOWN_NEAREST = (
+    "MATCH (a:Person {id: $id})-[:KNOWS*1..2]->(b:Person) WHERE b.id <> $id WITH DISTINCT b "
+    "RETURN b.id ORDER BY vector.similarity.cosine(b.vector, $vector) DESC LIMIT 10"
 )
 
 
@@ -49,6 +67,16 @@ class Graph(CypherClient):
     def write_one(self, row: dict) -> None:
         self.rows(self.TEXT["write_single"], **row)
 
+    def nearest(self, vector, width):
+        found = self.rows(NEAREST.format(width=width) + "RETURN node.id", vector=vector)
+        return [id for (id,) in found]
+
+    def nearest_known(self, vector, width):
+        return self.rows(NEAREST_KNOWN.format(width=width), vector=vector)[0]
+
+    def known_nearest(self, id, vector):
+        return [id for (id,) in self.rows(KNOWN_NEAREST, id=id, vector=vector)]
+
     def close(self) -> None:
         self.connection.close()
 
@@ -63,6 +91,8 @@ class Samyama(System):
     defaults = "A commit is written but not synced to disk, so a power loss can undo it."
     sync = "option"
     synced = "SAMYAMA_FSYNC=1"
+    width = 64
+    vectors = "HNSW with m 16, efConstruction 200 and ef 64 for ten results, the defaults"
 
     def convert(self, people, knows, folder):
         folder.chmod(0o755)
@@ -109,6 +139,23 @@ class Samyama(System):
                 "MATCH (a:Person {id: s}) MATCH (b:Person {id: t}) "
                 "CREATE (a)-[:KNOWS {since: since}]->(b)",
             )
+        connection.close()
+
+    def add_vectors(self, vectors):
+        # The client gives up after 5 seconds by default, and building the index can take longer.
+        connection = Redis(port=self.port, decode_responses=True, socket_timeout=None)
+        for rows in rows_of(vectors, 1000):
+            graph_query(
+                connection,
+                "UNWIND $rows AS row MATCH (p:Person {id: row.id}) SET p.vector = row.vector",
+                rows=rows,
+            )
+        # This builds the index from the vectors that are there before it answers.
+        graph_query(
+            connection,
+            "CREATE VECTOR INDEX person_vector FOR (p:Person) ON (p.vector) "
+            "OPTIONS {dimensions: 128, similarity: 'cosine'}",
+        )
         connection.close()
 
     def connect(self):

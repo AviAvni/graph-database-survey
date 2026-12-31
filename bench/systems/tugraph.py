@@ -5,11 +5,21 @@
 """TuGraph. The image is amd64 only."""
 
 import json
+import math
 from contextlib import contextmanager
 
 from neo4j import GraphDatabase
 
-from bench.system import CypherClient, System, container, docker, port_of, size_inside
+from bench.system import (
+    CypherClient,
+    System,
+    Unsupported,
+    container,
+    docker,
+    port_of,
+    rows_of,
+    size_inside,
+)
 from probes.common import wait_until
 
 IMAGE = (
@@ -40,6 +50,24 @@ IMPORT = {
          "SRC_ID": "Person", "DST_ID": "Person", "columns": ["SRC_ID", "DST_ID", "since"]},
     ],
 }  # fmt: skip
+
+# The index knows the L2 and inner product distances, not cosine. So the vectors are stored with
+# length 1, and then the nearest by L2 distance are the nearest by cosine distance.
+NEAREST = (
+    "CALL db.vertexVectorKnnSearch('Person', 'vector', $vector, "
+    "{top_k: 10, hnsw_ef_search: $width}) YIELD node WITH node AS p "
+)
+# TuGraph's sum(DISTINCT) adds up repeated values too, so the list is made distinct before the sum.
+NEAREST_KNOWN = NEAREST + (
+    "OPTIONAL MATCH (p)-[:KNOWS]->(f:Person) "
+    "WITH collect(DISTINCT p.id) AS found, collect(DISTINCT f.id) AS known "
+    "UNWIND known AS k RETURN found, count(k), sum(k)"
+)
+
+
+def unit(vector: list[float]) -> list[float]:
+    length = math.hypot(*vector)
+    return [part / length for part in vector]
 
 
 class Session(CypherClient):
@@ -76,6 +104,20 @@ class Session(CypherClient):
             values |= {f"{key}{i}": value for key, value in row.items()}
         self.rows(f"MATCH {', '.join(matches)} CREATE {', '.join(creates)}", **values)
 
+    def nearest(self, vector, width):
+        found = self.rows(NEAREST + "RETURN p.id", vector=unit(vector), width=width)
+        return [id for (id,) in found]
+
+    def nearest_known(self, vector, width):
+        [[ids, *known]] = self.rows(NEAREST_KNOWN, vector=unit(vector), width=width)
+        return [json.loads(ids), *known]  # TuGraph sends a collected list as text
+
+    def known_nearest(self, id, vector):
+        raise Unsupported(
+            "Its Cypher has no function for the distance between two vectors, only searches of "
+            "a whole vector index, and a query reads a stored vector as text."
+        )
+
     def close(self) -> None:
         self.session.close()
 
@@ -90,6 +132,11 @@ class TuGraph(System):
     defaults = "A commit is confirmed before it is flushed to disk: the durable setting is off."
     sync = "option"
     synced = "The server is started with --durable true."
+    width = 200
+    vectors = (
+        "HNSW with M 16, efConstruction 100 and ef_search 200, the defaults, over vectors "
+        "made one long, by L2 distance"
+    )
     note = (
         "Shortest paths use the procedure algo.shortestPath, which looks at most 20 steps far. "
         "Its option to follow the direction of relationships is in the source, but not in the "
@@ -131,6 +178,20 @@ class TuGraph(System):
         config = "CALL dbms.config.list() YIELD name, value WITH name, value "
         [[durable]] = session.rows(config + "WHERE name = 'durable' RETURN value")
         assert durable is self.durable, durable
+        session.close()
+
+    def add_vectors(self, vectors):
+        """The offline importer refuses vector fields, and SET takes no list, so they are added over
+        Bolt with db.upsertVertex."""
+        session = self.connect()
+        session.rows(
+            "CALL db.alterLabelAddFields('vertex', 'Person', "
+            "['vector', 'FLOAT_VECTOR', null, true])"
+        )
+        for rows in rows_of(vectors, 1000):
+            rows = [row | {"vector": unit(row["vector"])} for row in rows]
+            session.rows("CALL db.upsertVertex('Person', $rows)", rows=rows)
+        session.rows("CALL db.addVertexVectorIndex('Person', 'vector', {dimension: 128})")
         session.close()
 
     def reconnect(self):

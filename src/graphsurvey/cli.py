@@ -1,12 +1,14 @@
 import argparse
+import json
 import os
 import sys
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from . import editions
 from .collect import SOURCES, collect, load_facts
 from .pages import Pages, wrong_lines
-from .report import build
+from .report import build, question_names
 from .sources import GitHub
 from .stale import find_all, sync_issues
 from .validate import load_survey
@@ -61,6 +63,26 @@ def _build(args: argparse.Namespace) -> int:
     return 0
 
 
+def _edition(args: argparse.Namespace) -> int:
+    """Builds the site of an edition, and keeps what later editions are compared with."""
+    if not editions.is_id(args.id):
+        raise SystemExit("An edition is named after its month, for example 2027-01")
+    target = args.root / "data" / "editions" / f"{args.id}.json"
+    if target.exists():
+        raise SystemExit(f"The edition {args.id} exists already and may not change")
+    checklist, systems = _load_or_exit(args.root)
+    if missing := build(args.root, checklist, systems, args.out, args.id):
+        raise SystemExit(f"No facts collected for {', '.join(missing)}")
+    state = args.out / "edition.json"
+    earlier = [one for one in editions.load(args.root) if one["id"] < args.id]
+    names = question_names(checklist)
+    args.notes.write_text(editions.notes(args.id, json.loads(state.read_text()), earlier, names))
+    target.parent.mkdir(exist_ok=True)
+    target.write_bytes(state.read_bytes())
+    print(f"Built the edition {args.id} in {args.out} and kept {target}")
+    return 0
+
+
 def _stale(args: argparse.Namespace) -> int:
     _, systems = _load_or_exit(args.root)
     facts = {system.id: load_facts(args.root, system.id) for system in systems}
@@ -106,6 +128,12 @@ def main() -> int:
     command = commands.add_parser("build", help="build the report website")
     command.add_argument("--out", type=Path, default=Path("_site"))
     command.set_defaults(run=_build)
+
+    command = commands.add_parser("edition", help="freeze the report of a month")
+    command.add_argument("id", help="the month, for example 2027-01")
+    command.add_argument("--out", type=Path, default=Path("_edition"))
+    command.add_argument("--notes", type=Path, default=Path("_edition.md"))
+    command.set_defaults(run=_edition)
 
     command = commands.add_parser("stale", help="list data that may be out of date")
     command.add_argument("--as-of", type=date.fromisoformat, default=datetime.now(UTC).date())

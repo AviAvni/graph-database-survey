@@ -78,7 +78,7 @@ Archived and dormant projects stay in the report, clearly marked, because people
 | **Architecture** | Storage design, own or borrowed storage engine, concurrency, distribution, query execution | documentation |
 | **Benchmarks** | Load time, query latency, throughput, memory and disk use | measured by this project |
 
-The report also has a summary of what changed, a one-page profile per system, a guide to choosing by need, and CSV and JSON downloads.
+The report also has a page on what changed, a ranking that each reader makes from what matters to them, a one-page profile per system, a guide to choosing by need, and CSV and JSON downloads.
 
 ### Feature checklist
 
@@ -164,10 +164,10 @@ data/times/    (benchmark times)                ──┘
 | `probe` | when probes or feature entries change, or by hand | Runs each affected system and confirms the answers that running it can show. |
 | `benchmark` | when the benchmark changes, monthly, or by hand | Runs the workloads, checks every answer, and fails if the outcome differs from what the report shows. Raw results are kept for 90 days. |
 | `timings` | by hand | Finds at least ten machines with the same processor and runs every system on each. The times are added in a pull request. |
-| `publish` | every change to `main` | Publishes the report as a website. |
-| `edition` | monthly | Tags a dated edition with its data and a list of changes. |
+| `publish` | every change to `main` | Publishes the report as a website, with all editions under `editions/`. |
+| `edition` | monthly, or by hand | Keeps a snapshot in `data/editions/`, and publishes a release with the data, a list of changes and a copy of the website that no longer changes. |
 
-**What changes without review:** collected facts. **What needs a pull request:** feature entries, licences, new benchmark results and written analysis.
+**What changes without review:** collected facts and editions. **What needs a pull request:** feature entries, licences, new benchmark results and written analysis.
 
 Safeguards:
 
@@ -210,7 +210,7 @@ Each phase ends with something to review. Work does not continue past a **gate**
 | 3. Pilot (built) **(gate)** | FalkorDB and Relate: all features and all benchmark workloads | Every feature has evidence, both return the same correct answers, and timing variation has been measured. |
 | 4. Features (built) | The other 32 systems, in batches of four | Every entry has evidence or is marked unknown, and each batch is reviewed. |
 | 5. Benchmarks (built) | Adapters for the other systems, in batches | Each system passes the answer checks, or its failures are documented. |
-| 6. Publication **(gate)** | `publish` and a summary of the findings (built), then `edition` | The site matches the data, and the first edition is tagged. |
+| 6. Publication **(gate)** | `publish`, a summary of the findings and `edition` (built) | The site matches the data, and the first edition is tagged. |
 
 FalkorDB and Relate are the pilot. Together they cover a server and an embedded library, and Relate can also run as a server, so both kinds of comparison can be tried out. Phase 3 has two parts: features first, then benchmarks. Phase 4 was done between them, in the same pull request as the first part.
 

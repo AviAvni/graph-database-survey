@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Your ranking{% endblock %}
+{% block head %}
+<section class="title">
+<h1>Your ranking</h1>
+<p class="lead">Say what matters to you, and how much. The systems are then ranked by your choice. The survey has no ranking of its own, because which system is best depends on what you need.</p>
+<noscript><p class="notice">The ranking needs JavaScript. The other pages show the same data without it.</p></noscript>
+</section>
+{% endblock %}
+{% block main %}
+<form class="needs ranking" id="ranking" hidden>
+<div class="wants">
+  <h2>What matters to you</h2>
+  {% for group in ranking.groups %}
+  <details{% if loop.index <= 2 %} open{% endif %}><summary>{{ group.name }} <span class="chosen-count"></span></summary>
+  {% for item in group.criteria %}
+  <fieldset title="{{ item.about }}"><legend>{{ item.name }}</legend>
+    {% for weight, label in ((0, "Not important"), (1, "Nice to have"), (2, "Important"), (3, "Very important")) %}<label title="{{ label }}"><input type="radio" name="{{ item.id }}" value="{{ weight }}"{% if not weight %} checked{% endif %} aria-label="{{ label }}"><i></i></label>{% endfor %}
+  </fieldset>
+  {% endfor %}
+  </details>
+  {% endfor %}
+</div>
+<div class="matches">
+  <div class="tally"><output>Nothing chosen yet</output>
+    <label>Runs as <select name="mode"><option value="">Any</option><option value="embedded">Embedded</option><option value="server">Server</option><option value="extension">Extension</option></select></label>
+    <button type="reset">Start again</button> <a id="best" hidden>Compare the first three</a></div>
+  <p class="empty">Choose something on this page, for example “Vector index” under Search and AI. Each choice has four steps, from not important to very important.</p>
+  <table id="ranks" hidden>
+    <thead><tr><th scope="col" class="num">Place</th><th scope="col">System</th><th scope="col">Points of 100</th></tr></thead>
+    <tbody>
+    {% for row in rows | sort(attribute="name", case_sensitive=false) %}
+    <tr data-system="{{ row.id }}" data-mode="{{ row.mode_keys | join(" ") }}"><td class="num place"></td>{{ m.name(row) }}<td class="score"><details><summary><span class="total"><b></b><i></i></span> <span class="points"></span></summary><table><tbody></tbody></table></details></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="note legend-note" hidden><span class="total-key"><b></b></span> Points for what is known. <span class="total-key"><i></i></span> Points that a system could still get, because we do not know the answer or have not timed it.</p>
+</div>
+</form>
+<section class="columns panel">
+<section>
+  <h3>How the points are given</h3>
+  <p>Features: “yes” is 100 points. “Partly”, or only in a paid edition, is 50, and “no” is 0.</p>
+  <p>Speed, memory, stars and contributors: the best is 100 points, ten times worse is 50, and a hundred times worse is 0. Times are those of the <a href="timings-{{ rank_graph }}.html">{{ rank_graph }} graph</a>.</p>
+</section>
+<section>
+  <h3>How they are added up</h3>
+  <p>“Important” counts twice and “very important” three times as much as “nice to have”. The total is the average.</p>
+  <p>To leave out systems that lack something, use <a href="find.html">Find a system</a>.</p>
+</section>
+<section>
+  <h3>Before you trust it</h3>
+  <p>The speed of a server is compared only with other servers, and that of an embedded system only with other embedded ones.</p>
+  <p>A few points are not a real difference. The maintainer of this survey works on FalkorDB, one of the systems ranked.</p>
+</section>
+</section>
+<script type="application/json" id="points">{{ ranking.points | tojson }}</script>
+{% endblock %}

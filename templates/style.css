@@ -24,6 +24,7 @@ a { color: var(--link); text-underline-offset: .18em; text-decoration-thickness:
 .skip { position: absolute; left: -99rem; } .skip:focus { left: 1rem; top: .5rem; z-index: 9; background: var(--page); padding: .4rem .8rem; }
 
 /* The top of every page. */
+.edition { margin: 0; padding: .5rem var(--side); background: var(--warn-bg); color: var(--warn-ink); text-align: center; font-size: .95rem; } .edition a { color: inherit; }
 .top { background: var(--deep); color: var(--on-deep); }
 .top > div { display: flex; align-items: center; gap: .5rem 2.25rem; max-width: var(--wide); margin: auto; padding: 0 var(--side); min-height: 3.75rem; }
 .brand { display: flex; align-items: center; gap: .6rem; font-weight: 650; font-stretch: 108%; color: inherit; text-decoration: none; white-space: nowrap; }
@@ -155,6 +156,7 @@ dt a:hover, .lead a:has(.logo):hover { text-decoration: underline; }
 .barcell .why { white-space: normal; }
 .own { max-width: 52rem; }
 .own td { white-space: nowrap; }
+.own + .own { margin-top: 1rem; } .better { color: var(--link); } .worse { color: var(--warn-ink); background: var(--warn-bg); padding: 0 .3rem; border-radius: 3px; }
 .tip { margin-left: .45rem; }
 
 .axis { position: relative; display: block; height: 1.3rem; font-weight: 400; color: var(--soft); font-size: .85rem; }
@@ -257,6 +259,23 @@ details.passage { display: inline; margin: 0; font-size: .88rem; }
 .tally { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: baseline; margin: 0 0 .75rem; position: sticky; top: 0; z-index: 1; background: var(--page); padding: .4rem 0; }
 .tally output { font-weight: 600; font-size: 1.08rem; }
 .tally button { font: inherit; color: var(--link); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+/* The ranking that a reader makes. */
+.ranking[hidden] { display: none; } .ranking h2 { margin: 0 0 .5rem; font-size: 1.1rem; } .ranking { grid-template-columns: 21rem minmax(0, 1fr); margin-bottom: 3rem; }
+.wants fieldset { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border: 0; margin: 0; padding: .16rem 0; }
+.wants legend { float: left; padding: 0; margin-right: auto; font-size: .95rem; line-height: 1.3; } .wants fieldset label { display: inline-flex; padding: .3rem .12rem; cursor: pointer; }
+.wants fieldset input { position: absolute; opacity: 0; } .wants fieldset i { width: 1.35rem; height: .7rem; border-radius: 3px; background: var(--rule); }
+.wants fieldset label:first-of-type i { width: .7rem; background: none; box-shadow: inset 0 0 0 1.5px var(--rest); } .wants fieldset label:has(:checked):first-of-type i { background: var(--rest); }
+.wants fieldset label:not(:first-of-type):has(:checked) i, .wants fieldset label:not(:first-of-type):has(~ label :checked) i { background: var(--mark); }
+.wants fieldset label:hover i { box-shadow: inset 0 0 0 1.5px var(--mark); } .wants fieldset :focus-visible + i { outline: 2px solid var(--mark); outline-offset: 2px; }
+.chosen-count { color: var(--link); font-weight: 400; font-size: .88rem; margin-left: .3rem; }
+.tally label { margin-left: auto; } .tally select { font: inherit; font-size: .92rem; color: inherit; background: var(--field); border: 1px solid var(--rest); border-radius: 6px; padding: .25rem .5rem; }
+.empty { background: var(--band); border-radius: 10px; padding: 2.5rem 1.6rem; color: var(--soft); max-width: 48em; }
+#ranks > thead th:first-child, #ranks .place { width: 3.5rem; padding-right: 1.4rem; } #ranks .place { font-weight: 600; } #ranks .score { width: 65%; } #ranks details { margin: 0; }
+#ranks summary { display: flex; align-items: center; gap: .8rem; color: inherit; font-weight: 400; list-style: none; } #ranks summary::-webkit-details-marker { display: none; }
+.total { flex: 1; display: flex; max-width: 24rem; height: 12px; background: var(--band); border-radius: 0 4px 4px 0; overflow: hidden; } .total b, .total-key b { background: var(--mark); } .total i, .total-key i { background: var(--part); opacity: .6; }
+.points { min-width: 8.5rem; } .points::after { content: "Why"; margin-left: .7rem; color: var(--link); text-decoration: underline; text-underline-offset: .15em; }
+.score table { margin: .5rem 0 .8rem; font-size: .88rem; } .score table td { padding: .2rem .8rem .2rem 0; border-color: var(--rule); } .score table td:nth-child(3) { text-align: right; } .score table td:nth-child(4) { color: var(--soft); }
+.total-key :is(b, i) { display: inline-block; width: 1.4em; height: .7em; border-radius: 2px; margin-right: .3em; }
 .doubts { color: var(--soft); font-size: .92rem; }
 .compare th, .compare td { vertical-align: top; white-space: normal; }
 .compare td, .compare thead th { min-width: 13rem; }
@@ -269,12 +288,12 @@ details.passage { display: inline; margin: 0; font-size: .88rem; }
 .compare .uneven { padding: 0 .3rem; border-radius: 3px; font-size: .88rem; }
 
 @media (max-width: 60rem) {
-  .needs { grid-template-columns: 1fr; }
+  .needs, .ranking { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 45rem) {
   .compare tbody th { min-width: 8rem; }
   .compare td, .compare thead th { min-width: 10rem; }
-  .matches td:nth-child(2), .matches th:nth-child(2) { display: none; } .matches :is(td, th) { padding-right: .6rem; }
+  #found td:nth-child(2), #found th:nth-child(2) { display: none; } #ranks .place, #ranks > thead th:first-child { width: 2rem; padding-right: .7rem; } #ranks summary { flex-wrap: wrap; gap: .2rem; } #ranks .total { flex-basis: 100%; } #ranks .score { width: 50%; } .matches :is(td, th) { padding-right: .6rem; }
 }
 .built th, .built td { vertical-align: top; }
 .built td { min-width: 12rem; max-width: 20rem; }

@@ -1,0 +1,68 @@
+name: edition
+
+# Saves the report of a month as an edition that never changes: a snapshot in data/editions/, which
+# later editions are compared with, and a release that has the data and a copy of the website.
+# The publish workflow puts that copy on the website, under editions/.
+
+on:
+  schedule:
+    - cron: "23 6 1 * *" # the 1st of each month, 06:23 UTC
+  workflow_dispatch:
+    inputs:
+      id:
+        description: The month, for example 2027-01. Leave empty for this month.
+        default: ""
+      trial:
+        description: Only build it, and attach the result to this run
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # commit the snapshot and create the release
+  actions: write # start validate and publish
+
+concurrency:
+  group: edition
+  cancel-in-progress: false
+
+jobs:
+  edition:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ASKED: ${{ inputs.id || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run survey validate
+      - name: Build the edition
+        run: |
+          id=${ASKED:-$(date -u +%Y-%m)}
+          uv run survey edition "$id"
+          mkdir files
+          tar -czf files/site.tar.gz -C _edition .
+          cp _edition/{survey.csv,survey.json,features.csv,timings.csv} files/
+          echo "ID=$id" >> "$GITHUB_ENV"
+          cat _edition.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: edition
+          path: files
+          retention-days: 30
+      - name: Publish the edition
+        if: ${{ !inputs.trial }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/editions
+          git commit -m "Keep the edition $ID"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh release create "edition-$ID" files/* --target "$(git rev-parse HEAD)" \
+            --title "Edition $ID" --notes-file _edition.md
+          # What the default token pushes does not start other workflows.
+          gh workflow run validate.yml --ref main
+          gh workflow run publish.yml --ref main

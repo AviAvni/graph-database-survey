@@ -22,11 +22,8 @@ CHROME = shutil.which("google-chrome") or shutil.which("chromium") or shutil.whi
 
 
 @pytest.fixture
-def copy(tmp_path):
-    for name in ("data", "logos", "systems", "templates", "works"):
-        shutil.copytree(ROOT / name, tmp_path / name)
-    shutil.copy(ROOT / "features.yaml", tmp_path)
-    return tmp_path
+def copy(copy_of_survey):
+    return copy_of_survey
 
 
 def site(root, name="site"):

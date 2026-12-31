@@ -27,6 +27,17 @@ jobs:
       - run: uv sync --locked
       - run: uv run survey validate
       - run: uv run survey build
+      - name: Add the editions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in data/editions/*.json; do
+            [ -e "$file" ] || continue
+            id=$(basename "$file" .json)
+            mkdir -p "_site/editions/$id"
+            gh release download "edition-$id" --pattern site.tar.gz --output - |
+              tar -xz -C "_site/editions/$id"
+          done
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site

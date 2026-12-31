@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}What changed{% endblock %}
+{% macro who(item) %}<th scope="row">{% if item.id in by_id %}{{ m.link({"id": item.id, "name": item.name}) }}{% else %}{{ item.name }}{% endif %}</th>{% endmacro %}
+{% macro small(label, items, columns) %}
+<h3>{{ label }}</h3>
+<div class="scroll"><table class="own">
+  <thead><tr><th scope="col">System</th>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+  <tbody>{{ caller() }}</tbody>
+</table></div>
+{% endmacro %}
+{% macro told(found) %}
+{% if not found.values() | select | list %}<p>Nothing has changed yet.</p>{% endif %}
+{% for kind, label in (("added", "New in the survey"), ("removed", "No longer in the survey")) if found[kind] %}
+<p>{{ label }}: {% for item in found[kind] %}{% if item.id in by_id %}{{ m.link({"id": item.id, "name": item.name}) }}{% else %}{{ item.name }}{% endif %}{{ ", " if not loop.last }}{% endfor %}.</p>
+{% endfor %}
+{% if found.versions %}
+{% call small("New versions", found.versions, ["Before", "Now", "Released"]) %}
+{% for item in found.versions %}<tr>{{ who(item) }}<td>{{ item.old or "No releases" }}</td><td>{{ item.new }}</td><td class="date">{{ item.released | date }}</td></tr>{% endfor %}
+{% endcall %}
+{% endif %}
+{% if found.times %}
+{% call small("Clearly faster or slower", found.times, ["Workload", "Graph", "Before", "Now", "Change", "Versions"]) %}
+{% for item in found.times %}<tr>{{ who(item) }}<td><a href="{{ "timings" if item.graph == "small" else "timings-" ~ item.graph }}.html#{{ item.view }}">{{ item.label }}</a></td><td>{{ item.graph | capitalize }}</td><td>{{ item.old | measure }}</td><td>{{ item.new | measure }} {{ item.unit | lower }}</td><td><span class="{{ "better" if item.better else "worse" }}">{{ item.percent }}% {% if item.unit == "Requests per second" %}{{ "more" if item.more else "fewer" }} requests{% else %}{{ "more" if item.more else "less" }} time{% endif %}</span></td><td>{{ item.versions[0] if item.versions[0] == item.versions[1] else item.versions | join(" to ") }}</td></tr>{% endfor %}
+{% endcall %}
+{% endif %}
+{% if found.answers %}
+{% call small("Features and architecture", found.answers, ["Question", "Before", "Now", "Why"]) %}
+{% for item in found.answers %}<tr>{{ who(item) }}<td>{{ item.label }}</td><td>{{ item.old }}</td><td>{{ item.new }}</td><td>{% if item.version %}Version {{ item.version }}{% else %}We corrected our answer{% endif %}</td></tr>{% endfor %}
+{% endcall %}
+{% endif %}
+{% for kind, label in (("licences", "Licences"), ("status", "Activity")) if found[kind] %}
+{% call small(label, found[kind], ["Before", "Now"]) %}
+{% for item in found[kind] %}<tr>{{ who(item) }}<td>{{ item.old }}</td><td>{{ item.new }}</td></tr>{% endfor %}
+{% endcall %}
+{% endfor %}
+{% endmacro %}
+{% block parts %}{% if editions %}<a href="#since">Since {{ editions[0].name }}</a>{% endif %}<a href="#versions">New versions</a><a href="#editions">Editions</a>{% endblock %}
+{% block head %}
+<section class="title">
+<h1>What changed</h1>
+<p class="lead">{{ recent | length }} of the {{ rows | length }} systems have released a new version since {{ recent_since | date }}.</p>
+</section>
+{% endblock %}
+{% block main %}
+{% if editions %}
+<section>
+<h2 id="since">Since {{ editions[0].name }}</h2>
+{{ told(since_edition) }}
+</section>
+{% endif %}
+<section>
+<h2 id="versions">New versions in the last {{ recent_days }} days</h2>
+<div class="scroll">
+<table class="own">
+  <thead><tr>
+    {{ m.head("System", first="ascending") }}
+    {{ m.head("Latest version", first="ascending") }}
+    {{ m.head("Released", sorted=true) }}
+    {{ m.head("Versions in " ~ recent_days ~ " days", "num") }}
+  </tr></thead>
+  <tbody>
+  {% for item in recent %}
+  <tr>{{ m.name(item.row) }}<td>{{ item.row.version }}</td>{{ m.day(item.row.released) }}{{ m.num(item.count) }}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</section>
+<section>
+<h2 id="editions">Editions</h2>
+<p class="prose">On the first day of each month the whole report is saved as an edition that never changes, so you can cite it. {% if not editions %}The first one will be {{ first_edition }}.{% endif %}</p>
+{% for one in editions %}
+<h3>{{ one.name }}</h3>
+<p>Numbers of {{ one.as_of | date }}, {{ one.systems | length }} systems. <a href="{{ site }}/editions/{{ one.id }}/">Read it</a> or <a href="https://github.com/AviAvni/graph-database-survey/releases/tag/edition-{{ one.id }}">download its data</a>.</p>
+{% if one.changes is not none %}<details><summary>What changed since the edition before it</summary>{{ told(one.changes) }}</details>{% endif %}
+{% endfor %}
+<p class="note">A time is listed only if it differs by more than 10% and the passes of the two rounds do not overlap. An answer that changed for the same version of a system is a mistake that we corrected.</p>
+</section>
+{% endblock %}

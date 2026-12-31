@@ -8,12 +8,13 @@ import re
 import shutil
 from collections import Counter
 from datetime import date, timedelta
+from itertools import pairwise
 from pathlib import Path
 from statistics import median
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from . import codemap
+from . import codemap, editions, ranking
 from .collect import SOURCES, WINDOW_DAYS, load_facts, load_history
 from .loader import load_yaml
 from .models import PICTURES, Checklist, System
@@ -469,8 +470,38 @@ def _measure(value: float) -> str:
     return f"{value:.1f}" if value >= 10 else f"{value:.2f}"
 
 
-def build(root: Path, checklist: Checklist, systems: list[System], out: Path) -> list[str]:
-    """Writes the site and returns the systems left out because facts are missing."""
+def question_names(checklist: Checklist) -> dict[str, str]:
+    """What an answer is called, for features and architecture."""
+    features = [feature for group in checklist.groups for feature in group.features]
+    return {feature.id: feature.name for feature in features} | ARCHITECTURE
+
+
+def edition_views(state: dict, kept: list[dict], names: dict[str, str]) -> dict:
+    """The editions, each with what changed since the one before it, and what changed since."""
+    before = {later["id"]: earlier for later, earlier in pairwise(kept)}
+    return {
+        "editions": [
+            one
+            | {
+                "changes": editions.changes(before[one["id"]], one, names)
+                if one["id"] in before
+                else None
+            }
+            for one in kept
+        ],
+        "since_edition": editions.changes(kept[0], state, names) if kept else None,
+    }
+
+
+def next_edition(as_of: date) -> str:
+    return editions.edition_name(f"{as_of + timedelta(days=31 - as_of.day + 1):%Y-%m}")
+
+
+def build(
+    root: Path, checklist: Checklist, systems: list[System], out: Path, edition: str | None = None
+) -> list[str]:
+    """Writes the site and returns the systems left out because facts are missing. With `edition`,
+    every page says that it belongs to that edition and does not change any more."""
     collection = json.loads((root / "data" / "collection.json").read_text())
     as_of = date.fromisoformat(collection["as_of"])
     facts = {system.id: load_facts(root, system.id) for system in systems}
@@ -498,6 +529,8 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
     skipped = json.loads((root / "data" / "skipped.json").read_text())
     files = {id: codemap.read(root / "data" / "code" / f"{id}.csv") for id in by_id}
     code_numbers = {id: found for id in by_id if (found := codemap.numbers(files[id]))}
+    state = editions.snapshot(as_of, rows, by_id, graphs)
+    kept = [one for one in editions.load(root) if not edition or one["id"] < edition]
     logos = {path.stem for path in (root / "logos").glob("*.png")}
     not_measured = load_yaml(root / "data" / "not_measured.yaml")
     env = Environment(
@@ -517,6 +550,15 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         dedent=_dedent,
     )
     env.globals.update(
+        **edition_views(state, kept, question_names(checklist)),
+        ranking=ranking.criteria(checklist, rows, by_id, measured, graphs, as_of, _measure),
+        rank_graph=ranking.GRAPH,
+        edition=edition and editions.edition_name(edition),
+        first_edition=next_edition(as_of),
+        site=editions.SITE,
+        recent=editions.recent_versions(rows, facts, as_of),
+        recent_days=editions.RECENT_DAYS,
+        recent_since=editions.recent_since(as_of),
         explained=[row for row in rows if by_id[row["id"]].works],
         as_of=as_of,
         rows=rows,
@@ -572,6 +614,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         "index",
         "find",
         "compare",
+        "rank",
         "popularity",
         "activity",
         "trends",
@@ -581,6 +624,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         "features",
         "architecture",
         "works",
+        "changes",
         "method",
     ):
         html = env.get_template(f"{page}.html").render(page=page, base="")
@@ -603,6 +647,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         "style.css",
         "table.js",
         "choose.js",
+        "rank.js",
         "map.js",
         "works.js",
         "works.css",
@@ -650,4 +695,5 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         ],
     }
     (out / "survey.json").write_text(json.dumps(survey, indent=1, ensure_ascii=False) + "\n")
+    (out / "edition.json").write_text(json.dumps(state, indent=1, ensure_ascii=False) + "\n")
     return missing

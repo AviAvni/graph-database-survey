@@ -139,7 +139,15 @@ GitHub does not let us choose a processor, so the [`timings`](../.github/workflo
 
 froGQL and Omnigraph are skipped for now, because they took 62 of the 148 minutes of a pass in an earlier round. [`data/skipped.json`](../data/skipped.json) says why they are slow. The `benchmark` workflow skips them too, unless their own files change. Both can still be started by hand, by name.
 
-The workflow is started by hand, because one round takes about 13 hours of machine time on the `small` graph and about 36 on the `medium` one. When a system is measured in a new version, its old times disappear from the report until the next round.
+The workflow is started by hand, because one round takes about 13 hours of machine time on the `small` graph and about 36 on the `medium` one. When a new version of a system is out, its old times disappear from the report until it is timed again.
+
+### New versions
+
+On the 3rd of each month, the [`new-versions`](../.github/workflows/new-versions.yml) workflow looks for systems whose newest version has not been timed. It changes their adapters, checks every answer on the `small` graph, times them on both graphs, and proposes the result as a pull request. Nothing is published before somebody has merged it.
+
+- **TuGraph is timed along with them as a control,** because its times are among the most even. If its new times are typically more than 10% away from the published ones, GitHub's machines have changed. The run then fails, because new and old times could not be compared.
+- **Some adapters need a person:** those that check files they download, and those of systems whose image has a version number of its own. The run names them.
+- **A new version can change a default.** The descriptions in the adapter are not checked by the run, so the pull request reminds the reader to.
 
 ## What the report shows
 

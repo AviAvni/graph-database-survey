@@ -1,6 +1,6 @@
 # Plan: a graph database survey that keeps itself current
 
-Status: phases 1, 2 and 4 are built. The features of all 36 systems have been assessed. The benchmark of phases 3 and 5 runs 32 systems. The report shows which workloads each one gets right, and how long 28 of them took on the small and the medium graph. The large graph needs a dedicated machine. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions come next.
+Status: phases 1, 2 and 4 are built. The features of all 36 systems have been assessed. The benchmark of phases 3 and 5 runs 32 systems. The report shows which workloads each one gets right, and how long 30 of them took on the small and the medium graph. A trial of the large graph with three systems worked on GitHub's machines. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions are published every month from January 2027.
 Repository facts in this document were read on 2026-12-27, and those of Oxigraph and capillary on 2026-12-31.
 
 ## 1. Goal
@@ -164,6 +164,7 @@ data/times/    (benchmark times)                ──┘
 | `probe` | when probes or feature entries change, or by hand | Runs each affected system and confirms the answers that running it can show. |
 | `benchmark` | when the benchmark changes, monthly, or by hand | Runs the workloads, checks every answer, and fails if the outcome differs from what the report shows. Raw results are kept for 90 days. |
 | `timings` | by hand | Finds at least ten machines with the same processor and runs every system on each. The times are added in a pull request. |
+| `new-versions` | monthly, or by hand | Moves the benchmark to the new versions of systems, checks and times them, and proposes the result as a pull request. |
 | `publish` | every change to `main` | Publishes the report as a website, with all editions under `editions/`. |
 | `edition` | monthly, or by hand | Keeps a snapshot in `data/editions/`, and publishes a release with the data, a list of changes and a copy of the website that no longer changes. |
 
@@ -225,5 +226,5 @@ The feature entries come from documentation, and in some cases from source code 
 | # | Question | Proposed default |
 |---|---|---|
 | 1 | Who reviews the FalkorDB entries and benchmark setup? | Nobody yet. The website was published without this review, and says so. |
-| 2 | Is a dedicated benchmark machine available? | Not yet. Until there is one, times come from GitHub's machines with one processor model, on the small and medium graphs. |
+| 2 | Is a dedicated benchmark machine available? | Not yet. Until there is one, times come from GitHub's machines with one processor model. |
 | 3 | When does the repository become public? | It has been since 28 December 2026. |

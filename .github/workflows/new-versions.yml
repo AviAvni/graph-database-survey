@@ -43,6 +43,7 @@ jobs:
       - run: uv sync -q --locked
       - name: Move the adapters to the new versions
         id: find
+        shell: bash
         env:
           ASKED: ${{ inputs.systems }}
         run: |
@@ -130,11 +131,12 @@ jobs:
         with:
           path: ${{ runner.temp }}/results
       - name: Keep the results
+        shell: bash # stops if a part of a pipe fails
         run: |
           results="$RUNNER_TEMP/results"
           uv run python -m bench.steady "$results" "$CONTROL" | tee "$RUNNER_TEMP/steady"
           mkdir "$RUNNER_TEMP/control"
-          find "$results" -name "$CONTROL-*.json" -exec mv -t "$RUNNER_TEMP/control" --backup=numbered {} +
+          find "$results" -name "$CONTROL-*.json" -exec mv -t "$RUNNER_TEMP/control" {} +
           mkdir "$RUNNER_TEMP/small" "$RUNNER_TEMP/medium" "$RUNNER_TEMP/check"
           mv "$results"/check-* "$RUNNER_TEMP/check"
           mv "$results"/timings-small-* "$RUNNER_TEMP/small"
@@ -144,6 +146,7 @@ jobs:
           uv run python -m bench.times "$RUNNER_TEMP/medium"
           uv run survey validate && uv run survey build && uv run pytest -q
       - name: Propose them
+        shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

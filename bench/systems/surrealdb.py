@@ -59,7 +59,8 @@ def person(id: int) -> RecordID:
 
 class Connection(Client):
     def __init__(self, port: int):
-        self.database = Surreal(f"ws://127.0.0.1:{port}")
+        # The library gives up after 30 seconds by default, and the benchmark allows more.
+        self.database = Surreal(f"ws://127.0.0.1:{port}", timeout=None)
         self.database.signin(LOGIN)
         self.database.use("main", "main")
 

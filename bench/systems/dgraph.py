@@ -278,7 +278,8 @@ class Dgraph(System):
             f"dgraph zero {quiet}{survive} > /tmp/zero.log 2>&1 &"
             " until [ -e /tmp/loaded ]; do sleep 0.05; done;"
             f" exec dgraph alpha {quiet}{survive} --cache size-mb={CACHE}"
-            f" --limit query-edge={EDGES} -p /dgraph/out/0/p"
+            f" --limit query-edge={EDGES} --security whitelist=172.16.0.0/12"  # Docker's addresses
+            " -p /dgraph/out/0/p"
         )
         options = ["-v", f"{self.files}:/files:ro"]
         image = f"dgraph/dgraph:v{self.version}"

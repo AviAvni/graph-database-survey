@@ -119,6 +119,7 @@ An answer must be equal to the expected one. One wrong answer makes the workload
 
 - **First pass:** every case once, right after loading and after the workloads before it.
 - **Warm:** the same cases are then repeated for ten seconds without timing them, and after that timed again, up to three times. Systems written in Java need this, because Java compiles code while it runs.
+- A round of questions that takes longer than ten minutes is not repeated, and its own times count. One that takes longer than 30 minutes is stopped and reported as too slow.
 - Writes are timed once, because repeating them would change the graph.
 - One client sends one request at a time, except in the mixed workload. The time runs from sending the request to having the answer in Python.
 - Every system gets two processors and 4 GB of memory. An embedded system shares them with the program that asks, while a server's client runs outside them on the same machine.

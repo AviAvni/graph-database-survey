@@ -21,6 +21,11 @@ from .workloads import READS
 
 WARM_UP = 10  # seconds of the same requests, untimed. Java compiles its hot code meanwhile.
 LATER_PASSES, LATER_SECONDS = 3, 30  # whichever comes first
+ONCE, TOO_LONG = 600, 1800  # seconds for one pass. It is not repeated, or it is stopped.
+
+
+class TooSlow(Exception):
+    pass
 
 
 class Log:
@@ -46,17 +51,24 @@ class Run:
         self.lock = threading.Lock()
 
     def one_pass(self, client: Client, workload: str) -> list[float]:
-        times = []
+        times, started = [], time.monotonic()
         for given, expected in self.cases[workload]:
             answer, took = timed(ask, client, workload, given)
             check(given, expected, answer)
             times.append(took)
             self.log.alive()
+            if time.monotonic() - started > TOO_LONG:
+                count = f"{len(times)} of {len(self.cases[workload])} questions"
+                raise TooSlow(f"{count} took more than {TOO_LONG // 60} minutes")
         return times
 
     def read(self, workload: str) -> dict:
         client = self.system.connect()
+        started = time.monotonic()
         first = self.one_pass(client, workload)
+        if time.monotonic() - started > ONCE:
+            client.close()
+            return {"first": first, "later": [first]}
         started = time.monotonic()
         while time.monotonic() - started < WARM_UP:
             self.one_pass(client, workload)
@@ -157,6 +169,8 @@ class Run:
         except Wrong as difference:
             self.log.write(done=workload, status="wrong", detail=str(difference))
             return workload in READS
+        except TooSlow as reason:
+            self.log.write(done=workload, status="timeout", detail=str(reason))
         except Exception as error:
             self.log.write(done=workload, status="error", detail=self.system.reason(error))
             return False

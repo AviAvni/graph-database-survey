@@ -102,6 +102,19 @@ def test_right_answers_are_timed(outcome):
     assert found["status"] == "ok" and len(found["first"]) == 2 and len(found["later"]) == 3
 
 
+def test_a_long_round_is_not_repeated(outcome, monkeypatch):
+    monkeypatch.setattr("bench.measure.ONCE", 0)
+    found = outcome("lookup")
+    assert found["status"] == "ok" and found["later"] == [found["first"]]
+
+
+def test_a_round_that_takes_too_long_is_stopped(outcome, monkeypatch):
+    monkeypatch.setattr("bench.measure.TOO_LONG", 0)
+    found = outcome("lookup")
+    assert found["status"] == "timeout" and "1 of 2 questions" in found["detail"]
+    assert found["usable"] and "first" not in found
+
+
 def test_a_wrong_answer_has_no_time(outcome):
     found = outcome("shortest_path")
     assert found["status"] == "wrong" and "expected None, got 1" in found["detail"]

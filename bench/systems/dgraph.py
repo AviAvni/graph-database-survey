@@ -84,6 +84,26 @@ DISTANCE = """query q($source: int, $target: int) {
   b as var(func: eq(id, $target))
   shortest(from: uid(a), to: uid(b)) { knows }
 }"""
+# The setting ef is how many candidates the lowest layer of the index keeps for this search.
+NEAREST = """query q($v: float32vector) {{
+  q(func: similar_to(vector, 10, $v, ef: {width})) {{ id }}
+}}"""
+# The same search, then whom the found ones know, in one request.
+NEAREST_KNOWN = """query q($v: float32vector) {{
+  q(func: similar_to(vector, 10, $v, ef: {width})) {{ id  f as knows }}
+  var(func: uid(f)) {{ i as id }}
+  count(func: uid(i)) {{ count(uid) }}
+  total() {{ sum(val(i)) }}
+}}"""
+# Cosine similarity without the length of the question, which is the same for everybody.
+KNOWN_NEAREST = """query q($id: int, $v: float32vector) {
+  var(func: eq(id, $id)) { a as knows { b as knows } }
+  var(func: uid(a, b)) @filter(NOT eq(id, $id)) {
+    w as vector
+    s as math(dot(w, $v) / sqrt(dot(w, w)))
+  }
+  q(func: uid(s), orderdesc: val(s), first: 10) { id }
+}"""
 
 # By default the server's cache may take 4,096 MB, which is all the memory that it gets here.
 CACHE = 1024
@@ -132,6 +152,20 @@ class Session(Client):
     def distance(self, source, target):
         found = self.ask(DISTANCE, source=source, target=target).get("_path_")
         return found[0]["_weight_"] if found else None
+
+    def nearest(self, vector, width):
+        found = self.ask(NEAREST.format(width=width), v=json.dumps(vector))
+        return [row["id"] for row in found.get("q", [])]
+
+    def nearest_known(self, vector, width):
+        found = self.ask(NEAREST_KNOWN.format(width=width), v=json.dumps(vector))
+        [counted] = found["count"]
+        total = found.get("total", [{}])[0].get("sum(val(i))") or 0
+        return [[row["id"] for row in found.get("q", [])], counted["count"], total]
+
+    def known_nearest(self, id, vector):
+        found = self.ask(KNOWN_NEAREST, id=id, v=json.dumps(vector))
+        return [row["id"] for row in found.get("q", [])]
 
     def add(self, rows: list[dict]) -> None:
         """One request: it looks up the friends and adds the new people."""
@@ -186,6 +220,27 @@ class Dgraph(System):
         "may take 4 GB by default, which does not fit in the memory limit, so it is set to 1 GB. "
         "The limit on how many relationships a query may read is raised."
     )
+    width = 10
+    vectors = (
+        "HNSW with maxLevels 3, efConstruction 150 and efSearch 90, the defaults. Without ef in a "
+        "query, the lowest layer keeps as many candidates as are asked for"
+    )
+
+    def convert_vectors(self, vectors, folder):
+        """Added to the files of convert(), for the bulk loader."""
+        with vectors.open() as old, gzip.open(folder / "graph.rdf.gz", "at") as new:
+            for id, line in enumerate(old, 1):
+                new.write(f'_:p{id} <vector> "[{line.rstrip()}]" .\n')
+        with (folder / "graph.schema").open("a") as schema:
+            schema.write("vector: float32vector .\n")
+
+    def add_vectors(self, vectors):
+        """They were loaded with the people. The server builds the index before it answers. The one
+        that the bulk loader builds finds fewer of the right people, 98% at most."""
+        session = Session(self.address)
+        index = 'vector: float32vector @index(hnsw(metric: "cosine")) .'
+        session.client.alter(pydgraph.Operation(schema=index))
+        session.close()
 
     def convert(self, people, knows, folder):
         """The bulk loader reads RDF, not CSV."""

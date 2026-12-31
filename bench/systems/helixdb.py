@@ -22,6 +22,7 @@ from bench.system import (
     container,
     in_parts,
     port_of,
+    rows_of,
     size_beside,
 )
 from probes.common import wait_until
@@ -60,6 +61,12 @@ ADD_MANY = (
 COUNT_KNOWS_OF = (
     "MATCH (a:Person) WHERE a.id >= $low AND a.id < $high "
     "MATCH (a)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)"
+)
+# A search can only be filtered to an index by label and property. Cypher cannot search at all.
+INDEXED = {"label": "Person", "property": "vector"}
+SET_VECTORS = (
+    "UNWIND $rows AS row WITH row.id AS id, row.vector AS vector "
+    "MATCH (p:Person {id: id}) SET p.vector = vector"
 )
 
 
@@ -113,6 +120,48 @@ def shortest(source: int, target: int) -> dict:
     )
 
 
+def search(input: dict | None, vector: list, k: int) -> dict:
+    """The `k` nearest by the index, among all people or among those that `input` gives."""
+    query = {"query_vector": {"value": {"f32_array": vector}}, "k": {"literal": k}}
+    if input is None:
+        return {"vector_search_nodes": INDEXED | query}
+    return {"vector_search_nodes_within": INDEXED | query | {"input": input}}
+
+
+def ten_nearest(vector: list, width: int) -> dict:
+    # The API has no setting for one search, so it is asked for `width` people.
+    return {"limit": {"input": search(None, vector, width), "count": {"literal": 10}}}
+
+
+def ids_of(nodes: dict) -> dict:
+    return {"values": {"input": nodes, "properties": ["id"]}}
+
+
+def nearest_then_known(vector: list, width: int) -> dict:
+    """The ten, how many people they know, and those people's ids added up, in one request."""
+    hits = {"nodes": {"reference": {"var": "hits"}}}
+    friends = {"nodes": {"reference": {"var": "friends"}}}
+    return request(
+        "read",
+        ["ids", "count", "sum"],
+        hits=ten_nearest(vector, width),
+        ids=ids_of(hits),
+        friends={"dedup": {"input": {"out": {"input": hits, "label": "KNOWS"}}}},
+        count={"count": {"input": friends}},
+        sum={"aggregate_by": {"input": friends, "function": "sum", "property": "id"}},
+    )
+
+
+def among_known(id: int, vector: list) -> dict:
+    """The ten nearest of the people within two steps. A set this small is compared in full."""
+    step = {"root": {"out": {"input": "context", "label": "KNOWS"}}}
+    config = {"traversal": step, "times": 2, "emit": "after", "max_depth": 100}
+    found = {"dedup": {"input": {"repeat": {"input": person(id), "config": config}}}}
+    not_self = {"neq": {"left": {"property": "id"}, "right": {"constant": {"i64": id}}}}
+    others = {"where": {"input": found, "predicate": not_self}}
+    return request("read", ["ids"], ids=ids_of(search(others, vector, 10)))
+
+
 class Graph(CypherClient):
     TEXT = CYPHER
 
@@ -139,6 +188,29 @@ class Graph(CypherClient):
                 people[0], lambda low, high: self.rows(COUNT_KNOWS_OF, low=low, high=high)[0]
             )
         return [*people, *knows]
+
+    def nearest(self, vector, width):
+        body = request("read", ["ids"], ids=ids_of(ten_nearest(vector, width)))
+        return [row["id"] for row in self.post("/v2/query", body)["ids"]]
+
+    def nearest_known(self, vector, width):
+        found = self.post("/v2/query", nearest_then_known(vector, width))
+        total = found["sum"][0]["id_Sum"] if found["sum"] else 0
+        return [[row["id"] for row in found["ids"]], found["count"], total]
+
+    def known_nearest(self, id, vector):
+        body = among_known(id, vector)
+        return [row["id"] for row in self.post("/v2/query", body)["ids"]]
+
+    def create_index(self, spec: dict) -> None:
+        """Returns when the index covers what was there before it."""
+        create = {"create_index": {"spec": spec, "if_not_exists": True}}
+        made = self.post("/v2/query", request("write", ["i"], i=create))["i"]
+        status = {"get_index_operation": {"operation_id": made["operation_id"]}}
+        deadline = time.monotonic() + 900
+        while "succeeded" not in str(self.post("/v2/query", request("read", ["s"], s=status))):
+            assert time.monotonic() < deadline, "the index was not built"
+            time.sleep(0.05)
 
     def within(self, id: int, steps: int) -> list[int]:
         found = self.post("/v2/query", reachable(id, steps))
@@ -189,7 +261,14 @@ class HelixDB(System):
     note = (
         "A write is confirmed at the next upload of its log, every 100 ms by default, in memory "
         "too. Without HELIX_DATA_DIR nothing is on disk. Traversals and shortest paths, of at most "
-        "30 steps, use its query API, because its Cypher has no patterns of variable length."
+        "30 steps, use its query API, because its Cypher has no patterns of variable length. "
+        "Vector searches use the query API too. Among the people within two steps, up to 8,192 "
+        "are all compared, as documented; larger sets would be searched approximately."
+    )
+    width = 10
+    vectors = (
+        "HNSW with M 16, efConstruction 200 and a search beam of 100 or the number of people "
+        "asked for, if that is more, the defaults"
     )
 
     @contextmanager
@@ -207,18 +286,22 @@ class HelixDB(System):
 
     def load(self, people, knows):
         client = Graph(self.url)
-        spec = {"node_equality": {"label": "Person", "property": "id", "unique": False}}
-        create = {"create_index": {"spec": spec, "if_not_exists": True}}
-        made = client.post("/v2/query", request("write", ["i"], i=create))["i"]
-        status = {"get_index_operation": {"operation_id": made["operation_id"]}}
-        deadline = time.monotonic() + 60
-        while "succeeded" not in str(client.post("/v2/query", request("read", ["s"], s=status))):
-            assert time.monotonic() < deadline, "the index was not built"
-            time.sleep(0.05)
+        client.create_index(
+            {"node_equality": {"label": "Person", "property": "id", "unique": False}}
+        )
         for rows in batches(read(people, ("name", "city"))):
             client.rows(ADD_PEOPLE, rows=rows)
         for rows in batches(read(knows)):
             client.rows(ADD_KNOWS, rows=rows)
+        client.close()
+
+    def add_vectors(self, vectors):
+        # The vectors first, so that the whole index is built at once. Later writes would wait in
+        # a queue, which a search compares one by one.
+        client = Graph(self.url)
+        for rows in rows_of(vectors, 1000):
+            client.rows(SET_VECTORS, rows=rows)
+        client.create_index({"node_vector": INDEXED | {"dimension": 128, "metric": "cosine"}})
         client.close()
 
     def connect(self):

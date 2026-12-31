@@ -35,7 +35,9 @@ BRIDGE = """
 const { SparrowDB } = require(process.argv[1])
 const db = SparrowDB.open(process.argv[2])
 require('readline').createInterface({ input: process.stdin }).on('line', line => {
-  const [method, ...given] = JSON.parse(line)
+  const [method, ...sent] = JSON.parse(line)
+  // vectorSearch takes a typed array, which JSON cannot say.
+  const given = sent.map(one => one && one.float32 ? Float32Array.from(one.float32) : one)
   let reply
   try {
     reply = { value: db[method](...given) ?? null }
@@ -100,6 +102,13 @@ def filled(query: str, **values: int) -> str:
     return query
 
 
+UNSTORED = (
+    "SET on a property with a vector index keeps the vector in the index only, and a list cannot "
+    "be stored as a property, so Cypher's vector_similarity has no vector to compare. The only "
+    "search is one over the whole index, which cannot be limited to the people within two steps."
+)
+
+
 class Graph(Client):
     def __init__(self, node: Node):
         self.node = node
@@ -139,6 +148,27 @@ class Graph(Client):
         found = self.node.rows(filled(query, source=source, target=target))
         return next(iter(found[0].values())) if found else None
 
+    def nearest(self, vector, width):
+        """The search gives SparrowDB's own ids, so the people's ids take a second query."""
+        given = {"float32": vector}
+        hits = self.node.call("vectorSearch", "Person", "embedding", given, 10, width)
+        own = [int(hit["id"]) for hit in hits]
+        found = self.node.rows(f"MATCH (p:Person) WHERE id(p) IN {own} RETURN p.id")
+        return [row["p.id"] for row in found]
+
+    def nearest_known(self, vector, width):
+        # A path of a pattern gives nothing with a filter on id(), so it cannot be one query with
+        # the ids. As in within(), the database gives the distinct ids and they are counted here.
+        ids = self.nearest(vector, width)
+        query = (
+            f"MATCH (p:Person)-[:KNOWS*1..1]->(f:Person) WHERE p.id IN {ids} RETURN DISTINCT f.id"
+        )
+        known = [row["f.id"] for row in self.node.rows(query)]
+        return [ids, len(known), sum(known)]
+
+    def known_nearest(self, id, vector):
+        raise Unsupported(UNSTORED)
+
     def write_one(self, row):
         raise Unsupported(
             "No Cypher statement adds a person together with a relationship to an existing person, "
@@ -172,7 +202,16 @@ class SparrowDB(System):
         "years of relationships are added up outside the database, which gives no result for "
         "those sums. The bulk importer drops properties of relationships, so relationships are "
         "created one by one. Its shortestPath gives no result for paths of more than ten steps; "
-        "the longest one here has six."
+        "the longest one here has six. "
+        "Cypher cannot search a vector index, so the search is a method of the library. It gives "
+        "SparrowDB's own ids, and a second query looks up the people's ids. Whom the found ones "
+        "know is a third one. Each vector is set with a statement of its own, which saves the "
+        "whole index again, so adding them takes much longer on a larger graph."
+    )
+    width = 200
+    vectors = (
+        "HNSW with M 16 and efConstruction 200, the defaults, and the ef of 200 that the Node.js "
+        "library uses when ten are asked for"
     )
 
     def convert(self, people, knows, folder):
@@ -211,6 +250,17 @@ class SparrowDB(System):
                     f"CREATE (a)-[:KNOWS {{since: {int(row['since'])}}}]->(b)"
                 )
         self.node.call("checkpoint")
+
+    def add_vectors(self, vectors):
+        self.node.call("createVectorIndex", "Person", "embedding", 128, "cosine")
+        with vectors.open() as source:
+            for id, line in enumerate(source, 1):
+                vector = [float(part) for part in line.split(",")]
+                self.node.call(
+                    "executeWithParams",
+                    f"MATCH (p:Person {{id: {id}}}) SET p.embedding = $v",
+                    {"v": vector},
+                )
 
     def connect(self):
         return Graph(self.node)

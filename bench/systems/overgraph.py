@@ -29,6 +29,15 @@ LIMITS = dict.fromkeys(
 )
 
 
+# The people whom a search found, by the ids that OverGraph itself gave them.
+KNOWN_OF = (
+    "MATCH (p:Person) WHERE id(p) IN $found "
+    # A path of one step is followed from p. Without that, every relationship is read.
+    "OPTIONAL MATCH (p)-[:KNOWS*1..1]->(f:Person) "
+    "RETURN collect(DISTINCT p.id), count(DISTINCT f.id), sum(DISTINCT f.id)"
+)
+
+
 def steps(most: int) -> str:
     # With the start in a MATCH of its own, the path is followed from that end.
     return (
@@ -49,6 +58,17 @@ def batches(rows):
     rows = iter(rows)
     while batch := list(islice(rows, BATCH)):
         yield batch
+
+
+def patiently(write, batch):
+    """A write that has waited a second for memory to be flushed is refused, and may be retried."""
+    while True:
+        try:
+            return write(batch)
+        except Exception as error:
+            if "retryable: true" not in str(error):
+                raise
+            time.sleep(0.1)
 
 
 class Graph(CypherClient):
@@ -72,6 +92,36 @@ class Graph(CypherClient):
     def rows(self, query: str, limits: dict | None = None, **parameters) -> list[list]:
         found = self.database.execute_gql(query, parameters, **(limits or {}))
         return [list(row.values()) for row in found["rows"]]
+
+    def search(self, vector: list, k: int, ef_search: int | None, **scope) -> list[int]:
+        """OverGraph's own ids, nearest first. GQL has no vector search, so this is a method."""
+        hits = self.database.vector_search(
+            "dense", k, dense_query=vector, ef_search=ef_search, **scope
+        )
+        return [hit.node_id for hit in hits]
+
+    def people(self, found: list[int]) -> list[int]:
+        return [int(node.key) for node in self.database.get_nodes(found)]
+
+    def nearest(self, vector, width):
+        return self.people(self.search(vector, 10, width))
+
+    def nearest_known(self, vector, width):
+        found = self.search(vector, 10, width)
+        return self.rows(KNOWN_OF, LIMITS, found=found)[0]
+
+    def known_nearest(self, id, vector):
+        start = self.database.get_node_by_key("Person", str(id)).id
+        found = self.search(
+            vector,
+            11,  # the start is part of the neighbourhood, and is left out below
+            None,
+            scope_start_node_id=start,
+            scope_max_depth=2,
+            scope_direction="outgoing",
+            scope_edge_label_filter=["KNOWS"],
+        )
+        return self.people([node for node in found if node != start][:10])
 
     def totals(self):
         [people] = self.rows("MATCH (p:Person) RETURN count(p), sum(p.age)", LIMITS)
@@ -155,13 +205,25 @@ class OverGraph(System):
     note = (
         "Traversals and the totals raise the query limits on paths and rows, which are passed "
         "with each request. A batch of writes uses a write transaction of the library, because "
-        "there is no UNWIND. Shortest paths look at most 16 steps far, the default limit."
+        "there is no UNWIND. Shortest paths look at most 16 steps far, the default limit. "
+        "GQL has no vector search, so the search is a method of the library, which gives "
+        "OverGraph's own ids. Looking up the people and whom they know is a second call."
     )
+    width = 128
+    vectors = "HNSW in each segment with m 16, ef_construction 200 and ef_search 128, the defaults"
+
+    with_vectors = None  # the vectors, if there are any
+
+    def convert_vectors(self, vectors, folder):
+        """A node is written whole, so the vectors are loaded with the people."""
+        self.with_vectors = vectors
 
     @contextmanager
     def running(self, folder, synced):
         self.folder = folder
         options = {"wal_sync_mode": "immediate"} if synced else {}
+        if self.with_vectors:  # only possible when the database is created
+            options |= {"dense_vector_dimension": 128, "dense_vector_metric": "cosine"}
         self.database = Database.open(str(folder / "people"), **options)
         mode = self.database.stats().wal_sync_mode
         assert mode == ("immediate" if synced else "group-commit"), mode
@@ -171,6 +233,7 @@ class OverGraph(System):
     def load(self, people, knows):
         self.database.ingest_mode()
         ids = {}
+        vectors = self.with_vectors.open() if self.with_vectors else None
         with people.open() as source:
             for rows in batches(csv.DictReader(source)):
                 nodes = [
@@ -181,11 +244,15 @@ class OverGraph(System):
                     }
                     for row in rows
                 ]
-                added = self.database.batch_upsert_nodes(nodes)
+                if vectors:
+                    for node, line in zip(nodes, vectors, strict=False):
+                        node["dense_vector"] = [float(part) for part in line.split(",")]
+                added = patiently(self.database.batch_upsert_nodes, nodes)
                 ids.update(zip((row["id"] for row in rows), added, strict=True))
         with knows.open() as source:
             for rows in batches(csv.DictReader(source)):
-                self.database.batch_upsert_edges(
+                patiently(
+                    self.database.batch_upsert_edges,
                     [
                         {
                             "from_id": ids[row["source"]],
@@ -194,7 +261,7 @@ class OverGraph(System):
                             "props": {"since": int(row["since"])},
                         }
                         for row in rows
-                    ]
+                    ],
                 )
         self.database.end_ingest()
         fields = [{"source": "property", "key": "id"}]
@@ -203,6 +270,10 @@ class OverGraph(System):
         while (state := self.database.list_node_property_indexes()[0].state) != "ready":
             assert state == "building" and time.monotonic() < deadline, state
             time.sleep(0.01)
+
+    def add_vectors(self, vectors):  # they were loaded with the people
+        # Vectors that are still in memory are compared one by one. A flush builds their index.
+        self.database.flush()
 
     def connect(self):
         return Graph(self.database)

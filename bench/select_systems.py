@@ -9,7 +9,9 @@ from collections.abc import Iterable
 from pathlib import Path
 
 SKIPPED = Path(__file__).parent.parent / "data" / "skipped.json"
-SHARED = r"bench/|\.github/workflows/benchmark\.yml|probes/common\.py"
+# These work on results or on adapters, and take no part in measuring.
+ASIDE = r"bench/(?:newer|steady|times)\.py"
+SHARED = rf"(?!{ASIDE})bench/|\.github/workflows/benchmark\.yml|probes/common\.py"
 
 
 def select(changed: list[str], systems: list[str], skipped: Iterable[str]) -> list[str]:

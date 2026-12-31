@@ -1,20 +1,21 @@
 {
   "code": {
-    "as_of": "2026-12-28",
+    "as_of": "2026-12-31",
+    "changed_files": 70,
     "commit": "57a31ff50cc7bea836f651ed3a3847127761d59a",
     "languages": {
       "JavaScript": 262,
       "Python": 2800,
-      "Rust": 265324,
+      "Rust": 265237,
       "TypeScript": 1338
     },
     "lines": {
       "generated": 1606,
-      "product": 269724,
-      "support": 163442,
+      "product": 269637,
+      "support": 163529,
       "vendored": 0
     },
-    "rules": "b2735240e939",
+    "rules": "8807afbd52a7",
     "tool": "scc 4.1.0"
   },
   "github": {

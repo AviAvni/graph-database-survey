@@ -1,20 +1,21 @@
 {
   "code": {
-    "as_of": "2026-12-28",
+    "as_of": "2026-12-31",
+    "changed_files": 2926,
     "commit": "4cf3fd19e9beb60cdcf7bc7b0918fb1bc39e286a",
     "languages": {
       "C": 2784,
       "C++": 523328,
-      "JavaScript": 52019,
+      "JavaScript": 23124,
       "Python": 4525
     },
     "lines": {
       "generated": 0,
-      "product": 582656,
-      "support": 718398,
+      "product": 553761,
+      "support": 747293,
       "vendored": 1406840
     },
-    "rules": "b2735240e939",
+    "rules": "8807afbd52a7",
     "tool": "scc 4.1.0"
   },
   "github": {

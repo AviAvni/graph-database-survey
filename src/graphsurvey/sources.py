@@ -7,6 +7,8 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
+from datetime import date
 from pathlib import Path
 
 API = "https://api.github.com"
@@ -94,3 +96,31 @@ def clone(repo: str, folder: Path) -> str:
         f"https://github.com/{repo}", str(folder), timeout=600,
     )  # fmt: skip
     return _run("git", "-C", str(folder), "rev-parse", "HEAD", timeout=30).strip()
+
+
+def commits_by_file(folder: Path, since: date) -> Counter[str]:
+    """How many commits since that day changed each file, without merges.
+
+    Expects a folder made by clone(). Fetches the commits of those days, but not the old contents.
+    """
+    git = ("git", "-C", str(folder), "-c", "core.quotepath=off")
+    if _run(*git, "log", "-1", "--format=%cs", timeout=30).strip() < str(since):
+        return Counter()  # and GitHub would refuse to send no commits
+    head = _run(*git, "rev-parse", "HEAD", timeout=30).strip()
+    fetch = (*git, "fetch", "--quiet", "--no-tags", "--filter=blob:none")
+    _run(*fetch, f"--shallow-since={since}", "origin", head, timeout=600)
+    # The history ends at some commits, and git takes everything in those for new. So get the ones
+    # before the first day too, and leave out the ends.
+    _run(*fetch, "--deepen=1", "origin", head, timeout=600)
+    cut = folder / ".git" / "shallow"
+    ends = set(cut.read_text().split()) if cut.exists() else set()
+    log = _run(
+        *git, "log", "--no-merges", "--no-renames", "--name-only", "--format=commit %H", head,
+        timeout=600,
+    )  # fmt: skip
+    changed: Counter[str] = Counter()
+    for commit in f"\n{log}".split("\ncommit ")[1:]:
+        name, _, paths = commit.partition("\n")
+        if name.strip() not in ends:
+            changed.update(path for path in paths.splitlines() if path)
+    return changed

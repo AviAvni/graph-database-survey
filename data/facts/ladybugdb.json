@@ -1,7 +1,8 @@
 {
   "code": {
-    "as_of": "2026-12-28",
-    "commit": "6dacef83c43dff8629d173f2462b7735c863b729",
+    "as_of": "2026-12-31",
+    "changed_files": 720,
+    "commit": "3bccd28b4754350c0e3a2ba6226218ef460b23c1",
     "languages": {
       "C": 659,
       "C++": 205655,
@@ -11,9 +12,9 @@
       "generated": 1170,
       "product": 206523,
       "support": 60311,
-      "vendored": 345049
+      "vendored": 346216
     },
-    "rules": "359eaace4512",
+    "rules": "8c221482f280",
     "tool": "scc 4.1.0"
   },
   "github": {

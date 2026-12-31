@@ -1,6 +1,7 @@
 {
   "code": {
-    "as_of": "2026-12-28",
+    "as_of": "2026-12-31",
+    "changed_files": 0,
     "commit": "89f0263cc7a1fd9c396d2c4953747a013556a7f9",
     "languages": {
       "C": 539,
@@ -17,7 +18,7 @@
       "support": 32612,
       "vendored": 380539
     },
-    "rules": "b2735240e939",
+    "rules": "8807afbd52a7",
     "tool": "scc 4.1.0"
   },
   "github": {

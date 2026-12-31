@@ -1,19 +1,20 @@
 {
   "code": {
-    "as_of": "2026-12-28",
-    "commit": "e27116c580d4b1d2c6d6edc5f4927cf895e598bd",
+    "as_of": "2026-12-31",
+    "changed_files": 719,
+    "commit": "1cd627c178eda96ec2235f3c1771f2d34dcc155a",
     "languages": {
       "Groovy": 32,
-      "Java": 188913,
+      "Java": 192544,
       "Python": 243
     },
     "lines": {
       "generated": 714,
-      "product": 189188,
-      "support": 161726,
+      "product": 192819,
+      "support": 171610,
       "vendored": 0
     },
-    "rules": "b2735240e939",
+    "rules": "8807afbd52a7",
     "tool": "scc 4.1.0"
   },
   "github": {

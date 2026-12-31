@@ -1,11 +1,12 @@
 {
   "code": {
-    "as_of": "2026-12-28",
+    "as_of": "2026-12-31",
+    "changed_files": 13,
     "commit": "2c8be68f4559a9acb78733bbb3a2fa22c98ac80e",
     "languages": {
       "C": 39911,
-      "Go": 1056,
-      "Java": 827,
+      "Go": 845,
+      "Java": 747,
       "JavaScript": 24,
       "Kotlin": 49,
       "LEX": 824,
@@ -16,11 +17,11 @@
     },
     "lines": {
       "generated": 3391,
-      "product": 49593,
-      "support": 17907,
+      "product": 49302,
+      "support": 18198,
       "vendored": 0
     },
-    "rules": "b2735240e939",
+    "rules": "8807afbd52a7",
     "tool": "scc 4.1.0"
   },
   "github": {

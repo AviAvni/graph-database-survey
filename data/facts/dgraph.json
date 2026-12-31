@@ -1,17 +1,18 @@
 {
   "code": {
-    "as_of": "2026-12-28",
+    "as_of": "2026-12-31",
+    "changed_files": 58,
     "commit": "6c1f2b642395c6a7d61ac98668fa8d8585c33b55",
     "languages": {
-      "Go": 98269
+      "Go": 95265
     },
     "lines": {
       "generated": 8534,
-      "product": 98269,
-      "support": 119383,
+      "product": 95265,
+      "support": 122387,
       "vendored": 0
     },
-    "rules": "b2735240e939",
+    "rules": "8807afbd52a7",
     "tool": "scc 4.1.0"
   },
   "github": {

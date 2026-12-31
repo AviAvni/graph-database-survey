@@ -123,6 +123,8 @@ code:
   note: Shown on the system's page.
 ```
 
+The files that remain as the system's own code are in `data/code/<system>.csv`, with their lines, comments, branches and the commits of the last 90 days. The [code maps](https://aviavni.github.io/graph-database-survey/maps.html) draw them, which is also the quickest way to see if something is counted that should not be.
+
 ## History
 
 The Trends page counts commits per month on the default branch. Months from before the repository was created are shown in gray and are not credited to the project. If a repository also holds commits from a project it was forked from, say so:

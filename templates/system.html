@@ -2,6 +2,7 @@
 {% import "macros.html" as m %}
 {% import "trend.html" as t %}
 {% from "entry.html" import design, entry %}
+{% from "map.html" import file, legend, rest, shading %}
 {% block title %}{{ row.name }}{% endblock %}
 {% block about %}{{ row.name }}: version, licence, activity, code size, {{ checklist.features | length }} features and measured times, with a source for every answer.{% endblock %}
 {% block main %}
@@ -43,6 +44,25 @@
   {% if system.code.note %}<p class="note">{{ system.code.note }}</p>{% endif %}
 </section>
 </div>
+{% if row.id in code_numbers %}
+{% set n = code_numbers[row.id] %}
+<h2 id="map">Map of the code</h2>
+<p class="prose">Each tile is a file of {{ row.name }}’s own code, inside its folders, and as large as its share of the lines. Select a folder to open it, or a file to read it on GitHub. <a href="{{ base }}maps.html?systems={{ row.id }}">Compare this map with another</a></p>
+<form class="filters" id="shading" hidden>{{ shading() }}</form>
+{{ legend() }}
+<div class="maps" id="maps" data-base="{{ base }}" data-system="{{ row.id }}" hidden><figure><p class="trail"></p><div class="map"></div></figure></div>
+{{ rest() }}
+<div class="columns files">
+<section>
+  <h3>Longest files</h3>
+  <table><tbody>{% for item in n.longest %}<tr><td>{{ file(row, facts.code.commit, item) }}</td><td class="num">{{ item.lines | number }} lines</td></tr>{% endfor %}</tbody></table>
+</section>
+{% if n.busiest %}<section>
+  <h3>Files changed most often in 90 days</h3>
+  <table><tbody>{% for item in n.busiest %}<tr><td>{{ file(row, facts.code.commit, item) }}</td><td class="num">{{ item.commits | number }} commit{{ "s" if item.commits != 1 }}</td></tr>{% endfor %}</tbody></table>
+</section>{% endif %}
+</div>
+{% endif %}
 {% if system.architecture.storage %}
 <h2 id="architecture">Architecture</h2>
 <dl class="facts setup">

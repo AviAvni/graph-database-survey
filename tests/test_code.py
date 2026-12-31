@@ -17,3 +17,23 @@ def test_blood_is_counted_although_scc_does_not_know_it(tmp_path):
     ]
     found = code.count(files, CodeRules())
     assert found["lines"]["product"] == 2 and found["lines"]["support"] == 1
+
+
+@pytest.mark.parametrize(
+    ("path", "category"),
+    [
+        ("core/src/vm/tests_morsel.rs", "support"),
+        ("core/src/operator_cov_tests_b.rs", "support"),
+        ("core/src/graph/testkit.rs", "support"),
+        ("core/src/index_lifecycle_testing/contracts.rs", "support"),
+        ("community/kernel-test-utils/src/main/Stub.java", "support"),
+        ("src/bin/ldbc_bench.rs", "support"),
+        ("website/search.js", "support"),
+        ("core/src/algorithms/shortest_path.rs", "product"),
+        ("core/src/latest/contest.rs", "product"),
+        ("core/src/sample/reservoir.rs", "product"),
+        ("core/src/workbench.rs", "product"),
+    ],
+)
+def test_tests_and_tools_are_told_from_own_code(path, category):
+    assert code.categorize(path, CodeRules()) == category

@@ -77,6 +77,7 @@ def test_every_system_is_listed_and_every_link_works(copy):
         "activity.html",
         "trends.html",
         "code.html",
+        "maps.html",
         "licences.html",
     ):
         for system in systems:

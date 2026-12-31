@@ -1,0 +1,12 @@
+{% macro shading() %}
+<label>Shade by <select name="shade"><option value="length">Length of the files</option><option value="comments">Comments</option><option value="branches">Branches</option><option value="commits">Commits in 90 days</option></select></label>
+{% endmacro %}
+
+{% macro legend() %}<p class="legend shades" id="shades" hidden></p>{% endmacro %}
+
+{% macro rest() %}
+<noscript><p class="notice">The map needs JavaScript. The tables below do not.</p></noscript>
+<div class="hint" hidden></div>
+{% endmacro %}
+
+{% macro file(row, commit, item) %}<a href="https://github.com/{{ row.repo }}/blob/{{ commit }}/{{ item.path | urlencode }}">{{ item.path }}</a>{% endmacro %}

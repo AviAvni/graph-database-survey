@@ -1,6 +1,7 @@
 {
   "code": {
-    "as_of": "2026-12-28",
+    "as_of": "2026-12-31",
+    "changed_files": 18,
     "commit": "479fb1847ec896d7271649524e14ce341331a835",
     "languages": {
       "JavaScript": 62,
@@ -13,7 +14,7 @@
       "support": 44799,
       "vendored": 0
     },
-    "rules": "b2735240e939",
+    "rules": "8807afbd52a7",
     "tool": "scc 4.1.0"
   },
   "github": {

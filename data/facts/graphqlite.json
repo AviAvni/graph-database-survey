@@ -1,20 +1,21 @@
 {
   "code": {
-    "as_of": "2026-12-28",
-    "commit": "656328b4577fd20bfefb5a80eab94b7dfe3d5ce2",
+    "as_of": "2026-12-31",
+    "changed_files": 139,
+    "commit": "032518c83490f013dd8b6f7b0a5b343cc3546ad7",
     "languages": {
-      "C": 48542,
-      "LEX": 399,
+      "C": 49076,
+      "LEX": 408,
       "Python": 2022,
-      "Rust": 3112
+      "Rust": 3128
     },
     "lines": {
       "generated": 2789,
-      "product": 54075,
-      "support": 43870,
+      "product": 54634,
+      "support": 44350,
       "vendored": 2416
     },
-    "rules": "b2735240e939",
+    "rules": "8807afbd52a7",
     "tool": "scc 4.1.0"
   },
   "github": {

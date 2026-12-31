@@ -13,6 +13,7 @@ from statistics import median
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
+from . import codemap
 from .collect import SOURCES, WINDOW_DAYS, load_facts, load_history
 from .loader import load_yaml
 from .models import Checklist, System
@@ -488,6 +489,8 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
     graphs = timed_graphs(root, rows, measured, workloads)
     times = graphs[0]["times"]
     skipped = json.loads((root / "data" / "skipped.json").read_text())
+    files = {id: codemap.read(root / "data" / "code" / f"{id}.csv") for id in by_id}
+    code_numbers = {id: found for id in by_id if (found := codemap.numbers(files[id]))}
     logos = {path.stem for path in (root / "logos").glob("*.png")}
     not_measured = load_yaml(root / "data" / "not_measured.yaml")
     env = Environment(
@@ -527,6 +530,8 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         checklist=checklist,
         architecture=ARCHITECTURE,
         measured=measured,
+        code_numbers=code_numbers,
+        drawn=[row for row in rows if row["id"] in code_numbers],
         skipped={by_id[id].name: why for id, why in skipped.items() if id not in times},
         not_measured={by_id[id].name: why for id, why in not_measured.items() if id in by_id},
         completed={id for id, found in measured.items() if found["right"]},
@@ -562,6 +567,7 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
         "activity",
         "trends",
         "code",
+        "maps",
         "licences",
         "features",
         "architecture",
@@ -583,8 +589,14 @@ def build(root: Path, checklist: Checklist, systems: list[System], out: Path) ->
             sizes=[graph for graph in graphs if row["id"] in graph["times"]],
         )
         (out / "systems" / f"{row['id']}.html").write_text(html)
-    for asset in ("style.css", "table.js", "choose.js", "icon.svg", "card.png"):
+    for asset in ("style.css", "table.js", "choose.js", "map.js", "icon.svg", "card.png"):
         shutil.copyfile(root / "templates" / asset, out / asset)
+    (out / "code").mkdir()
+    for row in rows:
+        if own := files[row["id"]]:
+            commit = facts[row["id"]]["code"]["commit"]
+            text = codemap.script(row["id"], row["name"], row["repo"], commit, own)
+            (out / "code" / f"{row['id']}.js").write_text(text)
     (out / "logos").mkdir()
     for id in sorted(logos & by_id.keys()):
         shutil.copyfile(root / "logos" / f"{id}.png", out / "logos" / f"{id}.png")

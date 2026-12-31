@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
-from . import code, sources
+from . import code, codemap, sources
 from .models import System, VersionSource
 from .sources import GitHub, SourceError
 
@@ -175,9 +175,18 @@ def collect_trend(github: GitHub, system: System, as_of: date) -> dict:
 
 def collect_code(github: GitHub, system: System, as_of: date) -> dict:
     with tempfile.TemporaryDirectory(prefix="survey-") as folder:
-        commit = sources.clone(system.repo, Path(folder) / "repo")
-        files = code.list_files(Path(folder) / "repo")
-    return {"commit": commit, "tool": f"scc {code.SCC_VERSION}", **code.count(files, system.code)}
+        repo = Path(folder) / "repo"
+        commit = sources.clone(system.repo, repo)
+        files = code.list_files(repo)
+        commits = sources.commits_by_file(repo, as_of - timedelta(days=WINDOW_DAYS))
+    own = codemap.own_files(files, system.code, commits)
+    return {
+        "commit": commit,
+        "tool": f"scc {code.SCC_VERSION}",
+        **code.count(files, system.code),
+        "changed_files": sum(file["commits"] > 0 for file in own),
+        "files": own,
+    }
 
 
 COLLECTORS: dict[str, Callable[[GitHub, System, date], dict]] = {
@@ -205,7 +214,9 @@ def _collect_system(
             if source == "code":
                 rules = _code_rules_id(system)
                 old = previous.get("code", {})
-                if head and old.get("commit") == head and old.get("rules") == rules:
+                same = head and old.get("commit") == head and old.get("rules") == rules
+                # Without new commits, the 90 days still move on and leave old ones behind.
+                if same and not old.get("changed_files"):
                     facts["code"] = {**old, "as_of": str(as_of)}
                     continue
                 result = {**collect_code(github, system, as_of), "rules": rules}
@@ -280,6 +291,9 @@ def collect(
     failures = []
     both = list(zip(systems, results, strict=True))
     for system, (facts, failed) in both:
+        # The files are many, so they have a table of their own.
+        if own := facts.get("code", {}).pop("files", None):
+            codemap.write(root / "data" / "code" / f"{system.id}.csv", own)
         write_json(root / "data" / "facts" / f"{system.id}.json", facts)
         failures += failed
     if "github" in wanted:

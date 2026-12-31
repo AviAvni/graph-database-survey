@@ -24,6 +24,9 @@ version_source:
   type: tag
   pattern: '^v(?P<version>\d+\.\d+\.\d+)$'
 
+code:
+  support: [.agents/]
+
 architecture:
   storage:
     value: Lists of neighbours in memory

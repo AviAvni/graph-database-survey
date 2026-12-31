@@ -81,7 +81,12 @@ class FakeGitHub:
         return 7
 
 
-FILES = [("src/main.rs", "Rust", 100, False), ("tests/a.rs", "Rust", 40, False)]
+FILES = [
+    code.SourceFile("src/main.rs", "Rust", 100, comments=20, branches=5),
+    code.SourceFile("tests/a.rs", "Rust", 40),
+]
+
+CHANGED: dict[str, int] = {}
 
 
 @pytest.fixture
@@ -90,6 +95,7 @@ def offline(monkeypatch):
     clones = []
     monkeypatch.setattr(sources, "tags", lambda repo: ["v1.2.0", "v1.10.0", "nightly"])
     monkeypatch.setattr(sources, "clone", lambda repo, folder: clones.append(repo) or "c" * 40)
+    monkeypatch.setattr(sources, "commits_by_file", lambda folder, since: CHANGED)
     monkeypatch.setattr(code, "list_files", lambda folder: FILES)
     monkeypatch.setattr(code, "tool_version", lambda: code.SCC_VERSION)
     return clones
@@ -168,6 +174,22 @@ def test_code_is_cloned_again_only_when_needed(tmp_path, system, offline):
     assert collect.load_facts(tmp_path, "demo")["code"]["as_of"] == "2027-01-03"
     changed = system.model_copy(update={"code": CodeRules(vendored=["src/"])})
     collect.collect(tmp_path, [changed], FakeGitHub(), date(2027, 1, 10))
+    assert len(offline) == 2
+
+
+def test_recent_commits_are_counted_again_while_there_are_any(tmp_path, system, offline):
+    CHANGED["src/main.rs"] = 3
+    try:
+        collect.collect(tmp_path, [system], FakeGitHub(), AS_OF)
+    finally:
+        CHANGED.clear()  # three months later
+    table = tmp_path / "data" / "code" / "demo.csv"
+    header = "path,language,lines,comments,branches,commits\n"
+    assert table.read_text() == header + "src/main.rs,Rust,100,20,5,3\n"
+    assert "files" not in collect.load_facts(tmp_path, "demo")["code"]
+    collect.collect(tmp_path, [system], FakeGitHub(), date(2027, 3, 28))
+    assert table.read_text() == header + "src/main.rs,Rust,100,20,5,0\n"
+    collect.collect(tmp_path, [system], FakeGitHub(), date(2027, 4, 4))
     assert len(offline) == 2
 
 

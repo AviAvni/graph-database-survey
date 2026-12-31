@@ -1,6 +1,7 @@
 {
   "code": {
     "as_of": "2026-12-31",
+    "changed_files": 230,
     "commit": "1141ffaaf9e434cb96fe58a3e076009872efe549",
     "languages": {
       "Blood": 41171
@@ -11,7 +12,7 @@
       "support": 28409,
       "vendored": 0
     },
-    "rules": "848574a1329e",
+    "rules": "b2b95a82db3b",
     "tool": "scc 4.1.0"
   },
   "github": {

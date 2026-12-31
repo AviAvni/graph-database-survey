@@ -1,24 +1,25 @@
 {
   "code": {
-    "as_of": "2026-12-28",
-    "commit": "9acdaecaee0b6729310fa25a97a462b70bcbbd00",
+    "as_of": "2026-12-31",
+    "changed_files": 2558,
+    "commit": "3be2aaa70eb9f343d91f3d8832da00c25cfd99ec",
     "languages": {
       "C": 77,
       "C#": 350,
       "Groovy": 11,
-      "Java": 565863,
-      "JavaScript": 19711,
+      "Java": 585937,
+      "JavaScript": 19318,
       "Python": 516,
       "Ruby": 74,
-      "TypeScript": 602
+      "TypeScript": 332
     },
     "lines": {
-      "generated": 29070,
-      "product": 587204,
-      "support": 1300890,
+      "generated": 29295,
+      "product": 606615,
+      "support": 1339936,
       "vendored": 0
     },
-    "rules": "b2735240e939",
+    "rules": "8807afbd52a7",
     "tool": "scc 4.1.0"
   },
   "github": {

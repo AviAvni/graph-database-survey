@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% from "map.html" import file, legend, rest, shading %}
+{% block title %}Code maps{% endblock %}
+{% set columns = drawn | sort(attribute="name", case_sensitive=false) | list %}
+{% block main %}
+<h1>Code maps</h1>
+<p class="lead">Each tile is a file, inside its folders, and as large as its share of the project’s own code. Select a folder to open it, or a file to read it on GitHub. The address of this page changes with your choice, so you can share it.</p>
+<form class="filters" id="shading" hidden>
+  {% for number in ["First", "Second", "Third"] %}
+  <label>{{ number }} <select name="system"><option value="">None</option>{% for row in columns %}<option value="{{ row.id }}">{{ row.name }}</option>{% endfor %}</select></label>
+  {% endfor %}
+  {{ shading() }}
+  <label title="A line of code is equally large on every map"><input type="checkbox" name="scale" checked> Same scale</label>
+</form>
+{{ legend() }}
+<div class="maps" id="maps" data-base="" data-example="{{ drawn[0].id }} {{ drawn[1].id }}" hidden>
+  {% for _ in range(3) %}
+  <figure><figcaption><a></a></figcaption><p class="trail"></p><div class="map"></div></figure>
+  {% endfor %}
+</div>
+{{ rest() }}
+<h2>All systems in numbers</h2>
+<div class="scroll">
+<table>
+  <thead><tr>
+    {{ m.head("System", first="ascending") }}
+    {{ m.head("Own code", "num", sorted=true) }}
+    {{ m.head("Files", "num") }}
+    {{ m.head("Folders", "num") }}
+    {{ m.head("Lines per file", "num") }}
+    {{ m.head("Comments", "num") }}
+    {{ m.head("Branches in 100 lines", "num") }}
+    {{ m.head("Files changed in 90 days", "num") }}
+    {{ m.head("Longest file", "num") }}
+  </tr></thead>
+  <tbody>
+  {% for row in drawn | sort(attribute="product_lines", reverse=true) %}
+  {% set n = code_numbers[row.id] %}
+  <tr data-system="{{ row.id }}">
+    {{ m.name(row) }}
+    {{ m.num(n.lines) }}
+    {{ m.num(n.files) }}
+    {{ m.num(n.folders) }}
+    {{ m.num(n.per_file | round | int) }}
+    <td class="num" data-sort="{{ n.comments }}">{{ (n.comments * 100) | round | int }}%</td>
+    <td class="num" data-sort="{{ n.branches }}">{{ "%.1f" | format(n.branches) }}</td>
+    <td class="num" data-sort="{{ n.changed }}">{{ (n.changed * 100) | round | int }}%</td>
+    <td class="num" data-sort="{{ n.longest[0].lines }}" title="{{ n.longest[0].path }}">{{ n.longest[0].lines | number }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="note">Only a project’s own code, as on the <a href="code.html">Code size</a> page: no tests, bundled libraries or generated files. Branches are words such as “if”, “for” and “while”. How often a language needs them and how many comments it is usual to write differ, so compare those between systems in the same language. Commits that merge others are not counted.</p>
+{% endblock %}

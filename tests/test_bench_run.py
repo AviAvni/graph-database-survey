@@ -1,10 +1,12 @@
 import json
+import re
 import sys
 import threading
 from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+from packaging.version import Version
 
 from bench import record, run
 from bench.asking import plain
@@ -220,7 +222,9 @@ def test_every_adapter_describes_itself(path):
         "option",
         "none",
     )
-    assert f'VERSION = "{about["version"]}"' in probe
+    # A new version can be timed before its features are checked, but not the other way round.
+    checked = re.search(r'^VERSION = "(.+)"$', probe, re.MULTILINE)[1]
+    assert Version(about["version"]) >= Version(checked)
 
 
 def result(status="ok", version="1.0", detail=""):

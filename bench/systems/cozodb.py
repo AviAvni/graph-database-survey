@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 from pycozo.client import Client as Database
 
-from bench.system import Client, System, folder_size
+from bench.system import Client, System, folder_size, in_portions
 
 # CozoDB's language is CozoScript, a form of Datalog. A relation is a set, so every person that a
 # rule reaches is counted once.
@@ -103,6 +103,14 @@ class CozoDB(System):
         "SQLite engine syncs its commits but is a different storage engine."
     )
 
+    def convert(self, people, knows, folder):
+        """Each file is one transaction, and a transaction has to fit in memory."""
+        with knows.open() as source:
+            header = source.readline()
+            for number, rows in enumerate(in_portions(source)):
+                (folder / f"knows-{number:02}.csv").write_text(header + "".join(rows))
+        return people, folder
+
     @contextmanager
     def running(self, folder, synced):
         self.folder = folder
@@ -120,11 +128,12 @@ class CozoDB(System):
             + CSV.format(people, "'Int', 'String', 'Int', 'String'")
             + " :put person {id => name, age, city}"
         )
-        main.rows(
-            "?[source, target, since] "
-            + CSV.format(knows, "'Int', 'Int', 'Int'")
-            + " :put knows {source, target => since}"
-        )
+        for part in sorted(knows.glob("knows-*.csv")):
+            main.rows(
+                "?[source, target, since] "
+                + CSV.format(part, "'Int', 'Int', 'Int'")
+                + " :put knows {source, target => since}"
+            )
 
     def connect(self):
         return Connection(self.database)

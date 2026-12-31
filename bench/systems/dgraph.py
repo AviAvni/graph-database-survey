@@ -164,6 +164,7 @@ class Dgraph(System):
 
     def convert(self, people, knows, folder):
         """The bulk loader reads RDF, not CSV."""
+        self.large = knows.stat().st_size > 100e6  # the medium graph has 17 MB
         folder.chmod(0o755)
         self.files = folder
         data, schema = folder / "graph.rdf.gz", folder / "graph.schema"
@@ -206,8 +207,12 @@ class Dgraph(System):
             yield
 
     def load(self, data, schema):
+        # The loader's defaults need more than 4 GB for the large graph, and these are its settings
+        # for less.
+        less = ["--mapoutput_mb", "256", "--num_go_routines", "1"]
         docker(
             "exec", self.box, "dgraph", "bulk", "-f", f"/files/{data.name}",
+            *(less if self.large else []),
             "-s", f"/files/{schema.name}", "--zero", "localhost:5080",
             "--out", "/dgraph/out", "--tmp", "/tmp/bulk",
         )  # fmt: skip

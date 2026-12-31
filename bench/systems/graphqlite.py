@@ -10,7 +10,7 @@ from contextlib import contextmanager
 
 import graphqlite
 
-from bench.system import CYPHER, CypherClient, Retry, System, folder_size
+from bench.system import CYPHER, CypherClient, Retry, System, folder_size, in_portions
 
 # The bulk import keeps a node's id as text, so ids are passed as text and turned back into numbers
 # to add them up.
@@ -130,13 +130,16 @@ class GraphQLite(System):
                 )
                 for row in csv.DictReader(file)
             ]
-        with knows.open(newline="") as file:
-            edges = [
-                (row["source"], row["target"], {"since": int(row["since"])}, "KNOWS")
-                for row in csv.DictReader(file)
-            ]
         graph = open_database(self.path, self.synced_commits)
-        graph.insert_graph_bulk(nodes, edges)
+        # The same two steps as insert_graph_bulk(), which wants all relationships in one list.
+        ids = graph.insert_nodes_bulk(nodes)
+        with knows.open(newline="") as file:
+            for rows in in_portions(csv.DictReader(file)):
+                edges = [
+                    (row["source"], row["target"], {"since": int(row["since"])}, "KNOWS")
+                    for row in rows
+                ]
+                graph.insert_edges_bulk(edges, ids)
         graph.close()
 
     def connect(self):

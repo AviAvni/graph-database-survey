@@ -5,9 +5,10 @@ import os
 import subprocess
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from itertools import islice
 from pathlib import Path
 
 from .workloads import WORKLOADS
@@ -36,6 +37,14 @@ def in_parts(people: int, ask: Callable[[int, int], list], size: int = 5_000) ->
     all relationships of a large graph. The people that a run adds get ids up to 15% higher."""
     parts = [ask(low, low + size) for low in range(1, people * 5 // 4, size)]
     return [sum(part[0] for part in parts), sum(part[1] or 0 for part in parts)]
+
+
+def in_portions(rows: Iterable, size: int = 1_000_000) -> Iterator[list]:
+    """For loaders that need more memory the more they are given at once. The medium graph is one
+    portion, so only the large one is loaded in several."""
+    rows = iter(rows)
+    while portion := list(islice(rows, size)):
+        yield portion
 
 
 class Client(ABC):

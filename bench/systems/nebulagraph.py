@@ -10,7 +10,17 @@ from contextlib import contextmanager
 from nebula3.Config import Config
 from nebula3.gclient.net import ConnectionPool
 
-from bench.system import LABEL, Client, System, Unsupported, container, docker, port_of
+from bench.system import (
+    LABEL,
+    WHOLE,
+    Client,
+    System,
+    Unsupported,
+    container,
+    docker,
+    in_parts,
+    port_of,
+)
 from probes.common import wait_until
 
 VERSION = "3.8.0"
@@ -85,8 +95,21 @@ class Graph(Client):
 
     def totals(self) -> list[int]:
         people = self.rows("MATCH (p:Person) RETURN count(p), sum(p.Person.age)")
-        knows = self.rows("MATCH (:Person)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)")
-        return [*people[0], *knows[0]]
+        if people[0][0] < WHOLE:
+            [knows] = self.rows(
+                "MATCH (:Person)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)"
+            )
+        else:  # on the large graph this needs more memory than the storage service may use
+            knows = in_parts(people[0][0], self.knows_of)
+        return [*people[0], *knows]
+
+    def knows_of(self, low: int, high: int) -> list[int]:
+        ids = ", ".join(map(str, range(low, high)))
+        found = self.rows(
+            f"GO FROM {ids} OVER KNOWS YIELD properties(edge).since AS since "
+            "| YIELD count(*), sum($-.since)"
+        )
+        return found[0] if found else [0, 0]
 
     def lookup(self, id: int) -> list:
         [row] = self.rows(
@@ -170,7 +193,7 @@ class NebulaGraph(System):
     def running(self, folder, synced):
         self.network = f"{LABEL}-nebula"
         flags = ["--rocksdb_wal_sync=true"] if synced else []
-        docker("network", "create", self.network)
+        docker("network", "create", "--label", LABEL, self.network)
         try:
             with self.service("metad", ports=(19559,)) as self.meta:
                 status = f"http://127.0.0.1:{port_of(self.meta, 19559)}/status"

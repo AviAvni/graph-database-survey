@@ -102,18 +102,24 @@ class Graph(Client):
         return self.send("POST", "/gremlin", json=body)["result"]["data"]
 
     def totals(self) -> list[int]:
-        [people] = self.patiently(self.gremlin, f"g.V().hasLabel('Person').values('age').{SUMS}")
-        if people["count"] < WHOLE:
-            knows = self.knows("g.E().hasLabel('KNOWS')")
-        else:  # a query may read 800,000 records
-            some = "g.V((low..<high).collect()).outE('KNOWS')"
-            knows = in_parts(
-                people["count"], lambda low, high: self.knows(some, low=low, high=high)
-            )
-        return [people["count"], people["sum"], *knows]
+        try:
+            people = self.sums("g.V().hasLabel('Person').values('age')")
+        except RuntimeError as error:  # a query may read 800,000 records
+            if "Too many records" not in str(error):
+                raise
+            some = "g.V((low..<high).collect()).values('age')"
+            most = 1_200_000  # the large graph and everybody whom a run adds
+            people = in_parts(most, lambda low, high: self.sums(some, low=low, high=high))
+        if people[0] < WHOLE:
+            knows = self.sums("g.E().hasLabel('KNOWS').values('since')")
+        else:
+            some = "g.V((low..<high).collect()).outE('KNOWS').values('since')"
+            knows = in_parts(people[0], lambda low, high: self.sums(some, low=low, high=high))
+        return [*people, *knows]
 
-    def knows(self, which: str, **ids) -> list[int]:
-        [found] = self.patiently(self.gremlin, f"{which}.values('since').{SUMS}", **ids)
+    def sums(self, which: str, **ids) -> list[int]:
+        """How many numbers there are, and their sum."""
+        [found] = self.patiently(self.gremlin, f"{which}.{SUMS}", **ids)
         return [found["count"], found["sum"]]
 
     def lookup(self, id: int) -> list:

@@ -75,6 +75,8 @@ class ArcadeDB(System):
     def running(self, folder, synced):
         self.synced_now = synced
         java = f"-Darcadedb.server.rootPassword={LOGIN[1]} -Darcadedb.server.plugins={BOLT}"
+        # A request may have 100 MB by default, and the large graph is sent in one that has more.
+        java += " -Darcadedb.server.httpBodyContentMaxSize=-1"
         if synced:
             java += " -Darcadedb.txWalFlush=1"
         options = ["-e", f"JAVA_OPTS={java}"]
@@ -84,9 +86,11 @@ class ArcadeDB(System):
             wait_until(lambda: self.request("/api/v1/server"), 180)
             yield
 
-    def request(self, path: str, body=None, kind: str = "application/json") -> dict:
+    def request(self, path: str, body=None, kind="application/json", size=None) -> dict:
         token = base64.b64encode(":".join(LOGIN).encode()).decode()
         headers = {"Authorization": f"Basic {token}", "Content-Type": kind}
+        if size:
+            headers["Content-Length"] = str(size)
         request = urllib.request.Request(self.http + path, body, headers)
         with urllib.request.urlopen(request, timeout=1300) as reply:
             return json.load(reply)
@@ -116,7 +120,7 @@ class ArcadeDB(System):
         # The endpoint skips the write-ahead log unless asked, so nothing would be synced.
         path = f"/api/v1/batch/{DATABASE}" + ("?wal=true" if self.synced_now else "")
         with batch.open("rb") as content:
-            self.request(path, content.read(), "text/csv")
+            self.request(path, content, "text/csv", batch.stat().st_size)
         self.sql("CREATE INDEX ON Person (id) UNIQUE")
         self.address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
         self.reconnect()

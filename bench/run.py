@@ -68,6 +68,10 @@ def remove_containers() -> None:
     ).stdout.split()
     if names:
         subprocess.run(["docker", "rm", "-f", "-v", *names], capture_output=True)
+    listed = ["docker", "network", "ls", "-q", "--filter", f"label={LABEL}"]
+    networks = subprocess.run(listed, capture_output=True, text=True).stdout.split()
+    if networks:
+        subprocess.run(["docker", "network", "rm", *networks], capture_output=True)
 
 
 def command(system: str, about: dict, data: Path, out: Path, *options: str) -> list[str]:

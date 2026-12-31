@@ -34,8 +34,9 @@ class Retry(Exception):
 
 def in_parts(people: int, ask: Callable[[int, int], list], size: int = 5_000) -> list[int]:
     """Counts and sums that are asked for some ids at a time, for systems that stop a query over
-    all relationships of a large graph. The people that a run adds get ids up to 15% higher."""
-    parts = [ask(low, low + size) for low in range(1, people * 5 // 4, size)]
+    all relationships of a large graph. The people that a run adds get ids that are up to
+    15,000 higher, and the test with many clients adds more."""
+    parts = [ask(low, low + size) for low in range(1, people * 5 // 4 + 15_000, size)]
     return [sum(part[0] for part in parts), sum(part[1] or 0 for part in parts)]
 
 

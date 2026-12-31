@@ -52,11 +52,11 @@ class Connection(CypherClient):
         "RETURN distance, found",
     }
 
-    def __init__(self, path: str, synced: bool):
+    def __init__(self, path: str, synced: bool, algorithms: bool = True):
         self.graph = open_database(path, synced)
         self.database = self.graph.connection.sqlite_connection
-        # The graph algorithms work on a copy of the graph in memory, one for each connection.
-        self.database.execute("SELECT gql_load_graph()").fetchone()
+        if algorithms:  # they work on a copy of the graph in memory, one for each connection
+            self.database.execute("SELECT gql_load_graph()").fetchone()
 
     def rows(self, query: str, **parameters) -> list[list]:
         found = self.graph.connection.cypher(query, parameters or None)
@@ -110,7 +110,8 @@ class GraphQLite(System):
     synced = "PRAGMA synchronous = EXTRA, which SQLite advises for its default rollback journal."
     note = (
         "Traversals of two and three steps and shortest paths use its graph algorithms, on a copy "
-        "of the graph that each connection loads into memory when it opens. A batch is 1,000 "
+        "of the graph that a connection loads into memory when it opens. Several clients at once "
+        "do not need such copies and open without them. A batch is 1,000 "
         "CREATE statements in one transaction, because UNWIND does not use the index."
     )
 
@@ -144,6 +145,12 @@ class GraphQLite(System):
 
     def connect(self):
         return Connection(self.path, self.synced_commits)
+
+    @contextmanager
+    def many_clients(self):
+        """Without copies of the graph, which no request of several clients needs. With 64 of them,
+        about half of the runs ended with "munmap_chunk(): invalid pointer" or the like."""
+        yield lambda: Connection(self.path, self.synced_commits, algorithms=False)
 
     def disk(self):
         return folder_size(self.folder)

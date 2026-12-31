@@ -15,7 +15,16 @@ from contextlib import contextmanager
 
 import pydgraph
 
-from bench.system import Client, Retry, System, container, docker, port_of, size_inside
+from bench.system import (
+    Client,
+    Retry,
+    System,
+    container,
+    docker,
+    in_parts,
+    port_of,
+    size_inside,
+)
 from probes.common import wait_until
 
 SCHEMA = """
@@ -33,11 +42,15 @@ type Person {
   knows
 }
 """
-# A variable of a property on an edge holds, per person reached, the sum over the edges to them.
-TOTALS = """{
-  var(func: type(Person)) { a as age  c as count(knows)  knows @facets(s as since) }
+PEOPLE = """{
+  var(func: type(Person)) { a as age }
   people(func: type(Person)) { count(uid) }
   ages() { sum(val(a)) }
+}"""
+# A variable of a property on an edge holds, per person reached, the sum over the edges to them.
+# For everybody at once, that needs more than 4 GB on the large graph.
+KNOWS = """query q($low: int, $last: int) {
+  var(func: between(id, $low, $last)) { c as count(knows)  knows @facets(s as since) }
   relationships() { sum(val(c)) }
   years() { sum(val(s)) }
 }"""
@@ -84,13 +97,16 @@ class Session(Client):
         return json.loads(reply.json)
 
     def totals(self):
-        found = self.ask(TOTALS)
-
-        def value(block: str) -> int:
+        def values(query: str, *blocks: str, **variables: int) -> list[int]:
+            found = self.ask(query, **variables)
             # A sum of nothing may be left out.
-            return next(iter(found.get(block, [{}])[0].values()), None) or 0
+            return [next(iter(found.get(b, [{}])[0].values()), None) or 0 for b in blocks]
 
-        return [value(block) for block in ("people", "ages", "relationships", "years")]
+        def knows(low: int, high: int) -> list[int]:
+            return values(KNOWS, "relationships", "years", low=low, last=high - 1)
+
+        people = values(PEOPLE, "people", "ages")
+        return [*people, *in_parts(people[0], knows)]
 
     def lookup(self, id):
         [row] = self.ask(LOOKUP, id=id)["q"]
@@ -164,7 +180,6 @@ class Dgraph(System):
 
     def convert(self, people, knows, folder):
         """The bulk loader reads RDF, not CSV."""
-        self.large = knows.stat().st_size > 100e6  # the medium graph has 17 MB
         folder.chmod(0o755)
         self.files = folder
         data, schema = folder / "graph.rdf.gz", folder / "graph.schema"
@@ -207,12 +222,8 @@ class Dgraph(System):
             yield
 
     def load(self, data, schema):
-        # The loader's defaults need more than 4 GB for the large graph, and these are its settings
-        # for less.
-        less = ["--mapoutput_mb", "256", "--num_go_routines", "1"]
         docker(
             "exec", self.box, "dgraph", "bulk", "-f", f"/files/{data.name}",
-            *(less if self.large else []),
             "-s", f"/files/{schema.name}", "--zero", "localhost:5080",
             "--out", "/dgraph/out", "--tmp", "/tmp/bulk",
         )  # fmt: skip

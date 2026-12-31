@@ -202,6 +202,15 @@ def test_totals_can_be_added_up_from_parts():
     assert in_parts(100_000, ask) == in_parts(100_000, ask, size=10_000) == [4, 8006]
 
 
+def test_parts_reach_everybody_whom_a_run_adds_to_the_small_graph():
+    ids = [*range(1, 11_001), 21_004, 25_000]  # the last ones come from the mixed workload
+
+    def ask(low, high):
+        return [sum(low <= id < high for id in ids), 0]
+
+    assert in_parts(len(ids), ask) == [len(ids), 0]
+
+
 def test_a_system_that_does_not_start_is_reported_once(monkeypatch):
     def command(*_):
         return [sys.executable, "-c", "raise SystemExit('no such image')"]

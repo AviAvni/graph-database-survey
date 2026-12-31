@@ -1,6 +1,6 @@
 {
  "name": "FalkorDB",
- "version": "6.4.0",
+ "version": "6.4.1",
  "kind": "server",
  "client": "Redis protocol, falkordb 1.8.2 for Python",
  "loader": "falkordb-bulk-loader 1.2.0, with its index option",
@@ -9,7 +9,7 @@
  "synced": "appendonly yes, appendfsync always",
  "note": "",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2026-12-31",
  "outcomes": {
   "default": {
    "load": {

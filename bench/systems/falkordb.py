@@ -88,7 +88,7 @@ class Graph(CypherClient):
 
 class FalkorDB(System):
     name = "FalkorDB"
-    version = "6.4.0"
+    version = "6.4.1"
     kind = "server"
     client = "Redis protocol, falkordb 1.8.2 for Python"
     faster_client = "hiredis==3.5.0"

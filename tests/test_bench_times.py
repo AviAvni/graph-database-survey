@@ -119,3 +119,42 @@ def test_nothing_else_is_kept_when_the_graph_did_not_load():
         each["default"] = {"load": {"status": "timeout", "detail": "too slow"}}
     kept = times.summary(results)
     assert kept["times"] == {} and list(kept["failed"]["default"]) == ["load"]
+
+
+def crowd(rate, used=1.9, busy=0.8):
+    return {"status": "ok", "clients": 64, "rate": rate, "median": 1.0, "high": 9.0,
+            "database_processors": used, "machine_busy": busy}  # fmt: skip
+
+
+def in_suite(suite, workload, outcomes):
+    results = passes(size="medium", suite=suite)
+    return [r | {"default": {workload: found}} for r, found in zip(results, outcomes, strict=True)]
+
+
+def test_a_rate_that_our_clients_limited_is_not_kept():
+    free = [crowd(1000 + i) for i in range(10)]
+    kept = times.summary(in_suite("clients", "clients_64", free))
+    assert kept["times"]["default"]["clients_64"]["rate"] == 1004.5 and "limited" not in kept
+    full = [crowd(900, used=1.5, busy=0.97)] * 5
+    kept = times.summary(in_suite("clients", "clients_64", free[:5] + full))
+    assert kept["limited"]["default"] == {"clients_64": 5} and not kept["times"]
+    kept = times.summary(in_suite("clients", "clients_64", free[:6] + full[:4]))
+    assert kept["times"]["default"]["clients_64"]["rate"] == 1000.5
+
+
+def test_the_lowest_quality_of_a_search_is_kept():
+    def one(found, width):
+        default = {"width": 10, "found": 0.8}
+        return {"status": "ok", "first": [2.0], "later": [[1.0]], "found": found, "width": width,
+                "default": default}  # fmt: skip
+
+    outcomes = [one(0.97, 30)] * 5 + [one(0.96, 40)] * 5
+    kept = times.summary(in_suite("vectors", "nearest_95", outcomes))["times"]["default"]
+    found = kept["nearest_95"]
+    assert (found["found"], found["width"], found["default_found"]) == (0.96, 30, 0.8)
+    assert found["median"] == 1.0 and "first" not in found
+
+
+def test_the_rounds_have_folders_of_their_own():
+    assert times.round_of({"size": "large"}) == "large"
+    assert times.round_of({"size": "medium", "suite": "clients"}) == "clients"

@@ -1,37 +1,54 @@
 """Keeps the times for the report: uv run python -m bench.times RESULTS
 
 RESULTS is a folder with what the machines of one timings run wrote. Every machine ran every
-system once, which is called a pass. Writes data/times/<size>/<system>.json with the middle one of
+system once, which is called a pass. Writes data/times/<round>/<system>.json with the middle one of
 the passes, and the lowest and highest. It refuses results from another processor model, from
 machines of different sizes, from fewer than ten passes, or with a wrong answer in them.
 
-On the small graph every workload has to finish. On a bigger one, a workload that did not finish in
+A round is the small, medium or large graph, or the parts about many clients or vectors. On the
+small graph every workload has to finish. In the other rounds, a workload that did not finish in
 every pass is kept with the reason instead of a time."""
 
 import argparse
 import json
 import sys
 from pathlib import Path
-from statistics import median
+from statistics import median, median_low
 
+from . import clients, search
 from .record import DATA, KEPT
 from .workloads import WORKLOADS
 
 PROCESSOR = "AMD EPYC 7763 64-Core Processor"  # the same as in .github/workflows/timings.yml
 PASSES = 10
 TIMES = DATA / "times"
+SUITES = {
+    "main": [workload.id for workload in WORKLOADS],
+    "clients": clients.WORKLOADS,
+    "vectors": search.WORKLOADS,
+}
+# Our clients were the limit if the database used less of its two processors than this, while the
+# whole machine was busier than that.
+DATABASE_FREE, MACHINE_FULL = 1.8, 0.9
 
 
 def numbers(outcome: dict) -> dict:
     """What one pass says about one workload. Times of requests are in milliseconds."""
     if "disk" in outcome:
         return {"seconds": outcome["seconds"], "disk": outcome["disk"], "memory": outcome["memory"]}
+    if "clients" in outcome:
+        about = ("rate", "median", "high", "database_processors", "machine_busy")
+        return {key: outcome[key] for key in about if key in outcome}
     if "requests" in outcome:
         return {"rate": outcome["requests"] / outcome["seconds"]}
     passes = outcome.get("later") or [outcome["first"]]
     times = sorted(time for each in passes for time in each)
     found = {"median": times[len(times) // 2], "high": times[len(times) * 99 // 100]}
-    if outcome.get("later"):  # the same requests, asked for the first time
+    if "width" in outcome:
+        default = outcome["default"]
+        found |= {"width": outcome["width"], "found": outcome["found"]}
+        found |= {"default_width": default["width"], "default_found": default["found"]}
+    elif outcome.get("later"):  # the same requests, asked for the first time
         found["first"] = median(outcome["first"])
     return found
 
@@ -39,9 +56,27 @@ def numbers(outcome: dict) -> dict:
 def over_passes(found: list[dict]) -> dict:
     """The middle of every number, and the range of the one that the report compares."""
     kept = {key: round(median(each[key] for each in found), 4) for key in found[0]}
+    if "width" in kept:  # the passes can differ, because the index is built anew in each
+        kept |= {"width": median_low(each["width"] for each in found)}
+        kept |= {"found": min(each["found"] for each in found)}
     main = next(iter(found[0]))
     values = [each[main] for each in found]
     return kept | {"from": round(min(values), 4), "to": round(max(values), 4)}
+
+
+def limited(outcomes: list[dict]) -> int:
+    """In how many passes our own clients, and not the database, set the number of requests."""
+    return sum(
+        outcome.get("database_processors", 2) < DATABASE_FREE
+        and outcome.get("machine_busy", 0) > MACHINE_FULL
+        for outcome in outcomes
+    )
+
+
+def round_of(result: dict) -> str:
+    """The name of the round, which is also the folder of its times."""
+    suite = result.get("suite", "main")
+    return result["size"] if suite == "main" else suite
 
 
 def failure(outcomes: list[dict | None]) -> dict | None:
@@ -77,18 +112,21 @@ def summary(results: list[dict]) -> dict:
         "times": {},
     }
     for mode in ("default", "synced"):
-        for workload in WORKLOADS:
-            outcomes = [r.get(mode, {}).get(workload.id) for r in results]
+        for workload in SUITES[results[0].get("suite", "main")]:
+            outcomes = [r.get(mode, {}).get(workload) for r in results]
             statuses = {outcome and outcome["status"] for outcome in outcomes}
             if statuses == {"ok"}:
                 found = over_passes([numbers(outcome) for outcome in outcomes])
-                kept["times"].setdefault(mode, {})[workload.id] = found
+                if (count := limited(outcomes)) * 2 >= len(outcomes):
+                    kept.setdefault("limited", {}).setdefault(mode, {})[workload] = count
+                else:
+                    kept["times"].setdefault(mode, {})[workload] = found
             elif statuses <= {None} or statuses == {"unsupported"}:
                 continue
-            elif results[0]["size"] == "small" or "wrong" in statuses:
-                raise ValueError(f"{name}, {mode} {workload.id}: {statuses}")
+            elif round_of(results[0]) == "small" or "wrong" in statuses:
+                raise ValueError(f"{name}, {mode} {workload}: {statuses}")
             elif why := failure(outcomes):
-                kept.setdefault("failed", {}).setdefault(mode, {})[workload.id] = why
+                kept.setdefault("failed", {}).setdefault(mode, {})[workload] = why
     return kept
 
 
@@ -119,10 +157,10 @@ def main() -> None:
             found[system] = summary(results)
         except ValueError as problem:
             refused.append(str(problem))
-    sizes = {result["size"] for results in systems.values() for result in results}
-    if len(sizes) != 1:
-        sys.exit(f"One round uses one graph, and these results have {len(sizes)}")
-    folder = TIMES / sizes.pop()
+    rounds = {round_of(result) for results in systems.values() for result in results}
+    if len(rounds) != 1:
+        sys.exit(f"These are results of {len(rounds)} rounds: {', '.join(sorted(rounds))}")
+    folder = TIMES / rounds.pop()
     if mixed := other_sizes(found, folder):
         sys.exit("\n".join(refused + mixed))
     folder.mkdir(parents=True, exist_ok=True)

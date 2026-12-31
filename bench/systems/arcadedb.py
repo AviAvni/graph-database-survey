@@ -51,6 +51,7 @@ class ArcadeDB(System):
     version = "26.12.1"
     kind = "server"
     client = "Bolt, neo4j 6.4.1 for Python"
+    faster_client = "neo4j-rust-ext==6.4.1.0"
     loader = "the HTTP batch import endpoint, then CREATE INDEX"
     defaults = "Commits reach the operating system but are not flushed to disk before confirmation."
     sync = "option"
@@ -117,8 +118,13 @@ class ArcadeDB(System):
         with batch.open("rb") as content:
             self.request(path, content.read(), "text/csv")
         self.sql("CREATE INDEX ON Person (id) UNIQUE")
-        address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
-        self.driver = GraphDatabase.driver(address, auth=LOGIN, notifications_min_severity="OFF")
+        self.address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
+        self.reconnect()
+
+    def reconnect(self):
+        self.driver = GraphDatabase.driver(
+            self.address, auth=LOGIN, notifications_min_severity="OFF"
+        )
 
     def connect(self):
         return Session(self.driver)

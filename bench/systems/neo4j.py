@@ -106,7 +106,7 @@ class Neo4j(System):
         docker("exec", self.box, "chown", "-R", "neo4j:neo4j", "/data")
         docker("exec", self.box, "touch", "/tmp/loaded")
         self.address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
-        self.after_fork()
+        self.reconnect()
         wait_until(lambda: self.driver.verify_connectivity() is None, 180)
         self.driver.execute_query("CREATE INDEX person_id FOR (p:Person) ON (p.id)")
         self.driver.execute_query("CALL db.awaitIndexes(600)")
@@ -118,7 +118,7 @@ class Neo4j(System):
         )
         self.driver.execute_query("CALL db.awaitIndexes(1200)")
 
-    def after_fork(self):
+    def reconnect(self):
         self.driver = GraphDatabase.driver(
             self.address, auth=LOGIN, notifications_min_severity="OFF"
         )

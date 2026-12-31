@@ -66,6 +66,7 @@ class NornicDB(System):
     version = "1.5.6"
     kind = "server"
     client = "Bolt, neo4j 6.4.1 for Python"
+    faster_client = "neo4j-rust-ext==6.4.1.0"
     loader = "batches of 1,000 rows with UNWIND over Bolt, after CREATE INDEX"
     defaults = "Commits are confirmed before the log is synced to disk, every 100 ms."
     sync = "option"
@@ -82,13 +83,16 @@ class NornicDB(System):
         build, digest = IMAGES["arm64" if arm else "amd64"]
         image = f"timothyswt/nornicdb-{build}-headless:v{self.version}@sha256:{digest}"
         with container(image, *options, ports=(7687,)) as self.box:
-            address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
-            self.driver = GraphDatabase.driver(address)
+            self.address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
+            self.reconnect()
             wait_until(lambda: self.driver.verify_connectivity() is None, 180)
             # The server says at its start when it syncs on a timer.
             assert ("batch sync: 100ms" in docker("logs", self.box)) is not synced
             yield
             self.driver.close()
+
+    def reconnect(self):
+        self.driver = GraphDatabase.driver(self.address)
 
     def load(self, people, knows):
         def send(session, query: str, path, numbers: tuple[str, ...]) -> None:

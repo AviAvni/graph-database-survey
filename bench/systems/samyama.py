@@ -57,6 +57,7 @@ class Samyama(System):
     name = "Samyama"
     version = "1.21.0"
     kind = "server"
+    faster_client = "hiredis==3.5.0"
     client = "Redis protocol, redis 8.2.1 for Python"
     loader = "LOAD CSV, after CREATE INDEX, with at most 100,000 relationships in one file"
     defaults = "A commit is written but not synced to disk, so a power loss can undo it."

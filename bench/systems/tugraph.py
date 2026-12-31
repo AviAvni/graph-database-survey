@@ -124,14 +124,17 @@ class TuGraph(System):
             "-u", LOGIN[0], "-p", LOGIN[1],
         )  # fmt: skip
         docker("exec", self.box, "touch", "/tmp/loaded")
-        address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
-        self.driver = GraphDatabase.driver(address, auth=LOGIN)
+        self.address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
+        self.reconnect()
         wait_until(lambda: self.driver.verify_connectivity() is None, 120)
         session = Session(self.driver)
         config = "CALL dbms.config.list() YIELD name, value WITH name, value "
         [[durable]] = session.rows(config + "WHERE name = 'durable' RETURN value")
         assert durable is self.durable, durable
         session.close()
+
+    def reconnect(self):
+        self.driver = GraphDatabase.driver(self.address, auth=LOGIN)
 
     def connect(self):
         return Session(self.driver)

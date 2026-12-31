@@ -132,6 +132,7 @@ class HydraDB(System):
     version = "0.6.0"
     kind = "server"
     client = "Bolt, neo4j 6.4.1 for Python"
+    faster_client = "neo4j-rust-ext==6.4.1.0"
     loader = "UNWIND batches of 1,000 over Bolt, people first; ids are always indexed"
     defaults = (
         "A write is in the object store before it is confirmed, but on the local directory used "
@@ -155,12 +156,16 @@ class HydraDB(System):
         for key, value in SETTINGS.items():
             options += ["-e", f"{key}={value}"]
         with container(IMAGE, *options, ports=(7687,)) as self.box:
-            address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
-            with GraphDatabase.driver(
-                address, auth=("neo4j", TOKEN), notifications_min_severity="OFF"
-            ) as self.driver:
+            self.address = f"bolt://127.0.0.1:{port_of(self.box, 7687)}"
+            self.reconnect()
+            with self.driver:
                 wait_until(lambda: self.driver.verify_connectivity() is None, 60)
                 yield
+
+    def reconnect(self):
+        self.driver = GraphDatabase.driver(
+            self.address, auth=("neo4j", TOKEN), notifications_min_severity="OFF"
+        )
 
     def load(self, people, knows):
         with self.driver.session() as session:

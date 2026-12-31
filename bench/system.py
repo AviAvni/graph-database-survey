@@ -134,9 +134,15 @@ class System(ABC):
     def allow(self, clients: int) -> None:  # noqa: B027
         """Raises documented limits on connections or waiting requests, if they are lower."""
 
-    def after_fork(self) -> None:  # noqa: B027
-        """For a client library whose connections cannot be used in a copy of this process: makes
-        new ones. connect() is called next."""
+    def copy_for_a_process(self) -> tuple[type, dict]:
+        """What another process needs to reach the same database: addresses, names and settings,
+        but no connections."""
+        plain = str | int | float | tuple | Path | None
+        return type(self), {k: v for k, v in vars(self).items() if isinstance(v, plain)}
+
+    def reconnect(self) -> None:  # noqa: B027
+        """Opens what connect() shares between clients, such as a driver. Called after the
+        database was loaded, and in every new process."""
 
     def reason(self, error: Exception) -> str:
         """What went wrong, for readers of the report. A server that is gone matters more than the

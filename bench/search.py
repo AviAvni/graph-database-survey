@@ -9,6 +9,7 @@ import time
 from array import array
 from collections.abc import Callable
 from pathlib import Path
+from statistics import median
 
 from .asking import Wrong, check, plain, timed
 from .system import Client, System
@@ -18,7 +19,8 @@ WORKLOADS = [f"{kind}_{level}" for kind in ("nearest", "nearest_known") for leve
 WORKLOADS.append("known_nearest")
 NEAREST = 10  # the same as in bench/vectors.py
 WIDTHS = [10 * step * 2**power // 2 for power in range(10) for step in (2, 3)]  # 10, 15, 20, 30 ...
-WARM_UP = 20  # seconds. Java compiles its code meanwhile.
+WARM_UP, LONGEST_WARM_UP = 10, 90  # seconds. Java compiles its code meanwhile.
+SETTLED = 0.03  # how much the middle time may still fall from one warm-up to the next
 PASSES = 3
 
 
@@ -95,6 +97,20 @@ class Searches:
             self.alive()
         return times, round(right / NEAREST / len(times), 4)
 
+    def warm_up(self, client: Client, workload: str, width: int) -> None:
+        """Repeats the questions until the answers no longer come faster."""
+        began, before = time.monotonic(), None
+        while True:
+            times, started = [], time.monotonic()
+            while not times or time.monotonic() - started < WARM_UP:
+                times += self.one_pass(client, workload, width)[0]
+            now = median(times)
+            if before and now > before * (1 - SETTLED):
+                return
+            if time.monotonic() - began > LONGEST_WARM_UP:
+                return
+            before = now
+
     def run(self, workload: str) -> dict:
         client = self.system.connect()
         kind, _, level = workload.rpartition("_")
@@ -102,9 +118,7 @@ class Searches:
         if level in WANTED:
             workload, width = kind, self.tune(client, WANTED[level])
         first, _ = self.one_pass(client, workload, width)
-        started = time.monotonic()
-        while time.monotonic() - started < WARM_UP:
-            self.one_pass(client, workload, width)
+        self.warm_up(client, workload, width)
         later = [self.one_pass(client, workload, width) for _ in range(PASSES)]
         result = {"first": first, "later": [times for times, _ in later]}
         if width:

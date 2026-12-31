@@ -20,7 +20,7 @@ WARM_UP, MEASURED = 3, 10  # seconds
 PATIENCE = 120  # seconds for the last request of every client
 
 
-def one_client(connect, requests: list, number: int, clients: int, first_id: int, ready) -> dict:
+def one_client(connect, requests: list, clients: int, first_id: int, number: int, ready) -> dict:
     """Sends requests until the time is up. Every client starts at another place in the list."""
     client = connect()
     times: list[tuple[str, float]] = []
@@ -50,6 +50,24 @@ def one_client(connect, requests: list, number: int, clients: int, first_id: int
     }
 
 
+def client_process(copy: tuple, results, ready, *work) -> None:
+    """The whole life of a process that is one client of a server."""
+    kind, state = copy
+    system = kind()
+    vars(system).update(state)
+    client_worker(system, system.connect, results, ready, *work, reconnect=True)
+
+
+def client_worker(system: System, connect, results, ready, *work, reconnect=False) -> None:
+    try:
+        if reconnect:
+            system.reconnect()
+        results.put(one_client(connect, *work, ready))
+    except Exception as error:
+        results.put(error if isinstance(error, Wrong) else system.reason(error))
+        ready.abort()
+
+
 def machine_seconds() -> tuple[float, float] | None:
     """How long the machine's processors were busy, and how long they were there."""
     stat = Path("/proc/stat")
@@ -69,22 +87,21 @@ def crowd(system: System, requests: list, clients: int, first_id: int, alive) ->
     whole machine was busy. The last two tell whether the clients could have asked for more."""
     server = system.kind == "server"
     system.allow(clients)
-    make = multiprocessing.get_context("fork") if server else threading
+    # New processes instead of copies of this one, whose client libraries may have threads.
+    make = multiprocessing.get_context("spawn") if server else threading
     results = make.Queue() if server else queue.Queue()
     ready = make.Barrier(clients + 1)
+    work = (results, ready, requests, clients, first_id)
 
-    def work(number: int, connect) -> None:
-        try:
-            if server:
-                system.after_fork()
-            results.put(one_client(connect, requests, number, clients, first_id, ready))
-        except Exception as error:
-            results.put(error if isinstance(error, Wrong) else system.reason(error))
-            ready.abort()
-
-    with nullcontext(system.connect) if server else system.many_clients() as connect:
-        start = make.Process if server else threading.Thread
-        workers = [start(target=work, args=(n, connect), daemon=True) for n in range(clients)]
+    with nullcontext() if server else system.many_clients() as connect:
+        if server:
+            copy = system.copy_for_a_process()
+            start, target, first = make.Process, client_process, (copy,)
+        else:
+            start, target, first = threading.Thread, client_worker, (system, connect)
+        workers = [
+            start(target=target, args=(*first, *work, n), daemon=True) for n in range(clients)
+        ]
         for worker in workers:
             worker.start()
         used = []

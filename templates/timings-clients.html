@@ -7,7 +7,7 @@
 <section class="title">
 <h1>Timings</h1>
 {{ m.rounds(rounds, graph) }}
-<p class="lead">How many requests per second {{ graph.times | length }} systems answer when 1, 4, 16 or 64 clients ask at once. The graph has {{ graph.people | number }} people and {{ (graph.people * 10) | number }} relationships. The times are from {{ graph.times.values() | map(attribute="measured") | max | date }}.</p>
+<p class="lead">How many requests per second {{ graph.answering | length }} systems answer when 1, 4, 16 or 64 clients ask at once. The graph has {{ graph.people | number }} people and {{ (graph.people * 10) | number }} relationships. The times are from {{ graph.times.values() | map(attribute="measured") | max | date }}.</p>
 <div class="columns panel">
 <section>
   <h3>What the clients ask</h3>
@@ -51,6 +51,16 @@
 {% endfor %}
 </section>
 {% endfor %}
+{% set unable = rows | selectattr("id", "in", graph.times) | sort(attribute="name", case_sensitive=false) | list %}
+{% if unable | selectattr("id", "in", graph.unable) | list %}
+<h2>What is not supported</h2>
+<dl class="prose">
+{% for row in unable if row.id in graph.unable %}<dt>{{ m.link(row) }}</dt>
+{% for why, names in graph.unable[row.id].items() %}<dd>{{ names | join(", ") }}: {{ why }}</dd>
+{% endfor %}
+{% endfor %}
+</dl>
+{% endif %}
 {% if graph.failures %}
 <h2>What failed</h2>
 <dl class="prose">

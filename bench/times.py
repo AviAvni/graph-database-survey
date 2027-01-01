@@ -113,8 +113,13 @@ def summary(results: list[dict]) -> dict:
     }
     if index := results[0]["about"].get("vectors"):
         kept["index"] = index
+    suite = results[0].get("suite", "main")
     for mode in ("default", "synced"):
-        for workload in SUITES[results[0].get("suite", "main")]:
+        if "load" not in SUITES[suite]:  # it has no time here, but nothing else runs without it
+            loads = [r[mode]["load"] for r in results if "load" in r.get(mode, {})]
+            if why := failure(loads):
+                kept.setdefault("failed", {}).setdefault(mode, {})["load"] = why
+        for workload in SUITES[suite]:
             outcomes = [r.get(mode, {}).get(workload) for r in results]
             statuses = {outcome and outcome["status"] for outcome in outcomes}
             if statuses == {"ok"}:
@@ -123,8 +128,11 @@ def summary(results: list[dict]) -> dict:
                     kept.setdefault("limited", {}).setdefault(mode, {})[workload] = count
                 else:
                     kept["times"].setdefault(mode, {})[workload] = found
-            elif statuses <= {None} or statuses == {"unsupported"}:
+            elif statuses <= {None}:
                 continue
+            elif statuses == {"unsupported"}:
+                if suite != "main":  # for the others, data/bench/ says why
+                    kept.setdefault("unsupported", {})[workload] = outcomes[0]["detail"]
             elif round_of(results[0]) == "small" or "wrong" in statuses:
                 raise ValueError(f"{name}, {mode} {workload}: {statuses}")
             elif why := failure(outcomes):

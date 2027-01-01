@@ -95,6 +95,22 @@ Every person of the same graph gets a vector of 128 numbers. A program makes it 
 
 `uv run python -m bench.run SYSTEM medium --suite vectors` runs this part.
 
+## A real social network
+
+The questions about Pokec run on real data: a social network in Slovakia, [anonymised and published by Stanford](https://snap.stanford.edu/data/soc-Pokec.html). Two older benchmarks use it. ArangoDB's [nosql-tests](https://github.com/weinberger/nosql-tests) came first, and Memgraph's [mgbench](https://github.com/memgraph/memgraph/tree/master/tests/mgbench) added more questions. Of the 60 queries in mgbench, 36 are different, and we ask those 36 in our own words ([`pokec.py`](../bench/pokec.py)). No code or text was copied from either.
+
+**Data.** [`pokec_data.py`](../bench/pokec_data.py) downloads two files and checks their checksums. The data comes without a licence, so it is neither in this repository nor in our releases. `small` is the first 10,000 people with 121,716 friendships, and `medium` the first 100,000 with 1,768,515. Those are the same graphs as in mgbench. People who have not given their age have the age 0. The labels and properties are those of our generated graph, so every system loads both in the same way. That needs two things which Pokec does not have: a name, made from the id, and a year for each friendship, which is the year in which the first of the two people registered.
+
+**Differences from mgbench.** Where mgbench returns whole nodes, we name the properties, because drivers turn nodes into very different things. We run one client and not several, with the limits and the warm-up of our other workloads. So the times cannot be compared with published results of mgbench.
+
+**Right answers.** They are worked out without a database, and the tests compare that with listing every path in small random graphs.
+
+- As in Cypher, no friendship appears twice on a path. That matters for three and four steps. A system that counts differently needs a query that follows this rule.
+- Where one of several answers is enough, as for one shortest path, any right one is accepted. Every step of a path is checked.
+- After each kind of write, what it changed is counted.
+
+**Timing.** As described below, except that a round of questions which takes longer than two minutes is not repeated, and one that takes longer than ten minutes is stopped.
+
 ## When a workload counts as not supported
 
 The same rules apply to every system:

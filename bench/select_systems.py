@@ -10,7 +10,10 @@ from pathlib import Path
 
 SKIPPED = Path(__file__).parent.parent / "data" / "skipped.json"
 # These work on results or adapters, or are about parts that the report does not show yet.
-ASIDE = r"bench/(?:newer|steady|times|clients|search|vectors|vector_checksums)\.(?:py|json)"
+ASIDE = (
+    r"bench/(?:newer|steady|times|clients|search|vectors|vector_checksums|"
+    r"pokec|pokec_data|pokec_checksums)\.(?:py|json)"
+)
 SHARED = rf"(?!{ASIDE})bench/|\.github/workflows/benchmark\.yml|probes/common\.py"
 
 

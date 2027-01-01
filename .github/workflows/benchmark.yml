@@ -17,7 +17,7 @@ on:
       suite:
         description: What to measure. The report uses main, and the others are being tried out.
         type: choice
-        options: [main, clients, vectors]
+        options: [main, clients, vectors, pokec]
         default: main
       runs:
         description: How many times, each on a machine of its own, as a JSON list
@@ -87,7 +87,13 @@ jobs:
           sudo mv /etc/docker/daemon.new /etc/docker/daemon.json
           sudo systemctl restart docker
           docker info > /dev/null
-      - run: uv run python -m bench.run "$SYSTEM" "$SIZE" --suite "$SUITE" --run "$RUN" --out results
+      # Real data, from Stanford. Every machine would otherwise download half a gigabyte.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.SUITE == 'pokec'
+        with:
+          path: ${{ runner.temp }}/graph
+          key: pokec-${{ env.SIZE }}-${{ hashFiles('bench/pokec*.py', 'bench/pokec_checksums.json') }}
+      - run: uv run python -m bench.run "$SYSTEM" "$SIZE" --suite "$SUITE" --run "$RUN" --data "$RUNNER_TEMP/graph" --out results
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: benchmark-${{ matrix.system }}-${{ env.SIZE }}-${{ env.SUITE }}-${{ matrix.run }}

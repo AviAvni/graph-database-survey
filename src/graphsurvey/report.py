@@ -18,7 +18,7 @@ from . import codemap, editions, ranking
 from .collect import SOURCES, WINDOW_DAYS, load_facts, load_history
 from .loader import load_yaml
 from .models import PICTURES, Checklist, System
-from .parts import crowds, searches
+from .parts import crowds, network, searches
 from .trends import compare_years, month_name, trend_view, year_spans
 
 MIN_GROWTH_DAYS = 28
@@ -296,11 +296,23 @@ VECTORS = [
     ("nearest_known_99", None, "Milliseconds"),
     ("known_nearest", None, "Milliseconds"),
 ]
+
+
+def network_views(questions: list[dict]) -> list[tuple]:
+    """The same for the questions about a real network."""
+    found = [("load", None, "Seconds")]
+    for one in questions:
+        ways = (True, False) if one["writes"] else (None,)
+        found += [(one["id"], synced, "Milliseconds") for synced in ways]
+    return found
+
+
 PARTS = [  # other questions about the medium graph, each with a page of its own
     {"id": "clients", "name": "More clients", "people": 100_000, "page": "timings-clients",
      "shows": CLIENTS},
     {"id": "vectors", "name": "Vector search", "people": 100_000, "page": "timings-vectors",
      "shows": VECTORS},
+    {"id": "pokec", "name": "Pokec", "people": 100_000, "page": "timings-pokec"},
 ]  # fmt: skip
 NOTHING_ON_DISK = 10_000  # bytes. An empty folder takes 4,096.
 EVEN = 1.1  # the slowest pass may take this much longer than the fastest
@@ -568,7 +580,13 @@ def build(
     parts = [
         found
         for part in PARTS
-        for found in timed_rounds(root, rows, measured, [*workloads, *more[part["id"]]], [part])
+        for found in timed_rounds(
+            root,
+            rows,
+            measured,
+            [*workloads, *more[part["id"]]],
+            [{"shows": network_views(more["pokec"])} | part],
+        )
     ]
     rounds = [*graphs, *parts]
     times = graphs[0]["times"]
@@ -686,6 +704,8 @@ def build(
             graph=part,
             crowds=crowds(part, measured, rows),
             searches=searches(part, rows),
+            sections=network(part, measured, rows, more["pokec"]),
+            asked=more["pokec"],
         )
         (out / f"{part['page']}.html").write_text(html)
     for row in rows:

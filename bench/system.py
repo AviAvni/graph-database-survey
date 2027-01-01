@@ -105,6 +105,14 @@ class Client(ABC):
         This has to be exact, so every one of them is compared."""
         raise Unsupported("Vector search was not tried.")
 
+    def pokec(self, id: str, given: dict) -> list[list]:
+        """The answer to the question with this id in bench/pokec.py, as rows in any order."""
+        raise Unsupported("The questions about Pokec were not tried.")
+
+    def pokec_proof(self, id: str) -> list[int]:
+        """What to count before and after a write, as in bench/pokec.py."""
+        raise Unsupported("The questions about Pokec were not tried.")
+
     def close(self) -> None:  # noqa: B027
         pass
 
@@ -223,10 +231,28 @@ class CypherClient(Client):
     """For systems that understand the reference wording. Override what differs."""
 
     TEXT = CYPHER
+    # The same for the questions about Pokec. Instead of a text, Unsupported("why") is possible.
+    POKEC: dict[str, str | Unsupported] = {}
+    POKEC_PROOFS: dict[str, str] = {}
 
     @abstractmethod
     def rows(self, query: str, **parameters) -> list[list]:
         pass
+
+    def pokec(self, id, given):
+        from . import pokec  # it needs this module itself
+
+        query = self.POKEC.get(id, pokec.CYPHER[id])
+        if isinstance(query, Unsupported):
+            raise query
+        return self.rows(query, **given)
+
+    def pokec_proof(self, id):
+        from . import pokec
+
+        if isinstance(query := self.POKEC.get(id), Unsupported):
+            raise query
+        return self.rows(self.POKEC_PROOFS.get(id, pokec.PROOFS[id]))[0]
 
     def totals(self) -> list[int]:
         return [*self.rows(COUNT_PEOPLE)[0], *self.rows(COUNT_KNOWS)[0]]

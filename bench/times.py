@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from statistics import median, median_low
 
-from . import clients, search
+from . import clients, pokec, search
 from .record import DATA, KEPT
 from .workloads import WORKLOADS
 
@@ -26,6 +26,7 @@ SUITES = {
     "main": [workload.id for workload in WORKLOADS],
     "clients": clients.WORKLOADS,
     "vectors": ["load", *search.WORKLOADS],
+    "pokec": ["load", *pokec.READS, *pokec.WRITES],
 }
 # Our clients were the limit if the database used less of its two processors than this, while the
 # whole machine was busier than that.

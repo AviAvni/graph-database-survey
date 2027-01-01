@@ -35,7 +35,17 @@ KNOWN_NEAREST = (
 )
 
 
+# With shortestPath, it looks at all other paths when the shortest one has somebody too young on it.
+PATH_ADULTS = (
+    "MATCH p = SHORTEST 1 (a:Person {id: $source}) "
+    "((x)-[:KNOWS]->(y) WHERE x.age >= 18 AND y.age >= 18){1,15} (b:Person {id: $target}) "
+    "RETURN [n IN nodes(p) | n.id]"
+)
+
+
 class Connection(CypherClient):
+    POKEC = {"path_adults": PATH_ADULTS}
+
     def __init__(self, store: str):
         self.connection = relate.connect(store)
 

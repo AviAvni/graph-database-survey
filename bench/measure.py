@@ -13,7 +13,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import search
+from . import pokec, search
 from .asking import Wrong, add, ask, check, timed
 from .clients import crowd
 from .system import Client, System, Unsupported, memory_used
@@ -46,6 +46,7 @@ class Run:
         self.system, self.cases, self.log = system, cases, log
         self.expected = [cases["load"][k] for k in ("people", "ages", "relationships", "years")]
         self.searches: search.Searches  # only set if vectors were loaded
+        self.pokec: pokec.Asking  # only set if Pokec was loaded
         self.free_id = self.expected[0] + 1  # when no other workload has added people
         self.retries = 0
         self.lock = threading.Lock()
@@ -160,6 +161,8 @@ class Run:
                 result = self.read(workload)
             elif workload in search.WORKLOADS:
                 result = self.searches.run(workload)
+            elif workload.startswith("pokec_"):
+                result = self.pokec.run(workload)
             elif workload.startswith("clients_"):
                 result = self.clients(workload)
             else:
@@ -168,8 +171,8 @@ class Run:
             self.log.write(done=workload, status="unsupported", detail=str(reason))
         except Wrong as difference:
             self.log.write(done=workload, status="wrong", detail=str(difference))
-            return workload in READS
-        except TooSlow as reason:
+            return workload in READS or workload in pokec.READS
+        except (TooSlow, pokec.TooSlow) as reason:
             self.log.write(done=workload, status="timeout", detail=str(reason))
         except Exception as error:
             self.log.write(done=workload, status="error", detail=self.system.reason(error))
@@ -217,6 +220,8 @@ def main() -> None:
             run = Run(system, cases, log)
             if vectors:
                 run.searches = search.Searches(options.data, system, log.alive)
+            if options.workloads[0].startswith("pokec_"):
+                run.pokec = pokec.Asking(options.data, system, log.alive)
             try:
                 run.added([])
             except Wrong as difference:

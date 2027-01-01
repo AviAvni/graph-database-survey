@@ -17,7 +17,7 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import clients, search
+from . import clients, pokec, search
 from .graph import SIZES
 from .system import CPUS, KILLED, LABEL, MEMORY, NOT_MADE, OUT_OF_MEMORY, PAUSES
 from .workloads import READS, WRITES
@@ -34,6 +34,7 @@ SUITES = {
     "main": (READS, WRITES),
     "clients": ([], clients.WORKLOADS),
     "vectors": (search.WORKLOADS, []),
+    "pokec": (pokec.READS, pokec.WRITES),  # on another graph, a real one
 }
 # What an adapter says about one part only, so it is not in the results of the others.
 EXTRAS = {"clients": "faster_client", "vectors": "vectors"}
@@ -199,9 +200,11 @@ def main() -> None:
     options = parser.parse_args()
     about = facts(options.system)
     with tempfile.TemporaryDirectory() as temporary:
-        data = (options.data or Path(temporary)).resolve() / options.size
+        kept = (options.data or Path(temporary)).resolve()
+        data = kept / (f"pokec-{options.size}" if options.suite == "pokec" else options.size)
         if not (data / "cases.json").exists():
-            prepare = [sys.executable, "-m", "bench", options.size, str(data)]
+            module = "bench.pokec_data" if options.suite == "pokec" else "bench"
+            prepare = [sys.executable, "-m", module, options.size, str(data)]
             subprocess.run(prepare, cwd=ROOT, check=True)
         if options.suite == "vectors" and not (data / "vectors.json").exists():
             prepare = [sys.executable, "-m", "bench.vectors", options.size, str(data)]
@@ -229,7 +232,7 @@ def main() -> None:
     for mode in ("default", "synced"):
         for workload, outcome in result.get(mode, {}).items():
             bad += outcome["status"] != "ok"
-            print(f"{mode:8}{workload:14}{outcome['status']:12}{brief(outcome)}")
+            print(f"{mode:8}{workload:14} {outcome['status']:12}{brief(outcome)}")
     print(f"{about['name']} {about['version']}, {options.size}: {bad} without a result")
 
 

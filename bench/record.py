@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import clients, search
+from . import clients, pokec, search
 from .workloads import WORKLOADS
 
 DATA = Path(__file__).parent.parent / "data"
@@ -62,7 +62,18 @@ def more_questions() -> str:
         "question": "Of all people that this person can reach in at most two steps, which ten "
         "have the nearest vectors? Every one of them is compared, so the answer is exact.",
     }
-    found = {"clients": crowds, "vectors": [*searches, exact]}
+    network = [
+        {
+            "id": f"pokec_{q.id}",
+            "group": q.group,
+            "name": q.name,
+            "question": q.text,
+            "cypher": q.cypher,
+            "writes": bool(q.proof),
+        }
+        for q in pokec.QUESTIONS.values()
+    ]
+    found = {"clients": crowds, "vectors": [*searches, exact], "pokec": network}
     return json.dumps(found, indent=1) + "\n"
 
 

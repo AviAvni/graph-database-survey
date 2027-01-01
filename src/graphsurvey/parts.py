@@ -1,4 +1,4 @@
-"""What the pages about many clients and about vector search show."""
+"""What the pages about many clients, vector search and a real network show."""
 
 import math
 
@@ -70,3 +70,40 @@ def searches(part: dict, rows: list[dict]) -> list[dict]:
             found.append({"row": row, "index": part["times"][row["id"]]["index"], "one": one,
                           "wide": items})  # fmt: skip
     return found
+
+
+def network(part: dict, measured: dict, rows: list[dict], questions: list[dict]) -> list[dict]:
+    """The questions about a real network in groups, each with one column per question. Writes that
+    are safe on the disk are in another section than those that are not."""
+    sections = []
+    for group in dict.fromkeys(one["group"] for one in questions):
+        asked = [one for one in questions if one["group"] == group]
+        ways = [("", group)]
+        if asked[0]["writes"]:
+            ways = [("_synced", f"{group}, every commit synced to disk"),
+                    ("_not_synced", f"{group}, commits not synced")]  # fmt: skip
+        for end, name in ways:
+            tables = []
+            for kind, label in (("server", "Servers"), ("embedded", "Embedded")):
+                lines = []
+                for row in sorted(rows, key=lambda row: row["name"].lower()):
+                    if row["id"] not in part["times"] or measured[row["id"]]["kind"] != kind:
+                        continue
+                    cannot = part["times"][row["id"]].get("unsupported", {})
+                    keys = [(one["id"], (row["id"], one["id"] + end)) for one in asked]
+                    cells = [
+                        {
+                            "item": part["items"].get(key),
+                            "why": part["unfinished"].get(key),
+                            "cannot": cannot.get(id),
+                        }
+                        for id, key in keys
+                    ]
+                    if any(cell["item"] or cell["why"] for cell in cells):
+                        lines.append({"row": row, "cells": cells})
+                if lines:
+                    tables.append((label, lines))
+            if tables:
+                id = name.lower().replace(",", "").replace(" ", "-")
+                sections.append({"id": id, "name": name, "asked": asked, "tables": tables})
+    return sections

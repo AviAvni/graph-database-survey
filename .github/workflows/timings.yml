@@ -19,9 +19,9 @@ on:
         options: [small, medium, large]
         default: small
       suite:
-        description: What to measure. Clients and vectors use the medium graph.
+        description: What to measure. Clients, vectors and Pokec use the medium graph.
         type: choice
-        options: [main, clients, vectors]
+        options: [main, clients, vectors, pokec]
         default: main
   workflow_call: # from new-versions.yml, for a branch with changed adapters
     inputs:
@@ -46,7 +46,29 @@ env:
   SUITE: ${{ inputs.suite || 'main' }}
 
 jobs:
+  # Downloads the real network once, so that the machines do not all do it at the same time.
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.SUITE == 'pokec'
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: env.SUITE == 'pokec'
+      - id: kept
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.SUITE == 'pokec'
+        with:
+          path: ${{ runner.temp }}/graph
+          key: pokec-${{ env.SIZE }}-${{ hashFiles('bench/pokec*.py', 'bench/pokec_checksums.json') }}
+      - if: env.SUITE == 'pokec' && !steps.kept.outputs.cache-hit
+        run: uv run -q python -m bench.pokec_data "$SIZE" "$RUNNER_TEMP/graph/pokec-$SIZE"
+
   measure:
+    needs: prepare
     name: machine ${{ matrix.machine }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -97,6 +119,12 @@ jobs:
           sudo mv /etc/docker/daemon.new /etc/docker/daemon.json
           sudo systemctl restart docker
           docker info > /dev/null
+      # Real data, from Stanford. Every machine would otherwise download half a gigabyte.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.needed.outputs.yes && env.SUITE == 'pokec'
+        with:
+          path: ${{ runner.temp }}/graph
+          key: pokec-${{ env.SIZE }}-${{ hashFiles('bench/pokec*.py', 'bench/pokec_checksums.json') }}
       # Every machine starts with another system, so that none is always first or last.
       - name: Measure the ${{ inputs.size || 'small' }} graph
         if: steps.needed.outputs.yes

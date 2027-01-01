@@ -30,7 +30,7 @@ def search(value, **more):
 @pytest.fixture
 def pages(copy_of_survey):
     root = copy_of_survey
-    for part in ("clients", "vectors"):  # only the times made up here
+    for part in ("clients", "vectors", "pokec"):  # only the times made up here
         shutil.rmtree(root / "data/times" / part, ignore_errors=True)
     rates = {f"clients_{count}": rate(1000 * count) for count in (1, 4, 16)}
     keep(root, "clients", "neo4j", {"default": rates}, limited={"default": {"clients_64": 9}})
@@ -44,6 +44,12 @@ def pages(copy_of_survey):
     load = {"seconds": 30.0, "disk": 10**7, "memory": 10**8, "from": 29.0, "to": 31.0}
     times = {"load": load, "nearest_95": search(0.5), "nearest_99": search(0.7, width=80)}
     keep(root, "vectors", "neo4j", {"default": times}, index="HNSW, the defaults")
+    found = {"median": 0.5, "high": 1.0, "first": 0.9, "from": 0.49, "to": 0.52}
+    times = {"load": load, "pokec_person": found, "pokec_add_person": found}
+    keep(root, "pokec", "neo4j", {"default": times},
+         failed={"default": {"pokec_exact_4": late}},
+         unsupported={"pokec_any_friend": "No limit."})  # fmt: skip
+    keep(root, "pokec", "falkordb", {"default": times, "synced": {"pokec_add_person": found}})
     checklist, systems, _ = load_survey(root)
     build(root, checklist, systems, root / "site")
     return lambda name: (root / "site" / name).read_text()
@@ -84,6 +90,19 @@ def test_searches_show_their_quality_and_what_the_default_finds(pages):
     assert "95.7%" in page.split('<h2 id="nearest_95">')[1].split("</section>")[0]
     widths = row(page.split('<h2 id="width">')[1], "Neo4j")
     assert "HNSW, the defaults" in widths and "82.0%" in widths and ">80<" in widths
+
+
+def test_questions_about_a_real_network_have_columns(pages):
+    page = pages("timings-pokec.html")
+    people = row(page.split('<h2 id="finding-people">')[1], "Neo4j")
+    assert ">0.50<" in people and "Not supported" in people and "0.90 the first time" in people
+    assert "Too slow" in row(page.split('<h2 id="exactly-this-many-steps">')[1], "Neo4j")
+    safe = page.split('<h2 id="adding-every-commit-synced-to-disk">')[1].split("<h2")[0]
+    unsafe = page.split('<h2 id="adding-commits-not-synced">')[1].split("<h2")[0]
+    assert "Neo4j" in safe and "FalkorDB" in safe
+    assert "Neo4j" not in unsafe and "FalkorDB" in unsafe
+    assert "No limit." in page.split("What is not supported")[1]
+    assert "36 kinds of questions" in page and "works on FalkorDB" in page
 
 
 def test_every_round_is_in_the_menu_and_in_the_downloads(pages):

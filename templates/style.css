@@ -358,3 +358,4 @@ main:has(> .parts) { --stuck: 2.85rem; }
 @media print { .top, .siblings, .parts, .filters { display: none; } }
 .crowds { margin-bottom: 1.75rem; } .crowds caption { text-align: left; font-weight: 600; padding-bottom: .35rem; }
 .crowd { display: block; } .crowd polyline { fill: none; stroke: var(--mark); stroke-width: 2; stroke-linejoin: round; } .crowd circle { fill: var(--mark); stroke: var(--page); stroke-width: 1; }
+.asked code { display: block; margin: .3rem 0 .6rem; padding: .5rem .7rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; background: var(--panel); border-radius: 6px; }

@@ -31,7 +31,7 @@
 <h2 id="{{ part.id }}">{{ part.name }}</h2>
 {% for label, lines in part.tables %}
 <div class="scroll">
-<table>
+<table class="crowds even" style="min-width:{{ 10 + 6.5 * part.asked | length }}rem">
   <caption>{{ label }}, milliseconds</caption>
   <thead><tr>{{ m.head("System", first="ascending", sorted=true) }}{% for one in part.asked %}{{ m.head(one.name, kind="num", first="ascending") }}{% endfor %}</tr></thead>
   <tbody>
@@ -46,6 +46,7 @@
 {% endfor %}
 {% if not part.id.endswith("not-synced") or sections | selectattr("id", "equalto", part.id | replace("commits-not-synced", "every-commit-synced-to-disk")) | list | length == 0 %}
 <details class="asked"><summary>What was asked</summary>
+<p>This is the wording in Cypher. A system with another language, or one that needs another wording, gets a query with the same meaning.</p>
 <dl class="prose">
 {% for one in part.asked %}<dt>{{ one.name }}</dt><dd>{{ one.question }}<code>{{ one.cypher }}</code></dd>
 {% endfor %}
@@ -59,7 +60,7 @@
 <h2 id="loading">Loading</h2>
 {% for view in loads %}{% for label, group in view.groups if group %}
 <div class="scroll">
-<table>
+<table class="crowds even">
   <caption>{{ label }}</caption>
   <thead><tr>{{ m.head("System", first="ascending", sorted=true) }}{{ m.head("Seconds", kind="num", first="ascending") }}{{ m.head("On disk, MB", kind="num", first="ascending") }}{{ m.head("Memory, MB", kind="num", first="ascending") }}</tr></thead>
   <tbody>

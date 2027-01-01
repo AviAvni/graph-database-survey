@@ -8,51 +8,56 @@
  "times": {
   "default": {
    "load": {
-    "seconds": 158.9572,
-    "disk": 1876482048.0,
-    "memory": 2604897664.5,
-    "from": 149.993,
-    "to": 179.423
+    "seconds": 157.9638,
+    "disk": 1875251200.0,
+    "memory": 2478196129.5,
+    "from": 147.7741,
+    "to": 170.1069
    },
    "lookup": {
-    "median": 1.2451,
-    "high": 1.7769,
-    "first": 2.1219,
-    "from": 1.2338,
-    "to": 1.9201
+    "median": 1.2506,
+    "high": 1.8769,
+    "first": 2.0757,
+    "from": 1.2384,
+    "to": 1.3458
    },
    "steps_1": {
-    "median": 1.3794,
-    "high": 2.1484,
-    "first": 2.6347,
-    "from": 1.3337,
-    "to": 2.5183
+    "median": 1.3835,
+    "high": 1.9964,
+    "first": 2.7626,
+    "from": 1.3478,
+    "to": 1.5314
    },
    "steps_2": {
-    "median": 1.4764,
-    "high": 2.6157,
-    "first": 2.4483,
-    "from": 1.4462,
-    "to": 2.0284
+    "median": 1.4741,
+    "high": 2.6338,
+    "first": 2.4973,
+    "from": 1.4383,
+    "to": 1.6027
    },
    "steps_3": {
-    "median": 2.7271,
-    "high": 15.4991,
-    "first": 9.3272,
-    "from": 2.6068,
-    "to": 4.2764
+    "median": 2.6962,
+    "high": 15.1717,
+    "first": 9.164,
+    "from": 2.5998,
+    "to": 3.24
    },
    "write_single": {
-    "median": 4.4309,
-    "high": 12.8926,
-    "from": 3.7031,
-    "to": 5.3713
+    "median": 4.5004,
+    "high": 18.9955,
+    "from": 3.7936,
+    "to": 5.2708
    },
    "write_batch": {
-    "median": 209.6026,
-    "high": 14432.7679,
-    "from": 189.2711,
-    "to": 262.588
+    "median": 125.8043,
+    "high": 13214.7987,
+    "from": 102.4484,
+    "to": 163.1988
+   },
+   "mixed": {
+    "rate": 59.735,
+    "from": 55.33,
+    "to": 60.8705
    }
   }
  },
@@ -65,12 +70,7 @@
    },
    "shortest_path": {
     "status": "error",
-    "detail": "RuntimeError: 400 {\"exception\":\"class org.apache.hugegraph.backend.BackendException\",\"message\":\"Interrupted, maybe it is timed out or uses too much memory\",\"cause\":\"java.lang.InterruptedException\",\"trace\":[\"org.apache.hugegraph.backend.store.BackendEntryIterator.checkInterrupted(BackendEntryIterator.java:97)\",\"org.apache.hugegraph.backend.store.BackendEntryIterator.reachLimit(BackendEntryIterator.java:120)\",\"org.apache.hugegraph.backend.store.BackendEntryIterator.reachLimit(BackendEntryIterator.java:115)\",\"org.apache.hugegraph.backend.store.BackendEntryIterator.hasNext(BackendEntryIterator.java:52)\",\"org.apache",
-    "passes": 10
-   },
-   "mixed": {
-    "status": "error",
-    "detail": "RuntimeError: 400 {\"exception\":\"java.util.concurrent.TimeoutException\",\"message\":\"Evaluation exceeded the configured 'evaluationTimeout' threshold of 30000 ms or evaluation was otherwise cancelled directly for request [g.V(friend).as('friend').addV('Person').property(T.id, pid).property('name', name).property('age', age).property('city', city).addE('KNOWS').to('friend').property('since', since).iterate()]\",\"cause\":\"[java.util.concurrent.TimeoutException]\",\"trace\":[\"java.util.concurrent.TimeoutException: Evaluation exceeded the configured 'evaluationTimeout' threshold of 30000 ms or evaluation was otherwise canc",
+    "detail": "RuntimeError: It stopped the query because its Java memory was almost full.",
     "passes": 10
    }
   }

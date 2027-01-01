@@ -21,6 +21,7 @@ from bench.system import (
     container,
     docker,
     in_parts,
+    in_portions,
     port_of,
     size_inside,
 )
@@ -72,7 +73,7 @@ def steps(most: int) -> str:
     return f"(knows>,friend>){{1,{most + 1}}}"
 
 
-def person(id: int) -> str:
+def person(id: int | str) -> str:
     return f"{DATA}Person/{id}"
 
 
@@ -204,12 +205,30 @@ def document(row: dict) -> dict:
     return {"@type": "Person", **about, "knows": [knows]}
 
 
+def person_in_turtle(row: list[str]) -> str:
+    id, name, age, city = row
+    return (
+        f'<{person(id)}> a s:Person ; s:id "{id}"^^xsd:integer ; s:name "{name}"^^xsd:string ; '
+        f's:age "{age}"^^xsd:integer ; s:city "{city}"^^xsd:string .\n'
+    )
+
+
+def knows_in_turtle(row: list[str]) -> str:
+    source, friend, since = row
+    # The name that TerminusDB itself gives to such a document.
+    link = f"{person(source)}/knows/Knows/{quote(person(friend), safe='')}"
+    return (
+        f"<{person(source)}> s:knows <{link}> .\n<{link}> a s:Knows ; "
+        f's:friend <{person(friend)}> ; s:since "{since}"^^xsd:integer .\n'
+    )
+
+
 class TerminusDB(System):
     name = "TerminusDB"
     version = "12.0.9"
     kind = "server"
     client = "HTTP API with GraphQL, WOQL and JSON documents, requests 2.32.5"
-    loader = "terminusdb triples load, with the graph as RDF in Turtle"
+    loader = "terminusdb triples load, with RDF in Turtle, and the large graph in ten portions"
     defaults = "Every commit reaches the disk before it is confirmed."
     sync = "default"
     synced = "Every commit waits for the disk, which is fixed in the source."
@@ -226,28 +245,17 @@ class TerminusDB(System):
         folder.chmod(0o755)
         self.files = folder
         (folder / "schema.json").write_text("\n".join(map(json.dumps, SCHEMA)))
-        with (folder / "graph.ttl").open("w") as target:
-            target.write(PREFIXES)
-            with people.open() as source:
-                next(source)
-                for id, name, age, city in csv.reader(source):
-                    target.write(
-                        f'<{person(id)}> a s:Person ; s:id "{id}"^^xsd:integer ; '
-                        f's:name "{name}"^^xsd:string ; s:age "{age}"^^xsd:integer ; '
-                        f's:city "{city}"^^xsd:string .\n'
-                    )
-            with knows.open() as source:
-                next(source)
-                for source_id, friend, since in csv.reader(source):
-                    # The name that TerminusDB itself gives to such a document.
-                    link = f"{person(source_id)}/knows/Knows/{quote(person(friend), safe='')}"
-                    target.write(
-                        f"<{person(source_id)}> s:knows <{link}> .\n<{link}> a s:Knows ; "
-                        f's:friend <{person(friend)}> ; s:since "{since}"^^xsd:integer .\n'
-                    )
+        with people.open() as source, knows.open() as links:
+            next(source), next(links)
+            # The large graph has ten portions. In one file it needs more than 4 GB.
+            for part, rows in enumerate(in_portions(csv.reader(links))):
+                with (folder / f"graph-{part:02}.ttl").open("w") as target:
+                    target.write(PREFIXES)
+                    target.writelines(map(person_in_turtle, csv.reader(source)))  # in the first
+                    target.writelines(map(knows_in_turtle, rows))
         for file in folder.iterdir():
             file.chmod(0o644)
-        return folder / "schema.json", folder / "graph.ttl"
+        return folder / "schema.json", folder
 
     @contextmanager
     def running(self, folder, synced):
@@ -258,7 +266,7 @@ class TerminusDB(System):
             client.close()
             yield
 
-    def load(self, schema, graph):
+    def load(self, schema, folder):
         def run(*command: str) -> None:
             docker("exec", self.box, "./terminusdb", *command)
 
@@ -266,7 +274,8 @@ class TerminusDB(System):
         text = schema.read_text()
         run("doc", "insert", "admin/people", "-g", "schema", "--full-replace", "--data", text)
         where = "admin/people/local/branch/main/instance"
-        run("triples", "load", where, f"/files/{graph.name}", "-m", "The whole graph")
+        for part in sorted(folder.glob("graph-*.ttl")):
+            run("triples", "load", where, f"/files/{part.name}", "-m", "People and whom they know")
 
     def connect(self):
         return Graph(self.url)

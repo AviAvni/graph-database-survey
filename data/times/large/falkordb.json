@@ -1,0 +1,45 @@
+{
+ "version": "6.4.1",
+ "size": "large",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "synced": {
+   "load": {
+    "seconds": 44.5344,
+    "disk": 518193152.0,
+    "memory": 799067340.5,
+    "from": 42.3619,
+    "to": 47.9131
+   },
+   "write_single": {
+    "median": 0.8489,
+    "high": 1.4376,
+    "from": 0.8244,
+    "to": 0.8832
+   },
+   "write_batch": {
+    "median": 11.1839,
+    "high": 12.3417,
+    "from": 10.8252,
+    "to": 12.0593
+   },
+   "mixed": {
+    "rate": 3200.4802,
+    "from": 3048.5481,
+    "to": 3286.7707
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "load": {
+    "status": "error",
+    "detail": "Run 'docker run --help' for more information",
+    "passes": 2
+   }
+  }
+ }
+}

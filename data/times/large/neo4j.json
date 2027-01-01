@@ -1,0 +1,78 @@
+{
+ "version": "2026.11.0",
+ "size": "large",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 49.7774,
+    "disk": 1058459648.0,
+    "memory": 1156956814.5,
+    "from": 48.1848,
+    "to": 53.4516
+   },
+   "lookup": {
+    "median": 0.7491,
+    "high": 0.9916,
+    "first": 1.8157,
+    "from": 0.7264,
+    "to": 0.7987
+   },
+   "steps_1": {
+    "median": 0.687,
+    "high": 0.9221,
+    "first": 1.1115,
+    "from": 0.6801,
+    "to": 0.7014
+   },
+   "steps_2": {
+    "median": 0.7593,
+    "high": 1.4237,
+    "first": 1.0398,
+    "from": 0.7319,
+    "to": 0.8115
+   },
+   "steps_3": {
+    "median": 1.2521,
+    "high": 6.1119,
+    "first": 1.6805,
+    "from": 1.2282,
+    "to": 1.4025
+   },
+   "aggregate": {
+    "median": 267.0066,
+    "high": 311.9697,
+    "first": 278.9091,
+    "from": 250.8405,
+    "to": 296.6141
+   },
+   "shortest_path": {
+    "median": 1.1059,
+    "high": 1.883,
+    "first": 1.9559,
+    "from": 1.0312,
+    "to": 1.1853
+   },
+   "write_single": {
+    "median": 1.7677,
+    "high": 7.6564,
+    "from": 1.6783,
+    "to": 2.3017
+   },
+   "write_batch": {
+    "median": 102.2086,
+    "high": 257.1737,
+    "from": 90.0278,
+    "to": 116.6078
+   },
+   "mixed": {
+    "rate": 1340.8849,
+    "from": 1277.4247,
+    "to": 1361.3314
+   }
+  }
+ }
+}

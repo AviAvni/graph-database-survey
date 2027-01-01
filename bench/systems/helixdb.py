@@ -234,6 +234,8 @@ class Graph(CypherClient):
 
     def post(self, path: str, body: dict) -> dict:
         reply = self.http.post(path, json=body)
+        if "query_deadline_exceeded" in reply.text[:200]:
+            raise RuntimeError("It stops every query after 30 seconds, and no setting changes that.")
         if reply.status_code == 409 and reply.json().get("retryable"):
             raise Retry(reply.text)
         if reply.status_code != 200:

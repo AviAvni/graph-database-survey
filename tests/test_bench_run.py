@@ -1,5 +1,6 @@
 import json
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -416,3 +417,12 @@ def test_skipped_systems_have_an_adapter_and_no_times():
 def test_a_change_that_takes_no_part_in_measuring_runs_nothing():
     assert select(["bench/newer.py", "bench/times.py"], ["one", "two"], []) == []
     assert select(["bench/newer.py", "bench/measure.py"], ["one", "two"], []) == ["one", "two"]
+
+
+@pytest.mark.parametrize(
+    "command, reason",
+    [("kill -9 $$", system.OUT_OF_MEMORY), ("exit 3", "the program ended with code 3")],
+)
+def test_a_program_beside_ours_that_linux_killed_needed_too_much_memory(command, reason):
+    process = subprocess.Popen(["sh", "-c", command])
+    assert str(system.ended(process, "the program")) == reason

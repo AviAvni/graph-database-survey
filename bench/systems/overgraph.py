@@ -7,13 +7,25 @@ OverGraph identifies a node. The library finds a node by its key at once, but a 
 all people for that, so there is an index on the id too."""
 
 import csv
+import os
 import time
 from contextlib import contextmanager
 from itertools import islice
 
 from overgraph import OverGraph as Database
 
-from bench.system import CYPHER, WHOLE, CypherClient, Retry, System, folder_size, in_parts
+from bench.pokec import CYPHER as POKEC
+from bench.pokec import PROOFS
+from bench.system import (
+    CYPHER,
+    WHOLE,
+    CypherClient,
+    Retry,
+    System,
+    Unsupported,
+    folder_size,
+    in_parts,
+)
 
 BATCH = 10_000
 # A query stops with an error when it passes one of these limits, 65,536 or 4,096 by default.
@@ -27,7 +39,8 @@ LIMITS = dict.fromkeys(
     ),
     10_000_000,
 )
-
+# An answer has at most 10,000 rows by default, and a query that names no label is refused.
+POKEC_LIMITS = LIMITS | {"max_rows": 100_000, "allow_full_scan": True}
 
 # The people whom a search found, by the ids that OverGraph itself gave them.
 KNOWN_OF = (
@@ -71,6 +84,25 @@ def patiently(write, batch):
             time.sleep(0.1)
 
 
+def from_start(query: str) -> str:
+    return query.replace("MATCH (:Person {id: $id})", "MATCH (a:Person {id: $id}) WITH a MATCH (a)")
+
+
+# Both ends of a shortest path have to be found before it.
+BOTH = "MATCH (a:Person {id: $source}) WITH a MATCH (b:Person {id: $target}) WITH a, b "
+NO_LABEL = Unsupported("Every node needs a label here, and this node has none.")
+BIG = {
+    "p1": True,
+    "p2": 42,
+    "p3": "A text that is somewhat longer than the other one",
+    "p4": "A short text",
+    "p5": 234.434,
+    "p6": 11.11,
+    "p7": False,
+}
+SEVEN = [f"L{number}" for number in range(1, 8)]
+
+
 class Graph(CypherClient):
     TEXT = {
         "lookup": "MATCH (p:Person {id: $id}) RETURN p.name, p.age, p.city",
@@ -86,8 +118,47 @@ class Graph(CypherClient):
         "-[:KNOWS {since: $since}]->(friend)",
     }
 
+    POKEC = {
+        id: from_start(query)
+        for id, query in POKEC.items()
+        if id.startswith(("exact_", "up_to_", "any_friend", "pattern"))
+    } | {
+        "path": BOTH + "MATCH p = shortestPath((a)-[:KNOWS*1..15]->(b)) RETURN nodeIds(p)",
+        "path_adults": Unsupported(
+            "A search for a shortest path takes no condition on the people on the way."
+        ),
+        "all_paths": BOTH + "MATCH p = allShortestPaths((a)-[:KNOWS*1..2]->(b)) RETURN nodeIds(p)",
+        "add_person": "CREATE (n:Guest {elementKey: $key, id: $id}) RETURN n.id",
+        "add_big": POKEC["add_big"].replace("{", "{elementKey: $key, "),
+        "add_empty": NO_LABEL,
+        "add_pattern": NO_LABEL,
+        "add_friend": BOTH + "CREATE (a)-[e:VISITS]->(b) RETURN a.id, type(e), b.id",
+        "add_friend_only": BOTH + "CREATE (a)-[:CALLS]->(b)",
+    }
+
     def __init__(self, database: Database):
         self.database = database
+        self.big = 0  # how many big nodes were added. Each needs a key of its own
+
+    def pokec(self, id, given):
+        if id == "add_100_big":
+            return self.add_100_big()
+        query = self.POKEC.get(id, POKEC[id])
+        if isinstance(query, Unsupported):
+            raise query
+        if id == "add_person":
+            given = given | {"key": str(given["id"])}
+        elif id == "add_big":
+            given = {"key": self.new_key()}
+        rows = self.rows(query, POKEC_LIMITS, **given)
+        if id in ("path", "all_paths"):  # OverGraph's own ids
+            return [[self.people(path)] for [path] in rows]
+        return rows
+
+    def pokec_proof(self, id):
+        if isinstance(query := self.POKEC.get(id), Unsupported):
+            raise query
+        return self.rows(PROOFS[id], POKEC_LIMITS)[0]
 
     def rows(self, query: str, limits: dict | None = None, **parameters) -> list[list]:
         found = self.database.execute_gql(query, parameters, **(limits or {}))
@@ -145,6 +216,22 @@ class Graph(CypherClient):
     def distance(self, source, target):
         found = self.rows(self.TEXT["shortest_path"], source=source, target=target)
         return found[0][0] if found else None
+
+    def new_key(self) -> str:
+        self.big += 1
+        return f"{os.getpid()}-{self.big}"
+
+    def add_100_big(self) -> list:
+        # GQL here has no UNWIND, so this is a write transaction of the library.
+        transaction = self.database.begin_write_txn()
+        transaction.stage(
+            [
+                {"op": "upsert_node", "labels": SEVEN, "key": self.new_key(), "props": BIG}
+                for _ in range(100)
+            ]
+        )
+        transaction.commit()
+        return []
 
     def write_one(self, row):
         try:

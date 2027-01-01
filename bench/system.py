@@ -2,6 +2,7 @@
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -187,6 +188,8 @@ class System(ABC):
         """What went wrong, for readers of the report. A server that is gone matters more than the
         lost connection that the client noticed."""
         text = f"{type(error).__name__}: {error}"[:1000]
+        if str(error) == OUT_OF_MEMORY:
+            return OUT_OF_MEMORY
         if self.kind == "server":
             time.sleep(1)  # until Docker has noticed too
             return stopped() or text
@@ -353,6 +356,15 @@ def stopped() -> str:
         if not state["Running"]:
             return f"The server stopped with exit code {state['ExitCode']}."
     return ""
+
+
+def ended(process: subprocess.Popen, name: str) -> RuntimeError:
+    """Why a program that an embedded system runs beside ours is gone. Nothing but Linux kills it,
+    and only for using too much memory."""
+    code = process.wait()
+    return RuntimeError(
+        OUT_OF_MEMORY if code == -signal.SIGKILL else f"{name} ended with code {code}"
+    )
 
 
 def with_header(source: Path, target: Path, header: str) -> Path:

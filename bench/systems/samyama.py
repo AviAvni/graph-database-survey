@@ -87,7 +87,10 @@ class Graph(CypherClient):
     }
 
     def __init__(self, port: int):
-        self.connection = Redis(port=port, decode_responses=True, single_connection_client=True)
+        # The client gives up after five seconds by default. Only our limit should count.
+        self.connection = Redis(
+            port=port, decode_responses=True, single_connection_client=True, socket_timeout=None
+        )
 
     def rows(self, query: str, **parameters) -> list[list]:
         return graph_query(self.connection, query, **parameters)
@@ -156,7 +159,7 @@ class Samyama(System):
             yield
 
     def load(self, people, knows):
-        connection = Redis(port=self.port, decode_responses=True)
+        connection = Redis(port=self.port, decode_responses=True, socket_timeout=None)
         graph_query(connection, "CREATE INDEX ON :Person(id)")
         graph_query(
             connection,

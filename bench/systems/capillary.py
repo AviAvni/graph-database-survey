@@ -19,7 +19,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from bench.pokec import CYPHER, PROOFS
-from bench.system import CypherClient, System, folder_size, numbers, run
+from bench.system import CypherClient, System, ended, folder_size, numbers, run
 
 VERSION = "0.2.0"
 BLOOD = "0.0.25"
@@ -218,7 +218,7 @@ class Program:
             self.process.stdin.flush()
             reply = self.process.stdout.readline()
         if not reply:
-            raise RuntimeError(f"the program ended with code {self.process.wait()}")
+            raise ended(self.process, "the program")
         rows = json.loads(reply)
         if isinstance(rows, str):
             raise RuntimeError(rows)

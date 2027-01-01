@@ -105,7 +105,10 @@ class FalkorDB(System):
     defaults = "Commits are kept in memory and saved by periodic snapshots."
     sync = "option"
     synced = "appendonly yes, appendfsync always"
-    note = "For the questions about Pokec, the limit of 10,000 rows in one answer is lifted."
+    note = (
+        "For the questions about Pokec, two limits of its image are lifted: 10,000 rows in one "
+        "answer and one second for a query."
+    )
     width = 10
     vectors = "HNSW with M 16, efConstruction 200 and efRuntime 10, the defaults"
 
@@ -144,9 +147,11 @@ class FalkorDB(System):
         connection.connection.close()
 
     def allow_long_answers(self):
-        """An answer ends after 10,000 rows by default, without an error."""
+        """Its image ends an answer after 10,000 rows, without an error, and a query after one
+        second."""
         connection = Connection(port=self.port)
         connection.config_set("RESULTSET_SIZE", -1)
+        connection.config_set("TIMEOUT", 0)
         connection.connection.close()
 
     def add_vectors(self, vectors):

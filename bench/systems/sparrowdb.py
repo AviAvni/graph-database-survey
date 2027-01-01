@@ -19,7 +19,7 @@ from pathlib import Path
 import nodejs_wheel
 
 from bench import pokec
-from bench.system import CYPHER, Client, System, Unsupported, folder_size, run
+from bench.system import CYPHER, Client, System, Unsupported, ended, folder_size, run
 
 VERSION = "0.1.27"
 PACKAGE = (
@@ -80,7 +80,7 @@ class Node:
             self.process.stdin.flush()
             line = self.process.stdout.readline()
         if not line:
-            raise RuntimeError(f"the Node.js process ended with code {self.process.wait()}")
+            raise ended(self.process, "the Node.js process")
         reply = json.loads(line)
         if "error" in reply:
             raise RuntimeError(reply["error"])

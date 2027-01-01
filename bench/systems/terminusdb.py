@@ -228,7 +228,7 @@ class TerminusDB(System):
     version = "12.0.9"
     kind = "server"
     client = "HTTP API with GraphQL, WOQL and JSON documents, requests 2.32.5"
-    loader = "terminusdb triples load, with RDF in Turtle, and the large graph in ten portions"
+    loader = "terminusdb triples load, with RDF in Turtle, 500,000 relationships at a time"
     defaults = "Every commit reaches the disk before it is confirmed."
     sync = "default"
     synced = "Every commit waits for the disk, which is fixed in the source."
@@ -247,11 +247,14 @@ class TerminusDB(System):
         (folder / "schema.json").write_text("\n".join(map(json.dumps, SCHEMA)))
         with people.open() as source, knows.open() as links:
             next(source), next(links)
-            # The large graph has ten portions. In one file it needs more than 4 GB.
-            for part, rows in enumerate(in_portions(csv.reader(links))):
+            with (folder / "graph-00.ttl").open("w") as target:
+                target.write(PREFIXES)
+                target.writelines(map(person_in_turtle, csv.reader(source)))
+            # In one file, the large graph needs more than 4 GB. Smaller portions take longer,
+            # because every one is a new layer, and merging the layers in between does not help.
+            for part, rows in enumerate(in_portions(csv.reader(links), 500_000), 1):
                 with (folder / f"graph-{part:02}.ttl").open("w") as target:
                     target.write(PREFIXES)
-                    target.writelines(map(person_in_turtle, csv.reader(source)))  # in the first
                     target.writelines(map(knows_in_turtle, rows))
         for file in folder.iterdir():
             file.chmod(0o644)

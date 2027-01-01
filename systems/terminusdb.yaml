@@ -42,7 +42,7 @@ architecture:
     checked: 2027-01-01
     evidence: https://github.com/terminusdb-org/terminusdb-store/blob/v0.21.8/README.md
     quote: 'This library implements a way to store triple data'
-    note: 'The server uses its archive mode: one file per layer, plus a label file per database that points at the head (src/core/triple/triplestore.pl).'
+    note: 'The server uses its archive mode: one file per layer, plus a label file per database that points at the head.'
   writers:
     value: 'Optimistic: one commit per branch wins, the others run again'
     version: "12.0.9"

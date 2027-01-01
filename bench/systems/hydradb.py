@@ -41,6 +41,8 @@ SETTINGS = {
     "GRAPH_AUTH_TOKEN_FILE": "/run/secrets/auth-token",
     "GRAPH_ALLOW_PLAINTEXT": "true",
     "GRAPH_USAGE_REPORT_ENABLED": "false",
+    # It stops a query after 30 seconds by default. Only our limit should count.
+    "GRAPH_MAX_QUERY_RUNTIME_MS": "1200000",
 }
 PEOPLE = (
     "UNWIND $rows AS row MERGE (n {id: row.id}) "
@@ -120,7 +122,7 @@ class Session(CypherClient):
         [people] = self.rows(COUNT_PEOPLE)
         if people[0] < WHOLE:
             [knows] = self.rows(COUNT_KNOWS)
-        else:  # a query may take 30 seconds and read 250,000 relationships, and this one needs more
+        else:  # a query may read 250,000 relationships, and this one needs more
             knows = in_parts(
                 people[0],
                 lambda low, high: self.rows(COUNT_KNOWS_OF, low=low, high=high)[0],
@@ -186,7 +188,8 @@ class HydraDB(System):
     note = (
         "Each person also holds a copy of the id, because sum() refuses the id. Shortest paths "
         "use algo.SPpaths, which looks at most 16 steps far. It wants a limit, so the client asks "
-        "for paths of up to 4 steps, then 8, then 16."
+        "for paths of up to 4 steps, then 8, then 16. Its limit of 30 seconds for a query is "
+        "raised."
     )
 
     @contextmanager

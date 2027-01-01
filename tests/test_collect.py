@@ -96,7 +96,7 @@ def offline(monkeypatch):
     monkeypatch.setattr(sources, "tags", lambda repo: ["v1.2.0", "v1.10.0", "nightly"])
     monkeypatch.setattr(sources, "clone", lambda repo, folder: clones.append(repo) or "c" * 40)
     monkeypatch.setattr(sources, "commits_by_file", lambda folder, since: CHANGED)
-    monkeypatch.setattr(code, "list_files", lambda folder: FILES)
+    monkeypatch.setattr(code, "list_files", lambda folder, rules: FILES)
     monkeypatch.setattr(code, "tool_version", lambda: code.SCC_VERSION)
     return clones
 

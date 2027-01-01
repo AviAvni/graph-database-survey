@@ -1,0 +1,31 @@
+id: terminusdb
+name: TerminusDB
+repo: terminusdb/terminusdb
+
+run_modes:
+  value: [server]
+  checked: 2027-01-01
+  evidence: https://github.com/terminusdb/terminusdb#readme
+
+query_languages:
+  value: [WOQL, GraphQL]
+  checked: 2027-01-01
+  evidence: https://github.com/terminusdb/terminusdb#readme
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: d37acc43defe97f5c39008296b9762271ebcf60f
+  checked: 2027-01-01
+
+version_source:
+  type: tag
+  pattern: '^v?(?P<version>\d+\.\d+\.\d+)$'
+
+code:
+  languages: {'*.pl': Prolog}  # and not Perl, which has the same ending
+  vendored: [src/core/util/iana.pl]
+  note: The IANA list of language tags, 48,000 lines, is not counted as its own code.
+
+features: {}

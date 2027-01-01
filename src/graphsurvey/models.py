@@ -110,6 +110,8 @@ class CodeRules(Model):
     vendored: list[Text] = []
     generated: list[Text] = []
     support: list[Text] = []
+    # For file name patterns whose ending belongs to several languages, such as *.pl.
+    languages: dict[Text, Text] = {}
     note: Text | None = None
 
 

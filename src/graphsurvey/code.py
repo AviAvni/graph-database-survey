@@ -104,9 +104,12 @@ def tool_version() -> str:
     return output.split()[-1].removeprefix("v")
 
 
-def list_files(folder: Path) -> list[SourceFile]:
+def list_files(folder: Path, rules: CodeRules) -> list[SourceFile]:
     command = ["scc", "--by-file", "--format", "json", "--gen", "--no-cocomo"]
-    command += [part for rule in UNKNOWN_TO_SCC for part in ("--count-as-pattern", rule)] + ["."]
+    counted_as = UNKNOWN_TO_SCC + [
+        f"{files}:{name}:{name}" for files, name in rules.languages.items()
+    ]
+    command += [part for rule in counted_as for part in ("--count-as-pattern", rule)] + ["."]
     done = subprocess.run(
         command, cwd=folder, capture_output=True, text=True, check=True, timeout=600
     )

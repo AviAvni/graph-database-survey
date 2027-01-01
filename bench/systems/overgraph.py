@@ -7,6 +7,7 @@ OverGraph identifies a node. The library finds a node by its key at once, but a 
 all people for that, so there is an index on the id too."""
 
 import csv
+import itertools
 import os
 import time
 from contextlib import contextmanager
@@ -41,6 +42,13 @@ LIMITS = dict.fromkeys(
 )
 # An answer has at most 10,000 rows by default, and a query that names no label is refused.
 POKEC_LIMITS = LIMITS | {"max_rows": 100_000, "allow_full_scan": True}
+# Enough for a query that reads every person once. Higher limits would only reserve memory.
+EVERYBODY = dict.fromkeys(LIMITS, 1_000_000) | {
+    "max_rows": 100_000,
+    "max_order_materialization": 1_000_000,
+    "allow_full_scan": True,
+}
+NEW_KEYS = itertools.count(1)
 
 # The people whom a search found, by the ids that OverGraph itself gave them.
 KNOWN_OF = (
@@ -103,6 +111,11 @@ BIG = {
 SEVEN = [f"L{number}" for number in range(1, 8)]
 
 
+def new_key() -> str:
+    """Every node needs a key. One that exists would change that node instead of adding one."""
+    return f"{os.getpid()}-{next(NEW_KEYS)}"
+
+
 class Graph(CypherClient):
     TEXT = {
         "lookup": "MATCH (p:Person {id: $id}) RETURN p.name, p.age, p.city",
@@ -140,7 +153,6 @@ class Graph(CypherClient):
 
     def __init__(self, database: Database):
         self.database = database
-        self.big = 0  # how many big nodes were added. Each needs a key of its own
 
     def pokec(self, id, given):
         if id == "add_100_big":
@@ -151,8 +163,9 @@ class Graph(CypherClient):
         if id == "add_person":
             given = given | {"key": str(given["id"])}
         elif id == "add_big":
-            given = {"key": self.new_key()}
-        rows = self.rows(query, POKEC_LIMITS, **given)
+            given = {"key": new_key()}
+        limits = POKEC_LIMITS if "[" in query else EVERYBODY  # with relationships or without
+        rows = self.rows(query, limits, **given)
         if id in ("path", "all_paths"):  # OverGraph's own ids
             return [[self.people(path)] for [path] in rows]
         return rows
@@ -219,16 +232,12 @@ class Graph(CypherClient):
         found = self.rows(self.TEXT["shortest_path"], source=source, target=target)
         return found[0][0] if found else None
 
-    def new_key(self) -> str:
-        self.big += 1
-        return f"{os.getpid()}-{self.big}"
-
     def add_100_big(self) -> list:
         # GQL here has no UNWIND, so this is a write transaction of the library.
         transaction = self.database.begin_write_txn()
         transaction.stage(
             [
-                {"op": "upsert_node", "labels": SEVEN, "key": self.new_key(), "props": BIG}
+                {"op": "upsert_node", "labels": SEVEN, "key": new_key(), "props": BIG}
                 for _ in range(100)
             ]
         )

@@ -1,0 +1,63 @@
+{
+ "version": "4.5.2",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 46.6694,
+    "disk": 156930048.0,
+    "memory": 148425932.5,
+    "from": 45.1926,
+    "to": 49.8423
+   },
+   "nearest_95": {
+    "median": 2.0724,
+    "high": 2.5187,
+    "width": 15,
+    "found": 0.9573,
+    "default_width": 200.0,
+    "default_found": 0.9987,
+    "from": 2.0058,
+    "to": 2.2077
+   },
+   "nearest_99": {
+    "median": 2.1409,
+    "high": 2.5213,
+    "width": 60,
+    "found": 0.9953,
+    "default_width": 200.0,
+    "default_found": 0.9987,
+    "from": 2.0866,
+    "to": 2.2447
+   },
+   "nearest_known_95": {
+    "median": 3.4049,
+    "high": 4.9841,
+    "width": 15,
+    "found": 0.9573,
+    "default_width": 200.0,
+    "default_found": 0.9987,
+    "from": 3.2559,
+    "to": 3.7027
+   },
+   "nearest_known_99": {
+    "median": 3.4455,
+    "high": 5.0366,
+    "width": 60,
+    "found": 0.9953,
+    "default_width": 200.0,
+    "default_found": 0.9987,
+    "from": 3.3941,
+    "to": 3.6293
+   }
+  }
+ },
+ "index": "HNSW with M 16, efConstruction 100 and ef_search 200, the defaults, over vectors made one long, by L2 distance",
+ "unsupported": {
+  "known_nearest": "Its Cypher has no function for the distance between two vectors, only searches of a whole vector index, and a query reads a stored vector as text."
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "version": "2026.11.0",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 41.7186,
+    "disk": 714803200.0,
+    "memory": 779249254.0,
+    "from": 39.5169,
+    "to": 45.0092
+   },
+   "nearest_95": {
+    "median": 2.2518,
+    "high": 3.3277,
+    "width": 30,
+    "found": 0.9603,
+    "default_width": 10.0,
+    "default_found": 0.8415,
+    "from": 2.0258,
+    "to": 2.9455
+   },
+   "nearest_99": {
+    "median": 3.2437,
+    "high": 4.7939,
+    "width": 80,
+    "found": 0.9903,
+    "default_width": 10.0,
+    "default_found": 0.8415,
+    "from": 2.4606,
+    "to": 4.2225
+   },
+   "nearest_known_95": {
+    "median": 2.2925,
+    "high": 3.2725,
+    "width": 30,
+    "found": 0.9603,
+    "default_width": 10.0,
+    "default_found": 0.8415,
+    "from": 1.923,
+    "to": 2.7893
+   },
+   "nearest_known_99": {
+    "median": 3.2193,
+    "high": 4.5041,
+    "width": 80,
+    "found": 0.9903,
+    "default_width": 10.0,
+    "default_found": 0.8415,
+    "from": 2.3792,
+    "to": 4.485
+   },
+   "known_nearest": {
+    "median": 1.2685,
+    "high": 2.8431,
+    "first": 1.9618,
+    "from": 1.2088,
+    "to": 1.4179
+   }
+  }
+ },
+ "index": "HNSW with m 16, ef_construction 100 and binary quantization, the defaults"
+}

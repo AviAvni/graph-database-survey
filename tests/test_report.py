@@ -470,7 +470,10 @@ def test_the_download_has_a_line_for_every_workload_of_every_timed_system(copy):
     for (graph, system), workloads in found.items():
         about = json.loads((copy / "data/bench" / f"{system}.json").read_text())
         writes = 6 if about["sync"] == "option" else 3
-        assert len(set(workloads)) == len(workloads) == 7 + writes, (graph, system)
+        # Each of four numbers of clients with both ways to write, and five kinds of vector search.
+        expected = {"clients": 4 if about["sync"] != "option" else 8, "vectors": 1 + 5}
+        count = expected.get(graph, 7 + writes)
+        assert len(set(workloads)) == len(workloads) == count, (graph, system)
     for size in ("small", "medium"):
         timed = {path.stem for path in (copy / "data/times" / size).glob("*.json")}
         versions = {id: json.loads((copy / f"data/bench/{id}.json").read_text()) for id in timed}

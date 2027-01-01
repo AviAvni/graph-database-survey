@@ -157,7 +157,7 @@ GitHub does not let us choose a processor, so the [`timings`](../.github/workflo
 
 froGQL and Omnigraph are skipped for now, because they took 62 of the 148 minutes of a pass in an earlier round. [`data/skipped.json`](../data/skipped.json) says why they are slow. The `benchmark` workflow skips them too, unless their own files change. Both can still be started by hand, by name.
 
-The workflow is started by hand, because one round takes about 13 hours of machine time on the `small` graph and about 36 on the `medium` one. When a new version of a system is out, its old times disappear from the report until it is timed again.
+The workflow is started by hand, because one round takes about 13 hours of machine time on the `small` graph and about 36 on the `medium` one, 82 on the `large` one, 27 for many clients and 22 for vector search. When a new version of a system is out, its old times disappear from the report until it is timed again.
 
 ### New versions
 

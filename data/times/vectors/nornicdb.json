@@ -1,0 +1,67 @@
+{
+ "version": "1.5.6",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 315.6626,
+    "disk": 1012649984.0,
+    "memory": 3018825138.0,
+    "from": 294.7696,
+    "to": 356.2474
+   },
+   "nearest_95": {
+    "median": 162.2885,
+    "high": 347.5412,
+    "width": 10,
+    "found": 1.0,
+    "default_width": 10.0,
+    "default_found": 1.0,
+    "from": 147.342,
+    "to": 181.4578
+   },
+   "nearest_99": {
+    "median": 160.1372,
+    "high": 346.3034,
+    "width": 10,
+    "found": 1.0,
+    "default_width": 10.0,
+    "default_found": 1.0,
+    "from": 147.2879,
+    "to": 182.8566
+   },
+   "nearest_known_95": {
+    "median": 162.4741,
+    "high": 346.8956,
+    "width": 10,
+    "found": 1.0,
+    "default_width": 10.0,
+    "default_found": 1.0,
+    "from": 152.5217,
+    "to": 192.0449
+   },
+   "nearest_known_99": {
+    "median": 167.5367,
+    "high": 352.8305,
+    "width": 10,
+    "found": 1.0,
+    "default_width": 10.0,
+    "default_found": 1.0,
+    "from": 153.4039,
+    "to": 190.5489
+   },
+   "known_nearest": {
+    "median": 4.5924,
+    "high": 23.6663,
+    "first": 5.7744,
+    "from": 4.2789,
+    "to": 5.8418
+   }
+  }
+ },
+ "index": "HNSW with M 16, efConstruction 100 and efSearch 50, the defaults. A Cypher search also compares every vector stored in a property, so it finds all of the nearest"
+}

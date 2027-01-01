@@ -1,0 +1,19 @@
+{
+ "version": "0.1.27",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {},
+ "index": "HNSW with M 16 and efConstruction 200, the defaults, and the ef of 200 that the Node.js library uses when ten are asked for",
+ "failed": {
+  "default": {
+   "load": {
+    "status": "timeout",
+    "detail": "no answer within 1200 seconds",
+    "passes": 10
+   }
+  }
+ }
+}

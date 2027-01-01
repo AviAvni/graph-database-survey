@@ -102,12 +102,11 @@ POKEC = {
     f"WHERE id(a) == $id RETURN {PERSON} LIMIT 1",
     "path": f"{ENDS}{PATHS.format(15)}{IDS} | LIMIT 1",
     "all_paths": f"{ENDS}{PATHS.format(2)}{IDS}",
-    # FIND PATH takes conditions on relationships only, and shortestPath() in MATCH applies the
-    # WHERE to the path that it has already found, which gives wrong answers. That leaves all
-    # paths, the shortest first.
-    "path_adults": "MATCH p = (a:Person)-[:KNOWS*..15]->(b:Person) "
-    "WHERE id(a) == $source AND id(b) == $target AND all(n IN nodes(p) WHERE n.Person.age >= 18) "
-    "RETURN [n IN nodes(p) | id(n)] AS ids, length(p) AS steps ORDER BY steps LIMIT 1",
+    # shortestPath() in MATCH applies the WHERE to the path that it has already found, which gives
+    # wrong answers, and listing all paths needs more than 4 GB even for 10,000 people.
+    "path_adults": Unsupported(
+        "Its shortest path search has no condition on the people along the way."
+    ),
     "change": "UPDATE VERTEX ON Person {id} SET extra = -1",
     "change_any": Unsupported("An update has to name the tag that it changes."),
     "add_pattern": Unsupported(
@@ -267,8 +266,7 @@ class Graph(Client):
             raise query
         if id == "change":
             return self.rows(query.format(id=int(given["id"])))
-        found = self.rows(query, **given)
-        return [row[:1] for row in found] if id == "path_adults" else found
+        return self.rows(query, **given)
 
     def pokec_proof(self, id):
         if isinstance(query := POKEC.get(id), Unsupported):

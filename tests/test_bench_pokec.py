@@ -180,3 +180,18 @@ def test_the_report_has_all_questions():
     assert [question["id"] for question in kept] == [*pokec.READS, *pokec.WRITES]
     assert len(kept) == 36
     assert set(json.loads(CHECKSUMS.read_text())) <= set(SIZES)
+
+
+def test_every_two_hops_that_can_be_the_same_friendship_are_compared():
+    assert " ".join(pokec.LONG) == " ".join(
+        id for id in pokec.CYPHER if pokec.CYPHER[id].count("[:KNOWS]") > 2
+    )
+    hops = {"exact_3": "012", "exact_4": "0123", "pattern": "0123"}
+    for id, numbers in hops.items():
+        query = pokec.each_once(id)
+        assert [number for number in numbers if f"[r{number}:KNOWS]" in query] == list(numbers)
+        assert "[:KNOWS]" not in query and query.count(" WHERE ") == 1
+    assert pokec.each_once("exact_3").count("<>") == 1
+    assert pokec.each_once("exact_4_adults").count("<>") == 3
+    assert "id(r2) <> id(r3)" in pokec.each_once("pattern")
+    assert pokec.each_once("exact_4_adults").endswith("AND n.age >= 18 RETURN DISTINCT n.id")

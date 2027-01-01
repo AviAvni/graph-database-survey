@@ -96,7 +96,10 @@ POKEC = {
     ".outE('KNOWS').where(neq('e1')).as('e3').inV()"
     ".inE('KNOWS').where(neq('e1')).where(neq('e2')).where(neq('e3')).outV()"
     f".limit(1).{DETAILS}",
-    # The search visits every person once. There is no path if nothing comes out.
+    # The search visits every person once. There is no path if nothing comes out. The shortest path
+    # has an API too, but on 100,000 people the server gave up on it before it answered.
+    "path": "g.V(source).repeat(out('KNOWS').dedup())"
+    ".until(hasId(target)).limit(1).path().by(id())",
     "path_adults": f"g.V(source).{ADULTS}.repeat(out('KNOWS').{ADULTS}.dedup())"
     ".until(hasId(target)).limit(1).path().by(id())",
     "add_person": "g.addV('Guest').property('number', pid).values('number')",
@@ -257,19 +260,12 @@ class Graph(Client):
         keys = ("id", "name", "age", "city", "friend", "since")
         self.gremlin(ADD_MANY, rows=[[row[key] for key in keys] for row in rows])
 
-    def traverser(self, name: str, source: int, target: int, max_depth: int) -> dict:
-        query = {"source": source, "target": target, "direction": "OUT", "label": "KNOWS"}
-        query["max_depth"] = max_depth
-        url = f"{GRAPH}/traversers/{name}"
-        return self.patiently(self.send, "GET", url, params=query)
-
     def pokec(self, id, given):
-        # The shortest paths without a condition on the people have APIs of their own.
-        if id == "path":
-            path = self.traverser("shortestpath", max_depth=MAX_DEPTH, **given)["path"]
-            return [[path]] if path else []
+        # All shortest paths have an API of their own.
         if id == "all_paths":
-            found = self.traverser("allshortestpaths", max_depth=2, **given)["paths"]
+            query = {**given, "direction": "OUT", "label": "KNOWS", "max_depth": 2}
+            url = f"{GRAPH}/traversers/allshortestpaths"
+            found = self.patiently(self.send, "GET", url, params=query)["paths"]
             return [[one["objects"]] for one in found]
         query = POKEC[id]
         if isinstance(query, Unsupported):
@@ -279,7 +275,7 @@ class Graph(Client):
         if not id.startswith(("add_", "change")):
             ask = functools.partial(self.patiently, self.gremlin)
         found = ask(query, **bindings)
-        if id == "path_adults":
+        if id in ("path", "path_adults"):
             return [[path["objects"]] for path in found]
         return [list(row.values()) if isinstance(row, dict) else [row] for row in found]
 

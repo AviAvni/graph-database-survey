@@ -177,6 +177,35 @@ ALL_PATHS = (
 )
 
 
+def named(id: str) -> str:
+    """The question with a name for every relationship on the path."""
+    query = CYPHER[id]
+    for hop in range(query.count("[:KNOWS]")):
+        query = query.replace("[:KNOWS]", f"[r{hop}:KNOWS]", 1)
+    return query
+
+
+def each_once(id: str) -> str:
+    """For a system that may follow one relationship twice on a path. Cypher does not allow that, so
+    the query compares them. Two neighbours on a path are the same only if somebody is their own
+    friend, and nobody is."""
+    query, hops = named(id), CYPHER[id].count("[:KNOWS]")
+    different = " AND ".join(
+        f"id(r{one}) <> id(r{other})"
+        for one in range(hops)
+        for other in range(one + 1, hops)
+        # The last hop of the long pattern goes the other way, and can be the one before it.
+        if other - one > 1 or (id == "pattern" and other == hops - 1)
+    )
+    if " WHERE " in query:
+        return query.replace(" WHERE ", f" WHERE {different} AND ")
+    return query.replace(" RETURN ", f" WHERE {different} RETURN ")
+
+
+# The questions in which one relationship could be on a path twice.
+LONG = ["exact_3", "exact_4", "exact_3_adults", "exact_4_adults", "pattern"]
+
+
 def digest(rows: list) -> list:
     """Stands for rows in any order, which can be many: their number, and a checksum."""
     lines = sorted(json.dumps(row, separators=(",", ":")) for row in rows)

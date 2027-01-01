@@ -9,6 +9,7 @@ from contextlib import contextmanager
 import ladybug
 
 from bench.pokec import CYPHER as CYPHER_OF
+from bench.pokec import LONG, each_once
 from bench.system import CYPHER, CypherClient, System, Unsupported, folder_size
 
 NEAREST = (
@@ -48,7 +49,8 @@ class Connection(CypherClient):
         "RETURN length(r)"
     )
 
-    POKEC = {
+    # A path may use a relationship twice here, unless the query forbids it.
+    POKEC = {id: each_once(id) for id in LONG} | {
         "path": PATH.format("SHORTEST 1..15", ""),
         "path_adults": PATH.format(
             "SHORTEST 1..15 (r, n | WHERE n.age >= 18)", "WHERE a.age >= 18 AND b.age >= 18 "

@@ -10,6 +10,7 @@ from contextlib import contextmanager
 import kuzu
 
 from bench.pokec import CYPHER as CYPHER_OF
+from bench.pokec import LONG, each_once
 from bench.system import CYPHER, CypherClient, System, Unsupported, folder_size
 
 # efs is how many candidates the search looks at.
@@ -53,7 +54,8 @@ class Connection(CypherClient):
 
     TEXT["write_single"] = CYPHER["write_single"].replace("{id: row.friend}", "{id: $friend}")
 
-    POKEC = {
+    # A path may use a relationship twice here, unless the query forbids it.
+    POKEC = {id: each_once(id) for id in LONG} | {
         "path": PATH.format("SHORTEST 1..15"),
         # Its filter on n in a SHORTEST pattern does this, and so misses many paths.
         "path_adults": Unsupported(

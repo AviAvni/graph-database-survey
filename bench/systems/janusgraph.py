@@ -131,10 +131,11 @@ def path(g, source: int, target: int, only_adults: bool = False):
 
 
 def all_paths(g, source: int, target: int):
-    """All shortest paths of at most two steps: coalesce() goes on to two only without one."""
+    """All shortest paths of at most two steps: those of two only if there is none of one.
+    choose(), unlike coalesce(), keeps the whole path of the branch that it takes."""
     one = __.out("KNOWS").has("id", target)
     two = __.out("KNOWS").out("KNOWS").has("id", target)
-    return person(g, source).coalesce(one, two).path().by("id")
+    return person(g, source).choose(one, one, two).path().by("id")
 
 
 def befriend(g, source: int, target: int, label: str):

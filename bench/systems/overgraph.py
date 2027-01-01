@@ -15,7 +15,7 @@ from itertools import islice
 from overgraph import OverGraph as Database
 
 from bench.pokec import CYPHER as POKEC
-from bench.pokec import PROOFS
+from bench.pokec import LONG, PROOFS, each_once
 from bench.system import (
     CYPHER,
     WHOLE,
@@ -121,8 +121,10 @@ class Graph(CypherClient):
     POKEC = {
         id: from_start(query)
         for id, query in POKEC.items()
-        if id.startswith(("exact_", "up_to_", "any_friend", "pattern"))
+        if id.startswith(("exact_", "up_to_", "any_friend"))
     } | {
+        # A path may use a relationship twice here, unless the query forbids it.
+        **{id: from_start(each_once(id)) for id in LONG},
         "path": BOTH + "MATCH p = shortestPath((a)-[:KNOWS*1..15]->(b)) RETURN nodeIds(p)",
         "path_adults": Unsupported(
             "A search for a shortest path takes no condition on the people on the way."

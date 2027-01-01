@@ -10,6 +10,7 @@ from pathlib import Path
 
 from falkordb import FalkorDB as Connection
 
+from bench.pokec import LONG, each_once, named
 from bench.system import (
     COUNT_KNOWS,
     COUNT_PEOPLE,
@@ -62,6 +63,11 @@ class Graph(CypherClient):
         "path_adults": Unsupported(
             "Its shortest path search has no condition on the people along the way."
         ),
+        # Without names it does not tell apart the paths between two people, and may follow a
+        # relationship twice.
+        **{id: named(id) for id in LONG},
+        # With only the names, LIMIT 1 often finds nothing where there are many answers.
+        "pattern": each_once("pattern"),
     }
 
     def __init__(self, port: int):
@@ -107,7 +113,8 @@ class FalkorDB(System):
     synced = "appendonly yes, appendfsync always"
     note = (
         "For the questions about Pokec, two limits of its image are lifted: 10,000 rows in one "
-        "answer and one second for a query."
+        "answer and one second for a query. Questions about long paths name every "
+        "relationship, because otherwise a path may use one twice."
     )
     width = 10
     vectors = "HNSW with M 16, efConstruction 200 and efRuntime 10, the defaults"

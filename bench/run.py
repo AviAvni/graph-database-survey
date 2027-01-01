@@ -8,10 +8,12 @@ import ast
 import json
 import os
 import platform
+import signal
 import subprocess
 import sys
 import tempfile
 import time
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -98,7 +100,7 @@ def command(system: str, about: dict, data: Path, out: Path, *options: str) -> l
 
 
 def watch(process: subprocess.Popen, out: Path) -> str:
-    """Waits for the end, or stops the process if nothing has moved for too long."""
+    """Waits for the end, or until nothing has moved for too long."""
     events, pulse = out / "events.jsonl", out / "pulse"
     began = time.time()
     while process.poll() is None:
@@ -109,10 +111,16 @@ def watch(process: subprocess.Popen, out: Path) -> str:
             stage = "check"
         moved = max(began, pulse.stat().st_mtime if pulse.exists() else 0)
         if time.time() - moved > LIMITS[stage]:
-            process.kill()
-            process.wait()
             return f"no answer within {LIMITS[stage]} seconds"
     return ""
+
+
+def stop(process: subprocess.Popen) -> None:
+    """Also stops what the process has started. The program that measures is started by uv, and
+    would otherwise still report that its server is gone."""
+    with suppress(ProcessLookupError, PermissionError):
+        os.killpg(process.pid, signal.SIGKILL)
+    process.wait()
 
 
 def ended(code: int, said: str) -> str:
@@ -141,9 +149,13 @@ def measure(
                     cwd=ROOT,
                     stdout=output,
                     stderr=subprocess.STDOUT,
+                    start_new_session=True,
                 )
-                late = watch(process, out)
-                remove_containers()
+                try:
+                    late = watch(process, out)
+                finally:
+                    stop(process)
+                    remove_containers()
                 output.seek(0)
                 said = output.read()[-3000:]
             log = out / "events.jsonl"

@@ -2,6 +2,7 @@ import json
 import re
 import sys
 import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -198,6 +199,57 @@ def test_a_crash_or_a_hang_does_not_stop_the_rest(monkeypatch):
     assert status.pop("steps_2") == "crash" and status.pop("aggregate") == "timeout"
     assert set(status.values()) == {"ok"}
     assert found["steps_2"]["detail"] == "It stopped with exit code -6."
+
+
+# A launcher, as uv is, and the program that it starts, which notices that its server is gone.
+LAUNCHER = """
+import json, os, subprocess, sys, time
+if sys.argv[-1]:
+    sys.exit(subprocess.run([sys.executable, "-c", sys.argv[2], *sys.argv[1:], ""]).returncode)
+log = open(sys.argv[1] + "/events.jsonl", "a", buffering=1)
+log.write(json.dumps({"start": "load"}) + chr(10))
+while not os.path.exists(sys.argv[1] + "/gone"): time.sleep(0.01)
+log.write(json.dumps({"done": "load", "status": "error", "detail": "lost connection"}) + chr(10))
+"""
+
+
+def test_a_program_that_is_stopped_cannot_blame_the_connection(monkeypatch):
+    folders = []
+
+    def command(system, about, data, out, *options):
+        folders.append(out)
+        return [sys.executable, "-c", LAUNCHER, str(out), LAUNCHER]
+
+    def remove_containers():
+        (folders[-1] / "gone").touch()
+        time.sleep(0.5)
+
+    monkeypatch.setattr(run, "command", command)
+    monkeypatch.setattr(run, "remove_containers", remove_containers)
+    monkeypatch.setitem(run.LIMITS, "load", 1)
+    load = run.measure("fake", {}, Path(), synced=False, show=False)["load"]
+    assert load == {"status": "timeout", "detail": "no answer within 1 seconds", "stage": "load"}
+
+
+@pytest.mark.parametrize(
+    "state, reason",
+    [
+        ({"Running": True, "OOMKilled": False, "ExitCode": 0}, ""),
+        ({"Running": True, "OOMKilled": True, "ExitCode": 0}, system.OUT_OF_MEMORY),
+        ({"Running": False, "OOMKilled": False, "ExitCode": 137}, system.OUT_OF_MEMORY),
+        ({"Running": False, "OOMKilled": False, "ExitCode": 3}, "stopped with exit code 3"),
+    ],
+)
+def test_one_killed_process_of_a_server_is_noticed(state, reason, monkeypatch):
+    """PostgreSQL goes on when one of its processes needed too much memory."""
+
+    def docker(command, *options):
+        if command == "inspect":
+            return json.dumps(state)
+        return "" if state["Running"] and "status=exited" in options else "abc\n"
+
+    monkeypatch.setattr(system, "docker", docker)
+    assert reason in system.stopped() and bool(reason) == bool(system.stopped())
 
 
 def failing_first(tmp_path, code):

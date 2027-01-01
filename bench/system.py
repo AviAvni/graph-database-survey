@@ -303,13 +303,14 @@ def container(
 
 
 def stopped() -> str:
-    """Why a server of this run is no longer there, or nothing if it is."""
-    ended = ("--filter", f"label={LABEL}", "--filter", "status=exited")
-    for name in docker("ps", "-aq", *ended).split():
+    """Why a server of this run is no longer there, or nothing if it is. Linux can also stop only
+    one of its processes for using too much memory, and the others go on."""
+    for name in docker("ps", "-aq", "--filter", f"label={LABEL}").split():
         state = json.loads(docker("inspect", "--format", "{{json .State}}", name))
-        if state["OOMKilled"] or state["ExitCode"] == KILLED:
+        if state["OOMKilled"] or (not state["Running"] and state["ExitCode"] == KILLED):
             return OUT_OF_MEMORY
-        return f"The server stopped with exit code {state['ExitCode']}."
+        if not state["Running"]:
+            return f"The server stopped with exit code {state['ExitCode']}."
     return ""
 
 

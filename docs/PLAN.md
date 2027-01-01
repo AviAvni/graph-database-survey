@@ -1,6 +1,6 @@
 # Plan: a graph database survey that keeps itself current
 
-Status: phases 1, 2 and 4 are built. The features of all 36 systems have been assessed. The benchmark of phases 3 and 5 runs 32 systems. The report shows which workloads each one gets right, and how long 30 of them took on the small and the medium graph. A trial of the large graph with three systems worked on GitHub's machines. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions are published every month from January 2027.
+Status: phases 1, 2 and 4 are built. The features of all 36 systems have been assessed. The benchmark of phases 3 and 5 runs 32 systems. The report shows which workloads each one gets right, and how long 30 of them took on the small and the medium graph. They have also been timed on the large graph, with many clients at once, and those with a vector index of their own on vector search. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions are published every month from January 2027.
 Repository facts in this document were read on 2026-12-27, and those of Oxigraph and capillary on 2026-12-31.
 
 ## 1. Goal
@@ -145,7 +145,7 @@ The exact questions, sizes and checks are in [BENCHMARKS.md](BENCHMARKS.md). Vec
 - Start from each project's documented defaults. Publish any tuning, and let every project propose changes on the same terms.
 - Check each licence for limits on publishing benchmark results before running it.
 
-**Where they run.** Shared GitHub machines vary in speed. Ten identical runs of three systems differed by 32% to 278%, far above the limit of 10%, mostly because their processors differed. So the published times come only from machines with one processor model, which run every system one after another, at least ten times. Results that still differ by more than 10% are marked. A dedicated machine would be steadier, and the large graph needs one.
+**Where they run.** Shared GitHub machines vary in speed. Ten identical runs of three systems differed by 32% to 278%, far above the limit of 10%, mostly because their processors differed. So the published times come only from machines with one processor model, which run every system one after another, at least ten times. Results that still differ by more than 10% are marked. A dedicated machine would be steadier.
 
 ## 6. How CI keeps it current
 

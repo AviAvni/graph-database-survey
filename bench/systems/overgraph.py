@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from itertools import islice
 
 from overgraph import OverGraph as Database
+from overgraph import OverGraphError
 
 from bench.pokec import CYPHER as POKEC
 from bench.pokec import LONG, PROOFS, each_once
@@ -57,6 +58,11 @@ KNOWN_OF = (
     "OPTIONAL MATCH (p)-[:KNOWS*1..1]->(f:Person) "
     "RETURN collect(DISTINCT p.id), count(DISTINCT f.id), sum(DISTINCT f.id)"
 )
+
+
+def limits_for(query: str) -> dict:
+    """With relationships or without."""
+    return POKEC_LIMITS if "[" in query else EVERYBODY
 
 
 def steps(most: int) -> str:
@@ -164,8 +170,15 @@ class Graph(CypherClient):
             given = given | {"key": str(given["id"])}
         elif id == "add_big":
             given = {"key": new_key()}
-        limits = POKEC_LIMITS if "[" in query else EVERYBODY  # with relationships or without
-        rows = self.rows(query, limits, **given)
+        try:
+            rows = self.rows(query, limits_for(query), **given)
+        except OverGraphError as error:
+            if "max_frontier exceeded" not in str(error):
+                raise
+            # With a limit of 25 million it ran out of memory on the same question.
+            raise RuntimeError(
+                "It stopped at our limit on paths, and a higher one needs more than 4 GB of memory."
+            ) from error
         if id in ("path", "all_paths"):  # OverGraph's own ids
             return [[self.people(path)] for [path] in rows]
         return rows
@@ -173,7 +186,7 @@ class Graph(CypherClient):
     def pokec_proof(self, id):
         if isinstance(query := self.POKEC.get(id), Unsupported):
             raise query
-        return self.rows(PROOFS[id], POKEC_LIMITS)[0]
+        return self.rows(PROOFS[id], limits_for(PROOFS[id]))[0]
 
     def rows(self, query: str, limits: dict | None = None, **parameters) -> list[list]:
         found = self.database.execute_gql(query, parameters, **(limits or {}))

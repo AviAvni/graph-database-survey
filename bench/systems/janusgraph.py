@@ -366,7 +366,8 @@ class JanusGraph(System):
     note = (
         "It has no CSV loader. The image's Java heap of 4 GB does not fit in the memory limit, so "
         "the heap is set to 2 GB. A shortest path is a breadth-first search written in Gremlin, "
-        "because the built-in step needs a separate analytics engine."
+        "because the built-in step needs a separate analytics engine. Its limit of 30 seconds for "
+        "a traversal is raised."
     )
 
     def convert(self, people, knows, folder):
@@ -400,6 +401,8 @@ class JanusGraph(System):
     @contextmanager
     def running(self, folder, synced):
         options = ["-v", f"{self.files}:/files:ro", "-e", f"JAVA_OPTIONS={HEAP}"]
+        # It stops a traversal after 30 seconds by default. Only our limit should count.
+        options += ["-e", "gremlinserver.evaluationTimeout=1200000"]
         with container(IMAGE, *options, ports=(8182,)) as self.box:
             self.address = f"ws://127.0.0.1:{port_of(self.box, 8182)}/gremlin"
             wait_until(lambda: self.script("1") == [1], 300)

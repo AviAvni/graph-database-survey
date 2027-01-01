@@ -117,6 +117,8 @@ The questions about Pokec run on real data: a social network in Slovakia, [anony
 
 **Timing.** As described below, except that a round of questions which takes longer than two minutes is not repeated, and one that takes longer than ten minutes is stopped.
 
+NornicDB keeps the answer to a question and returns it when it is asked again. For reading, the report shows how long it took the first time, and for the other systems the later times. The five questions that name no person are the same every time, so for them only the very first answer counts as the first time.
+
 ## When a workload counts as not supported
 
 The same rules apply to every system:

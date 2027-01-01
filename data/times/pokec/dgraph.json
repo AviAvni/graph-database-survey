@@ -1,0 +1,286 @@
+{
+ "version": "25.5.2",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 21.7257,
+    "disk": 36605952.0,
+    "memory": 2075542945.0,
+    "from": 20.163,
+    "to": 22.7334
+   },
+   "pokec_person": {
+    "median": 1.1363,
+    "high": 1.3306,
+    "first": 1.1732,
+    "from": 1.1124,
+    "to": 1.1602
+   },
+   "pokec_person_later": {
+    "median": 4.9316,
+    "high": 17.5444,
+    "first": 5.4469,
+    "from": 4.8454,
+    "to": 5.3425
+   },
+   "pokec_any_friend": {
+    "median": 1.2237,
+    "high": 1.768,
+    "first": 1.2441,
+    "from": 1.2054,
+    "to": 1.2521
+   },
+   "pokec_ages": {
+    "median": 265.7261,
+    "high": 475.832,
+    "first": 316.1592,
+    "from": 258.4571,
+    "to": 322.192
+   },
+   "pokec_ages_adults": {
+    "median": 462.7582,
+    "high": 663.4769,
+    "first": 435.402,
+    "from": 405.0987,
+    "to": 526.7269
+   },
+   "pokec_ages_distinct": {
+    "median": 280.48,
+    "high": 472.15,
+    "first": 257.7043,
+    "from": 262.1708,
+    "to": 338.728
+   },
+   "pokec_count": {
+    "median": 756.3579,
+    "high": 920.2924,
+    "first": 731.2825,
+    "from": 718.4534,
+    "to": 814.6561
+   },
+   "pokec_age_range": {
+    "median": 480.7384,
+    "high": 727.0293,
+    "first": 450.476,
+    "from": 461.1829,
+    "to": 539.819
+   },
+   "pokec_exact_1": {
+    "median": 1.2702,
+    "high": 1.9494,
+    "first": 1.275,
+    "from": 1.2449,
+    "to": 1.4036
+   },
+   "pokec_exact_2": {
+    "median": 3.2616,
+    "high": 30.5363,
+    "first": 3.2882,
+    "from": 3.1193,
+    "to": 3.9705
+   },
+   "pokec_exact_1_adults": {
+    "median": 1.3906,
+    "high": 3.5612,
+    "first": 1.4133,
+    "from": 1.3459,
+    "to": 1.4743
+   },
+   "pokec_exact_2_adults": {
+    "median": 3.7092,
+    "high": 39.171,
+    "first": 4.1258,
+    "from": 3.5059,
+    "to": 4.9286
+   },
+   "pokec_up_to_2": {
+    "median": 3.2199,
+    "high": 25.0542,
+    "first": 3.3245,
+    "from": 2.984,
+    "to": 4.0153
+   },
+   "pokec_up_to_2_adults": {
+    "median": 3.8212,
+    "high": 30.8727,
+    "first": 3.9996,
+    "from": 3.5451,
+    "to": 4.7225
+   },
+   "pokec_up_to_2_details": {
+    "median": 7.7181,
+    "high": 119.5343,
+    "first": 7.8513,
+    "from": 6.5569,
+    "to": 8.8908
+   },
+   "pokec_up_to_2_adults_details": {
+    "median": 6.0763,
+    "high": 58.5216,
+    "first": 6.0378,
+    "from": 5.2702,
+    "to": 7.5876
+   },
+   "pokec_up_to_3_adults_details": {
+    "median": 96.6577,
+    "high": 402.8855,
+    "first": 91.4092,
+    "from": 86.2285,
+    "to": 110.6853
+   },
+   "pokec_up_to_4_adults_details": {
+    "median": 423.5019,
+    "high": 1524.8965,
+    "first": 457.4982,
+    "from": 372.9742,
+    "to": 590.9231
+   },
+   "pokec_mutual": {
+    "median": 1.8156,
+    "high": 14.6848,
+    "first": 1.7805,
+    "from": 1.7057,
+    "to": 1.9414
+   },
+   "pokec_path": {
+    "median": 1796.6429,
+    "high": 2343.787,
+    "first": 1832.9533,
+    "from": 1751.6051,
+    "to": 1902.9372
+   },
+   "pokec_path_adults": {
+    "median": 1086.7048,
+    "high": 1849.1287,
+    "first": 1076.3875,
+    "from": 1038.8761,
+    "to": 1144.4095
+   },
+   "pokec_all_paths": {
+    "median": 1.7186,
+    "high": 4.0957,
+    "first": 1.7487,
+    "from": 1.58,
+    "to": 2.0147
+   },
+   "pokec_add_person": {
+    "median": 2.0978,
+    "high": 4.5319,
+    "from": 2.0481,
+    "to": 2.2435
+   },
+   "pokec_add_big": {
+    "median": 2.5209,
+    "high": 11.8851,
+    "from": 2.4135,
+    "to": 2.6655
+   },
+   "pokec_add_100_big": {
+    "median": 22.986,
+    "high": 39.2724,
+    "from": 22.1874,
+    "to": 24.4077
+   },
+   "pokec_add_friend": {
+    "median": 2.2015,
+    "high": 12.6887,
+    "from": 2.1192,
+    "to": 2.2627
+   },
+   "pokec_add_friend_only": {
+    "median": 1.9417,
+    "high": 3.3014,
+    "from": 1.8717,
+    "to": 2.0094
+   },
+   "pokec_add_pattern": {
+    "median": 1.7508,
+    "high": 2.7534,
+    "from": 1.6883,
+    "to": 1.8244
+   },
+   "pokec_change": {
+    "median": 1.7871,
+    "high": 2.4913,
+    "from": 1.7477,
+    "to": 1.8944
+   },
+   "pokec_change_any": {
+    "median": 1.7416,
+    "high": 2.8546,
+    "from": 1.666,
+    "to": 2.1907
+   }
+  },
+  "synced": {
+   "load": {
+    "seconds": 21.5624,
+    "disk": 36601856.0,
+    "memory": 2108292071.0,
+    "from": 20.6952,
+    "to": 22.1494
+   },
+   "pokec_add_person": {
+    "median": 3.1612,
+    "high": 6.2105,
+    "from": 3.0599,
+    "to": 3.2941
+   },
+   "pokec_add_big": {
+    "median": 3.6223,
+    "high": 6.8309,
+    "from": 3.4486,
+    "to": 3.7758
+   },
+   "pokec_add_100_big": {
+    "median": 23.0541,
+    "high": 37.6927,
+    "from": 22.5164,
+    "to": 24.3625
+   },
+   "pokec_add_friend": {
+    "median": 3.4436,
+    "high": 8.1378,
+    "from": 3.3088,
+    "to": 3.7965
+   },
+   "pokec_add_friend_only": {
+    "median": 3.0826,
+    "high": 5.8264,
+    "from": 2.9772,
+    "to": 3.4619
+   },
+   "pokec_add_pattern": {
+    "median": 2.5718,
+    "high": 5.9184,
+    "from": 2.5056,
+    "to": 2.7213
+   },
+   "pokec_change": {
+    "median": 2.9177,
+    "high": 6.4853,
+    "from": 2.8196,
+    "to": 3.0631
+   },
+   "pokec_change_any": {
+    "median": 2.8281,
+    "high": 5.7005,
+    "from": 2.7023,
+    "to": 3.0106
+   }
+  }
+ },
+ "unsupported": {
+  "pokec_exact_3": "Nested blocks follow the set of people of each step, so a query cannot tell which relationships one path has already used.",
+  "pokec_exact_4": "Nested blocks follow the set of people of each step, so a query cannot tell which relationships one path has already used.",
+  "pokec_exact_3_adults": "Nested blocks follow the set of people of each step, so a query cannot tell which relationships one path has already used.",
+  "pokec_exact_4_adults": "Nested blocks follow the set of people of each step, so a query cannot tell which relationships one path has already used.",
+  "pokec_pattern": "Nested blocks follow the set of people of each step, so a query cannot tell which relationships one path has already used.",
+  "pokec_add_empty": "A node exists only with a predicate or a relationship, so there is no empty one."
+ }
+}

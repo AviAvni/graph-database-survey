@@ -88,11 +88,20 @@ def test_what_is_kept_follows_the_rules():
         kept = json.loads(path.read_text())
         assert kept["processor"] == times.PROCESSOR and kept["passes"] >= times.PASSES, path.stem
         assert (times.KEPT / path.name).exists(), path.stem
-        graph = {"clients": "medium", "vectors": "medium"}.get(path.parent.name, path.parent.name)
+        folder = path.parent.name
+        graph = "medium" if folder in ("clients", "vectors", "pokec") else folder
         assert kept["size"] == graph, path
     for folder in times.TIMES.iterdir():
         sizes = {json.loads(path.read_text())["cpus"] for path in folder.glob("*.json")}
         assert len(sizes) <= 1
+
+
+def test_only_the_first_answer_to_a_question_that_is_always_the_same_is_a_first_time():
+    outcome = {"status": "ok", "first": [366.0, 2.1, 2.0], "later": [[1.9, 1.8, 2.0]]}
+    assert times.numbers(outcome, alike=True)["first"] == 366.0
+    assert times.numbers(outcome)["first"] == 2.1
+    assert {"pokec_ages", "pokec_count"} <= set(times.ALIKE)
+    assert not {"pokec_person", "pokec_path", "pokec_add_big"} & set(times.ALIKE)
 
 
 def on_medium(count, **outcomes):

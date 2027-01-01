@@ -471,7 +471,9 @@ def test_the_download_has_a_line_for_every_workload_of_every_timed_system(copy):
         about = json.loads((copy / "data/bench" / f"{system}.json").read_text())
         writes = 6 if about["sync"] == "option" else 3
         # Each of four numbers of clients with both ways to write, and five kinds of vector search.
-        expected = {"clients": 4 if about["sync"] != "option" else 8, "vectors": 1 + 5}
+        # About the real network, 27 questions for reading, and nine for writing in both ways.
+        ways = 2 if about["sync"] == "option" else 1
+        expected = {"clients": 4 * ways, "vectors": 1 + 5, "pokec": 1 + 27 + 9 * ways}
         count = expected.get(graph, 7 + writes)
         assert len(set(workloads)) == len(workloads) == count, (graph, system)
     for size in ("small", "medium"):

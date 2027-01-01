@@ -3,6 +3,7 @@
 import math
 
 COUNTS = (1, 4, 16, 64)
+KEEPS_ANSWERS = {"nornicdb"}  # by default, and gives them when a question is asked again
 WIDTH, HEIGHT, EDGE = 132, 34, 4  # of the small chart of each system
 
 
@@ -96,6 +97,7 @@ def network(part: dict, measured: dict, rows: list[dict], questions: list[dict])
                             "item": part["items"].get(key),
                             "why": part["unfinished"].get(key),
                             "cannot": cannot.get(id),
+                            "first": row["id"] in KEEPS_ANSWERS and not asked[0]["writes"],
                         }
                         for id, key in keys
                     ]

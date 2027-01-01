@@ -49,6 +49,7 @@ def pages(copy_of_survey):
     keep(root, "pokec", "neo4j", {"default": times},
          failed={"default": {"pokec_exact_4": late}},
          unsupported={"pokec_any_friend": "No limit."})  # fmt: skip
+    keep(root, "pokec", "nornicdb", {"default": times})
     keep(root, "pokec", "falkordb", {"default": times, "synced": {"pokec_add_person": found}})
     checklist, systems, _ = load_survey(root)
     build(root, checklist, systems, root / "site")
@@ -103,6 +104,15 @@ def test_questions_about_a_real_network_have_columns(pages):
     assert "Neo4j" not in unsafe and "FalkorDB" in unsafe
     assert "No limit." in page.split("What is not supported")[1]
     assert "36 kinds of questions" in page and "works on FalkorDB" in page
+
+
+def test_a_system_that_keeps_its_answers_shows_the_first_time(pages):
+    page = pages("timings-pokec.html")
+    people = row(page.split('<h2 id="finding-people">')[1], "NornicDB")
+    assert ">0.90<" in people and ">0.50<" not in people and "Asked again, 0.50" in people
+    unsafe = page.split('<h2 id="adding-commits-not-synced">')[1].split("<h2")[0]
+    assert ">0.50<" in row(unsafe, "NornicDB")
+    assert "keeps the answer" in page.split("<h2")[0]
 
 
 def test_every_round_is_in_the_menu_and_in_the_downloads(pages):

@@ -31,9 +31,11 @@ SUITES = {
 # Our clients were the limit if the database used less of its two processors than this, while the
 # whole machine was busier than that.
 DATABASE_FREE, MACHINE_FULL = 1.8, 0.9
+# These name no person, so one pass asks the same question several times.
+ALIKE = [f"pokec_{question.id}" for question in pokec.READ if "$" not in question.cypher]
 
 
-def numbers(outcome: dict) -> dict:
+def numbers(outcome: dict, alike: bool = False) -> dict:
     """What one pass says about one workload. Times of requests are in milliseconds."""
     if "disk" in outcome:
         return {"seconds": outcome["seconds"], "disk": outcome["disk"], "memory": outcome["memory"]}
@@ -50,7 +52,7 @@ def numbers(outcome: dict) -> dict:
         found |= {"width": outcome["width"], "found": outcome["found"]}
         found |= {"default_width": default["width"], "default_found": default["found"]}
     elif outcome.get("later"):  # the same requests, asked for the first time
-        found["first"] = median(outcome["first"])
+        found["first"] = outcome["first"][0] if alike else median(outcome["first"])
     return found
 
 
@@ -124,7 +126,7 @@ def summary(results: list[dict]) -> dict:
             outcomes = [r.get(mode, {}).get(workload) for r in results]
             statuses = {outcome and outcome["status"] for outcome in outcomes}
             if statuses == {"ok"}:
-                found = over_passes([numbers(outcome) for outcome in outcomes])
+                found = over_passes([numbers(outcome, workload in ALIKE) for outcome in outcomes])
                 if (count := limited(outcomes)) * 2 >= len(outcomes):
                     kept.setdefault("limited", {}).setdefault(mode, {})[workload] = count
                 else:

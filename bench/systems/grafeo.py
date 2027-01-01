@@ -78,13 +78,15 @@ class Grafeo(System):
     vectors = "HNSW with M 16, efConstruction 128 and ef 50, the defaults"
     note = (
         "A vector search with its own width is a method of the library that gives internal node "
-        "numbers, so a second query reads the people, or whom they know."
+        "numbers, so a second query reads the people, or whom they know. Its limit of 30 seconds "
+        "for a query is raised."
     )
 
     @contextmanager
     def running(self, folder, synced):
         self.folder = folder
-        self.database = grafeo.GrafeoDB(str(folder / "people.grafeo"))
+        # It stops a query after 30 seconds by default. Only our limit should count.
+        self.database = grafeo.GrafeoDB(str(folder / "people.grafeo"), query_timeout=1200)
         yield
         self.database.close()
 

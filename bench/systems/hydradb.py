@@ -120,11 +120,11 @@ class Session(CypherClient):
         [people] = self.rows(COUNT_PEOPLE)
         if people[0] < WHOLE:
             [knows] = self.rows(COUNT_KNOWS)
-        else:  # a query may take 30 seconds, and this one takes longer
+        else:  # a query may take 30 seconds and read 250,000 relationships, and this one needs more
             knows = in_parts(
                 people[0],
                 lambda low, high: self.rows(COUNT_KNOWS_OF, low=low, high=high)[0],
-                size=10_000,
+                size=2_500,
             )
         return [*people, *knows]
 

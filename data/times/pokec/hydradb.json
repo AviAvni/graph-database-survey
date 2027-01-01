@@ -1,0 +1,223 @@
+{
+ "version": "0.6.0",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 379.3286,
+    "disk": 863074304.0,
+    "memory": 1875826966.0,
+    "from": 368.0302,
+    "to": 396.8623
+   },
+   "pokec_person": {
+    "median": 1.1162,
+    "high": 1.4289,
+    "first": 1.1166,
+    "from": 1.0268,
+    "to": 1.1811
+   },
+   "pokec_any_friend": {
+    "median": 1.661,
+    "high": 2.1468,
+    "first": 1.7551,
+    "from": 1.4685,
+    "to": 1.8451
+   },
+   "pokec_ages": {
+    "median": 4682.6358,
+    "high": 4782.3821,
+    "first": 4677.188,
+    "from": 4076.7385,
+    "to": 4881.7131
+   },
+   "pokec_ages_adults": {
+    "median": 4803.9775,
+    "high": 4896.4524,
+    "first": 4808.9312,
+    "from": 4115.2601,
+    "to": 5102.3522
+   },
+   "pokec_ages_distinct": {
+    "median": 4695.6066,
+    "high": 4806.4542,
+    "first": 4658.7195,
+    "from": 4050.9689,
+    "to": 4965.9236
+   },
+   "pokec_count": {
+    "median": 4571.3502,
+    "high": 4652.079,
+    "first": 4572.6251,
+    "from": 3860.5885,
+    "to": 4866.8808
+   },
+   "pokec_age_range": {
+    "median": 4596.7744,
+    "high": 4699.1987,
+    "first": 4602.6146,
+    "from": 3869.4122,
+    "to": 4943.2841
+   },
+   "pokec_exact_1": {
+    "median": 3.2115,
+    "high": 17.6957,
+    "first": 3.2622,
+    "from": 2.9923,
+    "to": 4.1654
+   },
+   "pokec_exact_2": {
+    "median": 57.3802,
+    "high": 1666.6099,
+    "first": 60.9402,
+    "from": 49.395,
+    "to": 71.8719
+   },
+   "pokec_exact_1_adults": {
+    "median": 4.0471,
+    "high": 38.884,
+    "first": 4.112,
+    "from": 3.4366,
+    "to": 4.2925
+   },
+   "pokec_exact_2_adults": {
+    "median": 46.7798,
+    "high": 1381.3591,
+    "first": 47.4109,
+    "from": 38.8099,
+    "to": 49.1806
+   },
+   "pokec_exact_3_adults": {
+    "median": 1960.4942,
+    "high": 20860.9065,
+    "first": 1880.6458,
+    "from": 1601.3501,
+    "to": 2071.1938
+   },
+   "pokec_up_to_2": {
+    "median": 34.4333,
+    "high": 467.2029,
+    "first": 34.0282,
+    "from": 28.3866,
+    "to": 38.8797
+   },
+   "pokec_up_to_2_adults": {
+    "median": 27.2409,
+    "high": 465.5643,
+    "first": 27.4803,
+    "from": 24.8521,
+    "to": 30.8232
+   },
+   "pokec_up_to_2_details": {
+    "median": 49.7238,
+    "high": 931.2448,
+    "first": 48.4659,
+    "from": 45.1881,
+    "to": 61.6978
+   },
+   "pokec_up_to_2_adults_details": {
+    "median": 34.605,
+    "high": 418.6553,
+    "first": 35.5526,
+    "from": 30.8291,
+    "to": 38.1833
+   },
+   "pokec_up_to_3_adults_details": {
+    "median": 998.718,
+    "high": 4742.9091,
+    "first": 936.9023,
+    "from": 908.4853,
+    "to": 1089.722
+   },
+   "pokec_mutual": {
+    "median": 45.9303,
+    "high": 1565.0546,
+    "first": 49.2211,
+    "from": 42.3035,
+    "to": 54.8173
+   },
+   "pokec_all_paths": {
+    "median": 0.8636,
+    "high": 1.1606,
+    "first": 4.1007,
+    "from": 0.8301,
+    "to": 1.0624
+   },
+   "pokec_add_big": {
+    "median": 22.0802,
+    "high": 58.1795,
+    "from": 21.964,
+    "to": 22.3697
+   },
+   "pokec_add_friend_only": {
+    "median": 22.0441,
+    "high": 57.8773,
+    "from": 21.9554,
+    "to": 22.1575
+   },
+   "pokec_change": {
+    "median": 22.1142,
+    "high": 53.8094,
+    "from": 21.9933,
+    "to": 22.1973
+   },
+   "pokec_change_any": {
+    "median": 22.054,
+    "high": 57.1461,
+    "from": 21.9128,
+    "to": 22.2713
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "pokec_person_later": {
+    "status": "timeout",
+    "detail": "122 of 500 questions took more than 10 minutes",
+    "passes": 10
+   },
+   "pokec_exact_3": {
+    "status": "error",
+    "detail": "TransientError: {neo4j_code: Neo.TransientError.General.MemoryPoolOutOfMemoryError} {message: cypher_expand_intermediate_rows rejected by admission control: actual 250001 exceeds limit 250000} {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. cypher_expand_intermediate_rows rejected by admission control: actual 250001 exceeds limit 250000}",
+    "passes": 10
+   },
+   "pokec_exact_4": {
+    "status": "error",
+    "detail": "TransientError: {neo4j_code: Neo.TransientError.General.MemoryPoolOutOfMemoryError} {message: cypher_expand_intermediate_rows rejected by admission control: actual 250001 exceeds limit 250000} {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. cypher_expand_intermediate_rows rejected by admission control: actual 250001 exceeds limit 250000}",
+    "passes": 10
+   },
+   "pokec_exact_4_adults": {
+    "status": "error",
+    "detail": "TransientError: {neo4j_code: Neo.TransientError.General.MemoryPoolOutOfMemoryError} {message: cypher_expand_intermediate_rows rejected by admission control: actual 250001 exceeds limit 250000} {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. cypher_expand_intermediate_rows rejected by admission control: actual 250001 exceeds limit 250000}",
+    "passes": 10
+   },
+   "pokec_up_to_4_adults_details": {
+    "status": "error",
+    "detail": "TransientError: {neo4j_code: Neo.TransientError.General.MemoryPoolOutOfMemoryError} {message: cypher_variable_expand_output_rows rejected by admission control: actual 250001 exceeds limit 250000} {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. cypher_variable_expand_output_rows rejected by admission control: actual 250001 exceeds limit 250000}",
+    "passes": 10
+   },
+   "pokec_pattern": {
+    "status": "error",
+    "detail": "TransientError: {neo4j_code: Neo.TransientError.General.MemoryPoolOutOfMemoryError} {message: cypher_expand_intermediate_rows rejected by admission control: actual 250001 exceeds limit 250000} {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. cypher_expand_intermediate_rows rejected by admission control: actual 250001 exceeds limit 250000}",
+    "passes": 10
+   },
+   "pokec_path": {
+    "status": "error",
+    "detail": "TransientError: {neo4j_code: Neo.TransientError.General.MemoryPoolOutOfMemoryError} {message: native_path_frontier_paths rejected by admission control: actual 250001 exceeds limit 250000} {gql_status: 50N42} {gql_status_description: error: general processing exception - unexpected error. native_path_frontier_paths rejected by admission control: actual 250001 exceeds limit 250000}",
+    "passes": 10
+   }
+  }
+ },
+ "unsupported": {
+  "pokec_path_adults": "Its shortest path search has no condition on the people along the way.",
+  "pokec_add_person": "A statement that creates something cannot also return it here.",
+  "pokec_add_empty": "Every node needs an id here, and this needs a node without properties.",
+  "pokec_add_100_big": "A batch can give each new node only one label here.",
+  "pokec_add_friend": "A statement that creates something cannot also return it here.",
+  "pokec_add_pattern": "Every node needs an id here, and this needs a node without properties."
+ }
+}

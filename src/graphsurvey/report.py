@@ -503,6 +503,8 @@ def findings(systems: list[System], graphs: list[dict]) -> dict:
 CLEARER = {
     "GraphMemoryExceeded": "Its query service needed more than its share of the memory, which is "
     "1.5 of the 4 GB.",
+    "exceeds limit 250000": "It stops a question that needs more than 250,000 rows on the way to "
+    "the answer. The server has no setting for this limit.",
 }
 
 

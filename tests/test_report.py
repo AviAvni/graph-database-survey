@@ -393,6 +393,12 @@ def test_each_graph_size_has_its_own_page(untimed):
             "ExecuteError: err_code: -1005, err_msg: GraphMemoryExceeded: (-2600).\nQuery: X",
             "Its query service needed more than its share of the memory, which is 1.5 of the 4 GB.",
         ),
+        (
+            "TransientError: {message: cypher_rows rejected by admission control: actual 250001 "
+            "exceeds limit 250000} {gql_status: 5}",
+            "It stops a question that needs more than 250,000 rows on the way to the answer. "
+            "The server has no setting for this limit.",
+        ),
     ],
 )
 def test_a_reason_is_the_message_of_the_error(detail, shown):

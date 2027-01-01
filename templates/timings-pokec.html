@@ -19,7 +19,8 @@
 </section>
 <section>
   <h3>Before you compare</h3>
-  <p>Do not read a small gap as a difference. Servers are apart from embedded systems, because a request to a server also crosses a network connection.</p>
+  <p>Do not read a small gap as a difference. A <span class="uneven">marked</span> number is uneven: its highest pass was more than 10% above the lowest. Point at it to see the range.</p>
+  <p>Servers are apart from embedded systems, because a request to a server also crosses a network connection.</p>
   {% if "nornicdb" in graph.times %}<p>{{ m.link(by_name["NornicDB"]) }} keeps the answer to a question and returns it when it is asked again, so its numbers for reading are from the first time. Those of the other systems are from later, when their memory already holds what they need.</p>
   {% endif %}<p>The maintainer of this survey works on FalkorDB, a database that competes with these.</p>
 </section>
@@ -93,6 +94,6 @@
 </dl>
 {% endif %}
 <h2 id="how-it-was-measured">How it was measured</h2>
-<p class="prose">One client asks each kind of question about many different people, for ten seconds without timing it, and then three more times with timing. Writes are done once. A number is the median of at least {{ graph.times.values() | map(attribute="passes") | min }} passes, each on another machine from GitHub with the same processor model, AMD EPYC 7763. A marked number is uneven: its highest pass was more than 10% above the lowest. Every answer was checked, and where several are right, any of them counts.</p>
+<p class="prose">One client asks each kind of question about many different people, for ten seconds without timing it, and then three more times with timing. Writes are done once. A number is the median of at least {{ graph.times.values() | map(attribute="passes") | min }} passes, each on another machine from GitHub with the same processor model, AMD EPYC 7763. Every answer was checked, and where several are right, any of them counts.</p>
 <p class="prose">The data is anonymised and comes from <a href="https://snap.stanford.edu/data/soc-Pokec.html">Stanford’s collection of networks</a>. It was gathered in 2012 by L. Takac and M. Zabovsky (Data Analysis in Public Social Networks, 2012). We do not pass it on. People who have not given their age have the age 0 in it. Our loaders also need a name and a year for each friendship, so a name is made from the id, and the year is the one in which the first of the two registered. <a href="https://github.com/AviAvni/graph-database-survey/blob/main/docs/BENCHMARKS.md#a-real-social-network">All rules</a></p>
 {% endblock %}

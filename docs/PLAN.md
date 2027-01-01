@@ -1,11 +1,11 @@
 # Plan: a graph database survey that keeps itself current
 
-Status: phases 1, 2 and 4 are built. The features of all 36 systems have been assessed. The benchmark of phases 3 and 5 runs 32 systems. The report shows which workloads each one gets right, and how long 30 of them took on the small and the medium graph. They have also been timed on the large graph, with many clients at once, and those with a vector index of their own on vector search. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions are published every month from January 2027.
-Repository facts in this document were read on 2026-12-27, and those of Oxigraph and capillary on 2026-12-31.
+Status: phases 1, 2 and 4 are built. The features of all 37 systems have been assessed. The benchmark of phases 3 and 5 runs 33 systems. The report shows which workloads each one gets right, and how long 31 of them took on the small and the medium graph. They have also been timed on the large graph, with many clients at once, and those with a vector index of their own on vector search. The report is on [GitHub Pages](https://aviavni.github.io/graph-database-survey/). Dated editions are published every month from January 2027.
+Repository facts in this document were read on 2026-12-27, those of Oxigraph and capillary on 2026-12-31, and those of TerminusDB on 2027-01-01.
 
 ## 1. Goal
 
-Compare 36 graph databases from several angles, from popularity and code size to licences, features and measured performance. The report is generated from data in this repository and refreshed by CI.
+Compare 37 graph databases from several angles, from popularity and code size to licences, features and measured performance. The report is generated from data in this repository and refreshed by CI.
 
 Principles:
 
@@ -35,6 +35,7 @@ Principles:
 | [CozoDB](https://github.com/cozodb/cozo) | embedded, server | Datalog | MPL-2.0 | 4,162 | 2024-12-04 |
 | [Kuzu](https://github.com/kuzudb/kuzu) | embedded | Cypher | MIT | 4,026 | 2025-10-10, archived |
 | [Omnigraph](https://github.com/ModernRelay/omnigraph) | embedded, server | own language (`.gq`) | MIT | 3,606 | 2026-12-27 |
+| [TerminusDB](https://github.com/terminusdb/terminusdb) | server | WOQL, GraphQL | Apache-2.0 | 3,520 | 2026-12-31 |
 | [Apache HugeGraph](https://github.com/apache/hugegraph) | server | Gremlin, Cypher | Apache-2.0 | 3,243 | 2026-12-27 |
 | [Oxigraph](https://github.com/oxigraph/oxigraph) | embedded, server | SPARQL | Apache-2.0 or MIT | 2,146 | 2026-12-29 |
 | [LadybugDB](https://github.com/LadybugDB/ladybug) | embedded | Cypher | MIT | 2,048 | 2026-12-25 |
@@ -114,7 +115,7 @@ vector_index:
 | Lines of code | Kuzu has 585,000 lines of code, but only 172,000 are its own product code. Two-thirds of what looked like TurboLynx code is a bundled optimizer, and much of FalkorDB's is formal proofs. | Use one counting tool at a recorded commit. Sort files with general rules, and correct them per system. Compare product code only, and show the rest. |
 | Current version | GitHub's "latest release" is a 2017 alpha for Neo4j and an extension package for Relate. It trails the newest tag for Memgraph and LatticeDB. OverGraph, TurboLynx, ArangoDB and DuckPGQ have no GitHub releases. Tag lists for TypeDB and HugeGraph start with years-old versions. | Each system declares a tag pattern, and the highest matching version wins. TurboLynx has no tags, so it uses the newest commit. DuckPGQ stopped tagging in 2024, so its version is read from DuckDB's extension repository. |
 | Default branch | Neo4j's is currently `release/2026.11`, so it is likely to change. | Look it up on every run. |
-| Licence | GitHub cannot identify 7 of the 36: FalkorDB, SurrealDB, HydraDB, Memgraph, ArangoDB, JanusGraph and TuringDB. | Record licences by hand. CI flags any change to the licence file. |
+| Licence | GitHub cannot identify 7 of the 37: FalkorDB, SurrealDB, HydraDB, Memgraph, ArangoDB, JanusGraph and TuringDB. | Record licences by hand. CI flags any change to the licence file. |
 | Issues | Closed-issue rates mean little on small projects: LatticeDB has 10 issues in total, FalkorDB 2,462. | Always show the count beside the rate. |
 
 Lines of code describe size, not quality, and part of a product may live in another repository. The report will say so.
@@ -209,7 +210,7 @@ Each phase ends with something to review. Work does not continue past a **gate**
 | 1. Foundation (built) | Checklist definitions, one file per system, `validate` | CI passes on the real files and fails on deliberately broken ones. |
 | 2. First numbers (built) **(gate)** | `collect`, and a first report with popularity, activity, trends, codebase and licences | All versions resolve, repeat runs on the same inputs match, and a simulated outage keeps the old values. |
 | 3. Pilot (built) **(gate)** | FalkorDB and Relate: all features and all benchmark workloads | Every feature has evidence, both return the same correct answers, and timing variation has been measured. |
-| 4. Features (built) | The other 32 systems, in batches of four | Every entry has evidence or is marked unknown, and each batch is reviewed. |
+| 4. Features (built) | The other 33 systems, in batches of four | Every entry has evidence or is marked unknown, and each batch is reviewed. |
 | 5. Benchmarks (built) | Adapters for the other systems, in batches | Each system passes the answer checks, or its failures are documented. |
 | 6. Publication **(gate)** | `publish`, a summary of the findings and `edition` (built) | The site matches the data, and the first edition is tagged. |
 

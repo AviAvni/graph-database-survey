@@ -7,9 +7,9 @@
  "defaults": "A write is in the object store before it is confirmed, but on the local directory used here it is not synced to disk, so a power loss can lose it.",
  "sync": "none",
  "synced": "There is no setting that syncs the local directory store to disk.",
- "note": "Each person also holds a copy of the id, because sum() refuses the id. Shortest paths use algo.SPpaths, which looks at most 16 steps far. It wants a limit, so the client asks for paths of up to 4 steps, then 8, then 16.",
+ "note": "Each person also holds a copy of the id, because sum() refuses the id. Shortest paths use algo.SPpaths, which looks at most 16 steps far. It wants a limit, so the client asks for paths of up to 4 steps, then 8, then 16. Its limit of 30 seconds for a query is raised.",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2027-01-01",
  "outcomes": {
   "default": {
    "load": {

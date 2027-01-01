@@ -7,9 +7,9 @@
  "defaults": "Every commit is written to a log that is synced to disk before it is confirmed.",
  "sync": "default",
  "synced": "This is the default: each commit syncs the write-ahead log.",
- "note": "The released library for this system is the one for Node.js, so each request also crosses a pipe from Python. Numbers are part of the query text, because the library's documentation lists parameters as planned. Ids reached in a traversal and the years of relationships are added up outside the database, which gives no result for those sums. The bulk importer drops properties of relationships, so relationships are created one by one. Its shortestPath gives no result for paths of more than ten steps; the longest one here has six. Cypher cannot search a vector index, so the search is a method of the library. It gives SparrowDB's own ids, and a second query looks up the people's ids. Whom the found ones know is a third one. Each vector is set with a statement of its own, which saves the whole index again, so adding them takes much longer on a larger graph.",
+ "note": "The released library for this system is the one for Node.js, so each request also crosses a pipe from Python. Numbers are part of the query text, because the library's documentation lists parameters as planned. Ids reached in a traversal and the years of relationships are added up outside the database, which gives no result for those sums. The bulk importer drops properties of relationships, so relationships are created one by one. Its shortestPath gives no result for paths of more than ten steps; the longest one here has six. Cypher cannot search a vector index, so the search is a method of the library. It gives SparrowDB's own ids, and a second query looks up the people's ids. Whom the found ones know is a third one. Each vector is set with a statement of its own, which saves the whole index again, so adding them takes much longer on a larger graph. For the questions about Pokec, the client counts the different ages and drops the paths of two steps where there is a direct one.",
  "size": "small",
- "measured": "2026-12-31",
+ "measured": "2027-01-01",
  "outcomes": {
   "default": {
    "load": {

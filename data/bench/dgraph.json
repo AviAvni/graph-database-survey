@@ -7,9 +7,9 @@
  "defaults": "Commits reach the operating system but are not synced to disk before confirmation.",
  "sync": "option",
  "synced": "--survive filesystem",
- "note": "DQL cannot order groups by their key, so the client sorts the cities. The server's cache may take 4 GB by default, which does not fit in the memory limit, so it is set to 1 GB. The limit on how many relationships a query may read is raised.",
+ "note": "DQL cannot order groups by their key, so the client sorts the cities. The server's cache may take 4 GB by default, which does not fit in the memory limit, so it is set to 1 GB. The limit on how many relationships a query may read is raised. For the questions about Pokec, the client counts the groups for the number of different ages, drops the paths of two steps where there is a direct one, and takes the id of an added person from what it sent, as the reply names the new node by its uid.",
  "size": "small",
- "measured": "2026-12-31",
+ "measured": "2027-01-01",
  "outcomes": {
   "default": {
    "load": {

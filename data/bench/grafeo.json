@@ -7,9 +7,9 @@
  "defaults": "A confirmed commit is with the operating system and is synced to disk in batches, so a power loss can lose the latest ones.",
  "sync": "none",
  "synced": "The Python library cannot change the sync mode; only the Rust library and the server can.",
- "note": "A vector search with its own width is a method of the library that gives internal node numbers, so a second query reads the people, or whom they know.",
+ "note": "A vector search with its own width is a method of the library that gives internal node numbers, so a second query reads the people, or whom they know. Its limit of 30 seconds for a query is raised.",
  "size": "small",
- "measured": "2026-12-31",
+ "measured": "2027-01-01",
  "outcomes": {
   "default": {
    "load": {

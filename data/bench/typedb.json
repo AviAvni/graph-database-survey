@@ -3,13 +3,13 @@
  "version": "3.15.0",
  "kind": "server",
  "client": "gRPC, typedb-driver 3.15.0 for Python",
- "loader": "typedb loader 3.15.0, with four parallel batches",
+ "loader": "typedb loader 3.15.0, with four parallel batches. Rows of a batch that conflicted with another are loaded again",
  "defaults": "Every commit reaches the disk before it is confirmed.",
  "sync": "default",
  "synced": "Every commit waits for the disk, which is fixed in the source.",
  "note": "Queries are in TypeQL. Shortest paths use a recursive function of ours, because TypeQL has none built in. It looks at most 16 steps far: the client asks with a limit of 4, then 8, then 16.",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2027-01-01",
  "outcomes": {
   "default": {
    "load": {

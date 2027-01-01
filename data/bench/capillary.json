@@ -7,9 +7,9 @@
  "defaults": "Every commit reaches the disk before it is confirmed.",
  "sync": "default",
  "synced": "This is the default: wait_for_disk is on.",
- "note": "The library is only for the Blood language, so each request also crosses a pipe from Python to a small Blood program, as JSON. Requests take turns there. People are found by the id that every node has, which is always a text. Reads use one processor, as the library does by default, and loading uses several.",
+ "note": "The library is only for the Blood language, so each request also crosses a pipe from Python to a small Blood program, as JSON. Requests take turns there. People are found by the id that every node has, which is always a text. Reads use one processor, as the library does by default, and loading uses several. A question about Pokec may use more memory than the default of 1 GB.",
  "size": "small",
- "measured": "2026-12-31",
+ "measured": "2027-01-01",
  "outcomes": {
   "default": {
    "load": {

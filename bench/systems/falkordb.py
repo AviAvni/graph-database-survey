@@ -120,8 +120,10 @@ class FalkorDB(System):
 
     def load(self, people, knows):
         loader = Path(sys.executable).with_name("falkordb-bulk-insert")
+        # Its client gives up when the server is busy for five seconds. Only our limit should count.
+        server = f"redis://127.0.0.1:{self.port}?socket_timeout=1300"
         run(
-            loader, "people", "--server-url", f"redis://127.0.0.1:{self.port}", "--enforce-schema",
+            loader, "people", "--server-url", server, "--enforce-schema",
             "--id-type", "INTEGER", "--nodes", people, "--relations", knows, "--index", "Person:id",
         )  # fmt: skip
 

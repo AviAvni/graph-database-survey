@@ -17,7 +17,7 @@ from pathlib import Path
 
 from . import clients, search
 from .graph import SIZES
-from .system import CPUS, KILLED, LABEL, MEMORY, OUT_OF_MEMORY
+from .system import CPUS, KILLED, LABEL, MEMORY, NOT_MADE, OUT_OF_MEMORY, PAUSES
 from .workloads import READS, WRITES
 
 ROOT = Path(__file__).parent.parent
@@ -130,6 +130,7 @@ def measure(
     reads, writes = SUITES[suite]
     waiting = [*writes] if synced else [*reads, *writes]
     done: dict[str, dict] = {}
+    pauses = [*PAUSES]
     while waiting:
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
             out = Path(temporary).resolve()
@@ -149,6 +150,9 @@ def measure(
             events = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
         if show or process.returncode:
             print(said, file=sys.stderr)
+        if process.returncode == NOT_MADE and not events and pauses:
+            time.sleep(pauses.pop(0))
+            continue
         started = [event["start"] for event in events if "start" in event]
         for event in events:
             if "done" in event:

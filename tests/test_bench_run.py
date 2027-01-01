@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from packaging.version import Version
 
-from bench import record, run
+from bench import record, run, system
 from bench.asking import plain
 from bench.measure import Log, Run
 from bench.select_systems import SKIPPED, select
@@ -200,6 +200,44 @@ def test_a_crash_or_a_hang_does_not_stop_the_rest(monkeypatch):
     assert found["steps_2"]["detail"] == "It stopped with exit code -6."
 
 
+def failing_first(tmp_path, code):
+    """A program that fails once with this exit code and then works."""
+    seen = tmp_path / "seen"
+    return f"[ -e {seen} ] && echo it works && exit; touch {seen}; echo 502 >&2; exit {code}"
+
+
+def test_a_failed_download_of_an_image_is_tried_again(tmp_path, monkeypatch):
+    (tmp_path / "docker").write_text(f"#!/bin/sh\n{failing_first(tmp_path, 125)}\n")
+    (tmp_path / "docker").chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=":")
+    monkeypatch.setattr(system, "PAUSES", (0,))
+    assert system.docker("run", "image") == "it works\n"
+
+
+def test_a_failure_inside_a_container_is_not_tried_again(tmp_path, monkeypatch):
+    (tmp_path / "docker").write_text(f"#!/bin/sh\n{failing_first(tmp_path, 1)}\n")
+    (tmp_path / "docker").chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=":")
+    with pytest.raises(RuntimeError, match="502"):
+        system.docker("run", "image")
+
+
+def test_an_embedded_system_waits_for_its_image_too(tmp_path, monkeypatch):
+    tries = []
+
+    def command(name, about, data, out, *options):
+        tries.append(name)
+        if len(tries) == 1:
+            return [sys.executable, "-c", "raise SystemExit(125)"]
+        return [sys.executable, "-c", SCRIPT, str(out), *options]
+
+    monkeypatch.setattr(run, "command", command)
+    monkeypatch.setattr(run, "remove_containers", lambda: None)
+    monkeypatch.setattr(run, "PAUSES", (0,))
+    monkeypatch.setitem(run.LIMITS, "request", 1)
+    assert run.measure("fake", {}, Path(), synced=True, show=False)["load"]["status"] == "ok"
+
+
 def test_a_killed_process_ran_out_of_memory():
     assert "4 GB" in run.ended(137, "Pulling fs layer")
     assert run.ended(1, "Traceback\n  File x\nValueError: no\n") == "ValueError: no"
@@ -318,9 +356,9 @@ def test_slow_systems_are_skipped_unless_they_are_asked_for():
 
 
 def test_skipped_systems_have_an_adapter_and_no_times():
-    for system in json.loads(SKIPPED.read_text()):
-        assert (ROOT / "bench/systems" / f"{system}.py").exists()
-        assert not (ROOT / "data/times" / f"{system}.json").exists()
+    for name in json.loads(SKIPPED.read_text()):
+        assert (ROOT / "bench/systems" / f"{name}.py").exists()
+        assert not (ROOT / "data/times" / f"{name}.json").exists()
 
 
 def test_a_change_that_takes_no_part_in_measuring_runs_nothing():

@@ -125,6 +125,8 @@ An answer must be equal to the expected one. One wrong answer makes the workload
 - One client sends one request at a time, except in the mixed workload. The time runs from sending the request to having the answer in Python.
 - Every system gets two processors and 4 GB of memory. An embedded system shares them with the program that asks, while a server's client runs outside them on the same machine.
 - A request that takes more than 120 seconds, or a load of more than 20 minutes, is stopped and reported.
+- Only these limits count. Where a client or loader gives up sooner by itself, the adapter raises its limit, as for the clients of SurrealDB and Samyama and the loader of FalkorDB.
+- If the image of a system cannot be downloaded, the download is tried again up to three times. That says nothing about the system.
 
 On the `small` graph every workload that a system supports has to finish. On `medium` a workload may run into these limits. If that happens in even one pass, the report shows the reason and the number of passes instead of a time. A wrong answer is never published as either, so somebody has to look at it.
 

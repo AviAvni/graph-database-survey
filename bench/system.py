@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Iterator
@@ -19,6 +20,8 @@ DU = "debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc
 CPUS, MEMORY = "2", "4g"  # the same limits for every system
 WHOLE = 50_000  # with more people than this, in_parts() may be used to check the totals
 KILLED = 137  # how a process ends that needs more memory than its container may use
+NOT_MADE = 125  # how `docker run` ends if there is no container, mostly without an image
+PAUSES = (10, 30, 60)  # seconds before each new try
 OUT_OF_MEMORY = "It was stopped because it needed more than 4 GB of memory."
 # Marks the containers of one run, so that runs side by side do not remove each other's.
 LABEL = os.environ.setdefault("BENCH_LABEL", f"graph-survey-bench-{os.getpid()}")
@@ -250,15 +253,34 @@ class CypherClient(Client):
         self.rows(self.TEXT["write_batch"], rows=rows)
 
 
+class Failed(RuntimeError):
+    """A program ended with this exit code."""
+
+    def __init__(self, message: str, code: int):
+        super().__init__(message)
+        self.code = code
+
+
 def run(*command: object, **options) -> str:
     """Runs a program and gives its output. Its error text is in the exception."""
     done = subprocess.run([*map(str, command)], capture_output=True, text=True, **options)
     if done.returncode:
-        raise RuntimeError(f"{command[0]}: {(done.stderr or done.stdout).strip()[-2000:]}")
+        said = (done.stderr or done.stdout).strip()[-2000:]
+        raise Failed(f"{command[0]}: {said}", done.returncode)
     return done.stdout
 
 
 def docker(*arguments: object) -> str:
+    """Runs a Docker command. Tries again if the container could not even be made, which is mostly
+    because the image could not be downloaded just then."""
+    for pause in PAUSES:
+        try:
+            return run("docker", *arguments)
+        except Failed as failed:
+            if failed.code != NOT_MADE:
+                raise
+            print(f"Trying again in {pause} seconds: {failed}", file=sys.stderr)
+            time.sleep(pause)
     return run("docker", *arguments)
 
 

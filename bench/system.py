@@ -145,6 +145,14 @@ class System(ABC):
         """Called after load(). Afterwards every person has a vector and the index is complete."""
         raise Unsupported("Vector search was not tried.")
 
+    def allow_long_answers(self) -> None:  # noqa: B027
+        """Raises documented limits on the rows or the time of one answer, if they are lower than
+        ours. Called once before the questions of bench/pokec.py, which can have many rows."""
+
+    def prepare_writes(self) -> None:  # noqa: B027
+        """Called once before the writes of bench/pokec.py, and not timed. A system with a fixed
+        schema creates here what those writes need, such as a table for guests."""
+
     @abstractmethod
     def running(self, folder: Path, synced: bool):
         """A context manager that starts the system with an empty database in `folder`. With
@@ -277,6 +285,13 @@ class CypherClient(Client):
 
     def write_many(self, rows: list[dict]) -> None:
         self.rows(self.TEXT["write_batch"], rows=rows)
+
+
+def numbers(value):
+    """An answer with the ids as numbers again, from a system that keeps an id as text."""
+    if isinstance(value, list):
+        return [numbers(part) for part in value]
+    return int(value) if isinstance(value, str) and value.isdecimal() else value
 
 
 class Failed(RuntimeError):

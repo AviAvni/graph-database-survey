@@ -17,7 +17,16 @@ from typedb.driver import (
 )
 from typedb.driver import TypeDB as Driver
 
-from bench.system import Client, Retry, System, container, docker, port_of, size_inside
+from bench.system import (
+    Client,
+    Retry,
+    System,
+    Unsupported,
+    container,
+    docker,
+    port_of,
+    size_inside,
+)
 from probes.common import download, wait_until
 
 VERSION = "3.15.0"
@@ -94,9 +103,182 @@ def within(steps: int) -> str:
     )
 
 
+# The questions about Pokec. $id, $source and $target arrive as the rows after "given".
+ONE = "given $id: integer; match $a isa person, has id == $id; "
+TWO = (
+    "given $source: integer, $target: integer; "
+    "match $a isa person, has id == $source; $b isa person, has id == $target; "
+)
+DETAILS = "has id $n, has name $name, has age $age, has city $city"
+COLUMNS = ("n", "name", "age", "city")
+# A pattern may match one relation twice, which the question does not allow. These pairs are the
+# relationships of a path that could be the same one.
+APART = {1: (), 2: (), 3: ((1, 3),), 4: ((1, 3), (2, 4), (1, 4))}
+
+
+def apart(pairs: tuple) -> str:
+    return "".join(f"not {{ $e{one} is $e{other}; }}; " for one, other in pairs)
+
+
+def trail(steps: int) -> str:
+    """A path of exactly this many steps from $a, whose relationships have names."""
+    nodes = ["$a", *(f"$m{i}" for i in range(1, steps)), "$b"]
+    return "".join(
+        f"$e{i + 1} isa knows (source: {nodes[i]}, target: {nodes[i + 1]}); " for i in range(steps)
+    )
+
+
+def exactly(steps: int, adults: bool) -> str:
+    # The age is asked for in a later step, so that the path is followed from the person.
+    only = "match $b has age $age; $age >= 18; " if adults else ""
+    return f"{ONE}{trail(steps)}{apart(APART[steps])}{only}match $b has id $n; select $n; distinct;"
+
+
+def up_to(steps: int, adults: bool, details: bool) -> str:
+    paths = " or ".join(f"{{ {chain(i)} }}" for i in range(1, steps + 1))
+    only = "$b has age $years; $years >= 18; " if adults else ""
+    wanted = DETAILS if details else "has id $n"
+    # "reduce" keeps each person once, as in within().
+    return f"{ONE}{paths}; {only}reduce $paths = count groupby $b; match $b {wanted};"
+
+
+def shortest(limit: int, adults: bool) -> str:
+    """One request for a path of at most `limit` steps: the recursive function finds the number
+    of steps, and the branch for that number then matches the people on such a path."""
+    check = "$y has age $g; $g >= 18; " if adults else ""
+    ends = "$a has age $first; $first >= 18; $b has age $last; $last >= 18; " if adults else ""
+    branches = []
+    for steps in range(1, limit + 1):
+        ids = [
+            f"let $p{i} = $i{steps}_{i}; $m{steps}_{i} has id $i{steps}_{i}; "
+            for i in range(1, steps)
+        ]
+        if adults:
+            ids += [
+                f"$m{steps}_{i} has age $g{steps}_{i}; $g{steps}_{i} >= 18; "
+                for i in range(1, steps)
+            ]
+        ids += [f"let $p{i} = -1; " for i in range(steps, limit)]
+        branches.append(f"{{ $steps == {steps}; {chain(steps)} {''.join(ids)}}}")
+    return f"""with fun walk($from: person, $max: integer) -> {{ person, integer }}:
+  match
+    {{ knows (source: $from, target: $y); {check}let $d = 1; }} or
+    {{ let $z, $e in walk($from, $max); $e < $max; knows (source: $z, target: $y);
+      {check}let $d = $e + 1; }};
+  return {{ $y, $d }};
+{TWO}{ends}
+  {{ knows (source: $a, target: $b); let $d = 1; }} or
+  {{ let $p, $e in walk($a, {limit - 1}); knows (source: $p, target: $b); let $d = $e + 1; }};
+reduce $steps = min($d) groupby $a, $b;
+match {" or ".join(branches)};
+limit 1;
+"""
+
+
+MUTUAL = (
+    "$one isa knows (source: $a, target: $m), has since $out; "
+    "$two isa knows (source: $m, target: $a), has since $back; $m has id $n; "
+    "select $out, $n, $back;"
+)
+AGES = "match $p isa person, has age $age; "
+POKEC = {
+    "person": (f"{ONE}$a {DETAILS}; select $n, $name, $age, $city;", COLUMNS),
+    "person_later": (
+        f"given $id: integer; match $a isa person, {DETAILS}; match $n == $id;",
+        COLUMNS,
+    ),
+    "any_friend": (f"{ONE}knows (source: $a, target: $b); $b {DETAILS}; limit 1;", COLUMNS),
+    "ages": (f"{AGES}reduce $count = count groupby $age;", ("age", "count")),
+    "ages_adults": (f"{AGES}$age >= 18; reduce $count = count groupby $age;", ("age", "count")),
+    "ages_distinct": (f"{AGES}reduce $x = count groupby $age; reduce $count = count;", ("count",)),
+    # Whatever has an id, as the question names no label.
+    "count": (
+        "match $n has id $id; try { $n has age $age; }; "
+        "reduce $nodes = count($n), $ages = count($age);",
+        ("nodes", "ages"),
+    ),
+    "age_range": (
+        f"{AGES}reduce $low = min($age), $high = max($age), $mean = mean($age);",
+        ("low", "high", "mean"),
+    ),
+    **{f"exact_{steps}": (exactly(steps, False), ("n",)) for steps in APART},
+    **{f"exact_{steps}_adults": (exactly(steps, True), ("n",)) for steps in APART},
+    "up_to_2": (up_to(2, False, False), ("n",)),
+    "up_to_2_adults": (up_to(2, True, False), ("n",)),
+    "up_to_2_details": (up_to(2, False, True), COLUMNS),
+    "up_to_2_adults_details": (up_to(2, True, True), COLUMNS),
+    "up_to_3_adults_details": (up_to(3, True, True), COLUMNS),
+    "up_to_4_adults_details": (up_to(4, True, True), COLUMNS),
+    "mutual": (f"{ONE}{MUTUAL}", ("out", "n", "back")),
+    # The fourth relationship runs from $f to the end of the path.
+    "pattern": (
+        f"{ONE}{trail(3)}$e4 isa knows (source: $f, target: $b); "
+        f"{apart(((1, 3), (1, 4), (2, 4), (3, 4)))}$f {DETAILS}; limit 1;",
+        COLUMNS,
+    ),
+    # Where the two know each other directly, $m is the target itself.
+    "all_paths": (
+        f"{TWO}{{ knows (source: $a, target: $b); $m is $b; }} or "
+        "{ not { knows (source: $a, target: $b); }; "
+        "knows (source: $a, target: $m); knows (source: $m, target: $b); }; "
+        "$m has id $n; select $n;",
+        ("n",),
+    ),
+}
+# What the writes need in the schema, besides what loading needs.
+MORE_SCHEMA = """define
+attribute extra value integer;
+entity guest, owns id @key, owns extra;
+relation visits, relates source, relates target;
+relation calls, relates source, relates target;
+person owns extra, plays visits:source, plays visits:target, plays calls:source,
+  plays calls:target;
+"""
+CONNECT = TWO + "insert $e isa {} (source: $a, target: $b);"
+WRITES = {
+    "add_person": "given $id: integer; insert $g isa guest, has id == $id; "
+    "match $g has id $n; select $n;",
+    "add_friend": CONNECT.format("visits")
+    + " match $e isa! $kind; $a has id $from; $b has id $to; select $from, $kind, $to;",
+    "add_friend_only": CONNECT.format("calls"),
+    "change": f"{ONE}insert $a has extra -1;",
+    "change_any": "given $id: integer; match $n has id == $id; insert $n has extra -1;",
+}
+ANSWERS = {"add_person": ("n",), "add_friend": ("from", "kind", "to")}
+PAIRS = (
+    "match $e isa {} (source: $a, target: $b); $a has id $x; $b has id $y; "
+    "reduce $count = count, $from = sum($x), $to = sum($y);",
+    ("count", "from", "to"),
+)
+CHANGED = (
+    "match $p isa person, has id $id, has extra == -1; reduce $count = count, $sum = sum($id);",
+    ("count", "sum"),
+)
+PROOFS = {
+    "add_person": (
+        "match $g isa guest, has id $id; reduce $count = count, $sum = sum($id);",
+        ("count", "sum"),
+    ),
+    "add_friend": (PAIRS[0].format("visits"), PAIRS[1]),
+    "add_friend_only": (PAIRS[0].format("calls"), PAIRS[1]),
+    "change": CHANGED,
+    "change_any": CHANGED,
+}
+NO_BARE_NODE = "Every instance has a type, so there is no node without one."
+ONE_TYPE = "An instance has exactly one type, and this needs a node with seven labels."
+UNSUPPORTED = {
+    "add_empty": NO_BARE_NODE,
+    "add_pattern": NO_BARE_NODE,
+    "add_big": ONE_TYPE,
+    "add_100_big": ONE_TYPE,
+}
+
+
 def value(concept):
     """A reduction over no rows, such as a minimum, has no concept."""
-    return None if concept is None else concept.try_get_value()
+    if concept is None:
+        return None
+    return concept.get_label() if concept.is_type() else concept.try_get_value()
 
 
 class Connection(Client):
@@ -146,11 +328,17 @@ class Connection(Client):
                 return steps
         return None
 
-    def write(self, query: str, rows: list[dict]) -> None:
+    def write(self, query: str, rows: list[dict], names: tuple[str, ...] = ()) -> list[list]:
+        """One transaction. Gives these columns of the answer."""
         try:
             with self.driver.transaction("people", TransactionType.WRITE) as transaction:
-                transaction.query(query, given_rows=rows).resolve()
+                answer = transaction.query(query, given_rows=rows).resolve()
+                found = []
+                if names:
+                    rows = answer.as_concept_rows()
+                    found = [[value(row.get(name)) for name in names] for row in rows]
                 transaction.commit()
+                return found
         except TypeDBDriverException as error:
             if "isolation" in str(error).lower():
                 raise Retry(str(error)) from None
@@ -162,6 +350,31 @@ class Connection(Client):
     def write_many(self, rows: list[dict]) -> None:
         self.write(ADD, rows)
 
+    def pokec(self, id, given):
+        if id in UNSUPPORTED:
+            raise Unsupported(UNSUPPORTED[id])
+        if id in WRITES:
+            return self.write(WRITES[id], [given], ANSWERS.get(id, ()))
+        if id in ("path", "path_adults"):
+            # As in distance(), with a higher limit until a path is found. 15 steps are the most.
+            for limit in (*LIMITS[:-1], 15):
+                query = shortest(limit, id == "path_adults")
+                between = [f"p{i}" for i in range(1, limit)]
+                if found := self.read(query, tuple(between), **given):
+                    middle = [person for person in found[0] if person != -1]
+                    return [[[given["source"], *middle, given["target"]]]]
+            return []
+        found = self.read(*POKEC[id], **given)
+        if id == "all_paths":
+            source, target = given["source"], given["target"]
+            return [[[source, target] if n == target else [source, n, target]] for [n] in found]
+        return found
+
+    def pokec_proof(self, id):
+        if id in UNSUPPORTED:
+            raise Unsupported(UNSUPPORTED[id])
+        return self.read(*PROOFS[id])[0]
+
     def close(self) -> None:
         self.driver.close()
 
@@ -171,7 +384,10 @@ class TypeDB(System):
     version = "3.15.0"
     kind = "server"
     client = "gRPC, typedb-driver 3.15.0 for Python"
-    loader = "typedb loader 3.15.0, with four parallel batches"
+    loader = (
+        "typedb loader 3.15.0, with four parallel batches. Rows of a batch that conflicted with "
+        "another are loaded again"
+    )
     defaults = "Every commit reaches the disk before it is confirmed."
     sync = "default"
     synced = "Every commit waits for the disk, which is fixed in the source."
@@ -213,17 +429,35 @@ class TypeDB(System):
             yield
 
     def load(self, people, knows):
-        for data, extra in (
-            (people, ["--create-db", "--schema-file", "/files/schema.tql"]),
-            (knows, []),
-        ):
+        self.load_file("people", "people.csv", "--create-db", "--schema-file", "/files/schema.tql")
+        self.load_file("knows", "knows.csv")
+
+    def load_file(self, query: str, name: str, *extra: str):
+        """Batches that run side by side can conflict where they reach the same person. The loader
+        writes the rows of a refused batch to a file, and that file is loaded next."""
+        data = f"/files/{name}"
+        for attempt in range(20):
+            output = f"/tmp/loader-{query}-{attempt}"
             docker(
                 "exec", self.box, "/loader/typedb", "loader", "--address", "127.0.0.1:1729",
                 "--username", LOGIN[0], "--password", LOGIN[1], "--tls-disabled",
-                "--database", "people", "--query", f"/files/{data.stem}.tql",
-                "--data", f"/files/{data.name}", "--header", "true", "--parallel-batches", "4",
-                "--stop-on-error", "--no-checkpoint", "--output-dir", "/tmp/loader", *extra,
+                "--database", "people", "--query", f"/files/{query}.tql", "--data", data,
+                "--header", "true", "--parallel-batches", "4", "--no-checkpoint",
+                "--output-dir", output, *extra,
             )  # fmt: skip
+            data = f"{output}/rejects.csv"
+            extra = ()
+            if docker("exec", self.box, "sh", "-c", f"ls {output}").find("rejects.csv") < 0:
+                return
+        reasons = docker("exec", self.box, "tail", "-n", "20", f"{output}/rejects.log")
+        raise RuntimeError(f"rows are still refused after 20 rounds: {reasons}")
+
+    def prepare_writes(self):
+        main = self.connect()
+        with main.driver.transaction("people", TransactionType.SCHEMA) as transaction:
+            transaction.query(MORE_SCHEMA).resolve()
+            transaction.commit()
+        main.close()
 
     def connect(self):
         return Connection(self.port)

@@ -19,6 +19,7 @@ from bench.system import (
     CypherClient,
     Retry,
     System,
+    Unsupported,
     container,
     in_parts,
     port_of,
@@ -62,6 +63,15 @@ COUNT_KNOWS_OF = (
     "MATCH (a:Person) WHERE a.id >= $low AND a.id < $high "
     "MATCH (a)-[k:KNOWS]->(:Person) RETURN count(k), sum(k.since)"
 )
+WHOLE_PERSON = ["id", "name", "age", "city"]
+# With the last relationship in the same MATCH, all relationships are read.
+PATTERN = (
+    "MATCH (:Person {id: $id})-[first:KNOWS]->()-[:KNOWS]->()-[third:KNOWS]->(m) "
+    "MATCH (m)<-[last:KNOWS]-(n) WHERE last <> first AND last <> third "
+    "RETURN n.id, n.name, n.age, n.city LIMIT 1"
+)
+NO_LABEL = Unsupported("Every node needs a label here, and this node has none.")
+ONE_LABEL = Unsupported("A node has exactly one label here, and this needs seven.")
 # A search can only be filtered to an index by label and property. Cypher cannot search at all.
 INDEXED = {"label": "Person", "property": "vector"}
 SET_VECTORS = (
@@ -103,13 +113,13 @@ def reachable(id: int, steps: int) -> dict:
     )
 
 
-def shortest(source: int, target: int) -> dict:
+def shortest(source: int, target: int, most: int = 30) -> dict:
     path = {
         "source": {"var": "source"},
         "target": {"var": "target"},
         "label": "KNOWS",
         "direction": "out",
-        "max_depth": 30,
+        "max_depth": most,
     }
     return request(
         "read",
@@ -118,6 +128,49 @@ def shortest(source: int, target: int) -> dict:
         target=person(target),
         path={"shortest_path": path},
     )
+
+
+def within(id: int, question: str) -> dict:
+    """The Pokec questions about everybody within some steps, such as "up_to_2_adults"."""
+    step = {"root": {"out": {"input": "context", "label": "KNOWS"}}}
+    most = int(question[len("up_to_")])
+    config = {"traversal": step, "times": most, "emit": "after", "max_depth": 100}
+    found = {"dedup": {"input": {"repeat": {"input": person(id), "config": config}}}}
+    if "adults" in question:
+        adult = {"gte": {"left": {"property": "age"}, "right": {"constant": {"i64": 18}}}}
+        found = {"where": {"input": found, "predicate": adult}}
+    wanted = WHOLE_PERSON if "details" in question else ["id"]
+    return request("read", ["rows"], rows={"values": {"input": found, "properties": wanted}})
+
+
+def two_steps(source: int, target: int) -> dict:
+    """All shortest paths of at most two steps. The second step is only looked at if there is no
+    direct one."""
+
+    def step(nodes: dict) -> dict:
+        return {"out": {"input": nodes, "label": "KNOWS"}}
+
+    def paths(last: dict, names: list[str]) -> dict:
+        ends = {"where": {"input": last, "predicate": equals("id", "i64", target)}}
+        columns = [
+            {"property": {"target": {"binding": name}, "source": "id", "alias": name}}
+            for name in names
+        ]
+        end = {"property": {"target": "current", "source": "id", "alias": "last"}}
+        return {
+            "project_bindings": {"input": ends, "projections": [*columns, end], "distinct": False}
+        }
+
+    first = {"bind": {"input": person(source), "name": "first"}}
+    middle = {"bind": {"input": step(first), "name": "middle"}}
+    body = request(
+        "read",
+        ["one", "two"],
+        one=paths(step(first), ["first"]),
+        two=paths(step(middle), ["first", "middle"]),
+    )
+    body["query"]["read"]["entries"][1]["query"]["condition"] = {"var_empty": "one"}
+    return body
 
 
 def search(input: dict | None, vector: list, k: int) -> dict:
@@ -164,6 +217,17 @@ def among_known(id: int, vector: list) -> dict:
 
 class Graph(CypherClient):
     TEXT = CYPHER
+
+    POKEC = {
+        "pattern": PATTERN,
+        "path_adults": Unsupported(
+            "Its shortest path search has no condition on the people along the way."
+        ),
+        "add_empty": NO_LABEL,
+        "add_big": ONE_LABEL,
+        "add_100_big": ONE_LABEL,
+        "add_pattern": NO_LABEL,
+    }
 
     def __init__(self, url: str):
         self.http = httpx.Client(base_url=url, timeout=1200)
@@ -216,6 +280,27 @@ class Graph(CypherClient):
         found = self.post("/v2/query", reachable(id, steps))
         total = found["sum"][0]["id_Sum"] if found["sum"] else 0
         return [found["count"], total]
+
+    def pokec(self, id, given):
+        if id.startswith("up_to_"):
+            rows = self.post("/v2/query", within(given["id"], id))["rows"]
+            return [[row[name] for name in WHOLE_PERSON if name in row] for row in rows]
+        if id == "path":
+            # A path has HelixDB's own ids, and only a second request can look up the people's.
+            path = self.post("/v2/query", shortest(**given, most=15))["path"]
+            if not path:
+                return []
+            nodes = {"nodes": {"reference": {"ids": path}}}
+            pairs = {"value_map": {"input": nodes, "properties": ["$id", "id"]}}
+            found = self.post("/v2/query", request("read", ["ids"], ids=pairs))["ids"]
+            ids = {row["$id"]: row["id"] for row in found}
+            return [[[ids[node] for node in path]]]
+        if id == "all_paths":
+            found = self.post("/v2/query", two_steps(**given))
+            names = ("first", "middle", "last")
+            rows = found["one"] or found.get("two") or []
+            return [[[row[name] for name in names if name in row]] for row in rows]
+        return super().pokec(id, given)
 
     def distance(self, source: int, target: int) -> int | None:
         """The built-in shortest path gives the nodes of one path."""

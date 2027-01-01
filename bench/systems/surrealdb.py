@@ -15,6 +15,7 @@ from bench.system import (
     Client,
     Retry,
     System,
+    Unsupported,
     container,
     docker,
     folder_size,
@@ -52,9 +53,133 @@ KNOWN_NEAREST = (
     "ORDER BY score DESC LIMIT 10).map(|$p| record::id($p.id)) }"
 )
 
+# The questions of bench/pokec.py.
+ROW = "[record::id(id), name, age, city]"
+AGES = "SELECT age, count() AS people FROM person {}GROUP BY age"
+
+
+def exact(steps: int, adults: bool) -> str:
+    """A path may not use a relationship twice. For three and four steps all paths are walked,
+    and those are dropped on which two hops are the same one."""
+    only = "[WHERE age >= 18]" if adults else ""
+    if steps < 3:
+        found = f"$start{'->knows->person' * steps}{only}"
+        if steps == 1:
+            return f"SELECT VALUE [record::id(id)] FROM {found}"
+    else:
+        # A path here is the list of the people after the first one.
+        same = ["($p[1] = $start AND $p[0] = $p[2])"]
+        if steps == 4:
+            same += [
+                "($p[0] = $p[2] AND $p[1] = $p[3])",
+                "($p[2] = $start AND $p[0] = $p[3])",
+            ]
+        # The parentheses end the recursion. What follows would else be part of every step.
+        paths = f"($start.{{{steps}+path}}->knows->person)"
+        ends = f"{paths}.filter(|$p| !({' OR '.join(same)})).map(|$p| $p[{steps - 1}])"
+        found = f"array::distinct({ends}){only}"
+    return f"RETURN array::distinct({found}).map(|$p| [record::id($p)])"
+
+
+def up_to(steps: int, adults: bool, details: bool) -> str:
+    only = "[WHERE age >= 18]" if adults else ""
+    found = f"($start.{{1..{steps}+collect}}->knows->person){only}"
+    return f"SELECT VALUE {ROW if details else '[record::id(id)]'} FROM {found}"
+
+
+PATH = (
+    "{{ LET $path = $source.{{..15+shortest=$target+inclusive}}->knows->{}; "
+    "RETURN IF $path {{ [[$path.map(|$p| record::id($p))]] }} ELSE {{ [] }} }}"
+)
+POKEC = {
+    "person": f"SELECT VALUE {ROW} FROM $person",
+    "person_later": f"SELECT VALUE {ROW} FROM person WHERE id = $person",
+    "any_friend": f"SELECT VALUE {ROW} FROM $start->knows->person LIMIT 1",
+    "ages": AGES.format(""),
+    "ages_adults": AGES.format("WHERE age >= 18 "),
+    "ages_distinct": "SELECT count() AS ages FROM (SELECT age FROM person GROUP BY age) GROUP ALL",
+    # An age of 0 is not truthy, so what is counted is that there is one.
+    "count": "SELECT count() AS people, count(age != NONE) AS aged FROM person GROUP ALL",
+    "age_range": "SELECT math::min(age) AS low, math::max(age) AS high, "
+    "math::mean(age) AS mean FROM person GROUP ALL",
+    "mutual": "SELECT VALUE [since, record::id(out), "
+    "array::first(out->knows[WHERE out = $start].since)] "
+    "FROM $start->knows WHERE out->knows[WHERE out = $start]",
+    "pattern": "{ FOR $p IN $start.{3+path}->knows->person { "
+    "IF !($p[1] = $start AND $p[0] = $p[2]) { "
+    "LET $last = $p[2]<-knows<-person[WHERE $this != $p[1] "
+    "AND !($this = $start AND $p[2] = $p[0])]; "
+    f"IF $last {{ RETURN SELECT VALUE {ROW} FROM ONLY $last[0]; }}; }}; }}; RETURN []; }}",
+    "path": PATH.format("person"),
+    # The condition is part of every step of the search. The first person is checked before.
+    "path_adults": "{ IF $source.age < 18 { RETURN []; }; "
+    + PATH.format("(person WHERE age >= 18)")[2:],
+    # There is no search for all shortest paths. With at most two steps, the middle of one is
+    # whom the first person knows and who knows the second.
+    "all_paths": "{ LET $first = $source->knows->person; "
+    "RETURN IF $target IN $first { [[[record::id($source), record::id($target)]]] } "
+    "ELSE { array::intersect($first, $target<-knows<-person)"
+    ".map(|$m| [[record::id($source), record::id($m), record::id($target)]]) } }",
+    # Numbers repeat among the guests, so they cannot be the record ids.
+    "add_person": "CREATE guest SET number = $number RETURN VALUE [number]",
+    "add_friend": "{ LET $edge = (RELATE ONLY $source->visits->$target); "
+    "RETURN [[record::id($edge.in), record::table($edge.id), record::id($edge.out)]]; }",
+    "add_friend_only": "RELATE $source->calls->$target RETURN NONE",
+    "change": "UPDATE $person SET extra = -1 RETURN NONE",
+}
+for steps in (1, 2, 3, 4):
+    POKEC[f"exact_{steps}"] = exact(steps, False)
+    POKEC[f"exact_{steps}_adults"] = exact(steps, True)
+for steps, adults, details in (
+    *((2, adults, details) for details in (False, True) for adults in (False, True)),
+    (3, True, True),
+    (4, True, True),
+):
+    suffix = f"{'_adults' if adults else ''}{'_details' if details else ''}"
+    POKEC[f"up_to_{steps}{suffix}"] = up_to(steps, adults, details)
+# A record is in exactly one table, and a statement has to name the tables that it reads.
+NO_BARE_NODE = Unsupported("Every node is in a table, which is its label, so none is without.")
+ONE_LABEL = Unsupported("A node has exactly one label here, its table, and this needs seven.")
+POKEC |= {
+    "add_empty": NO_BARE_NODE,
+    "add_pattern": NO_BARE_NODE,
+    "add_big": ONE_LABEL,
+    "add_100_big": ONE_LABEL,
+    "change_any": Unsupported("A statement has to name the table that it changes."),
+}
+BETWEEN = (
+    "SELECT count() AS n, math::sum(record::id(in)) AS source, "
+    "math::sum(record::id(out)) AS target FROM {} GROUP ALL"
+)
+POKEC_PROOFS = {
+    "add_person": "SELECT count() AS n, math::sum(number) AS total FROM guest GROUP ALL",
+    "add_friend": BETWEEN.format("visits"),
+    "add_friend_only": BETWEEN.format("calls"),
+    "change": "SELECT count() AS n, math::sum(record::id(id)) AS total FROM person "
+    "WHERE extra = -1 GROUP ALL",
+}
+COLUMNS = {
+    "ages": ("age", "people"),
+    "ages_adults": ("age", "people"),
+    "ages_distinct": ("ages",),
+    "count": ("people", "aged"),
+    "age_range": ("low", "high", "mean"),
+}
+
 
 def person(id: int) -> RecordID:
     return RecordID("person", id)
+
+
+def parameters(id: str, given: dict) -> dict:
+    """The ids as record ids, under the names that the query uses."""
+    if "source" in given:
+        return {name: person(value) for name, value in given.items()}
+    if "id" not in given:
+        return {}
+    if id == "add_person":
+        return {"number": given["id"]}
+    return {"person": person(given["id"]), "start": person(given["id"])}
 
 
 class Connection(Client):
@@ -100,9 +225,9 @@ class Connection(Client):
             target=person(target),
         )
 
-    def write(self, query: str, **variables) -> None:
+    def write(self, query: str, **variables):
         try:
-            self.ask(query, **variables)
+            return self.ask(query, **variables)
         except ServerError as error:
             if "conflict" in str(error).lower():
                 raise Retry(str(error)) from None
@@ -141,6 +266,26 @@ class Connection(Client):
 
     def known_nearest(self, id, vector):
         return self.ask(KNOWN_NEAREST, start=person(id), vector=vector)
+
+    def pokec(self, id, given):
+        query = POKEC[id]
+        if isinstance(query, Unsupported):
+            raise query
+        writes = id.startswith("add_") or id == "change"
+        found = (self.write if writes else self.ask)(query, **parameters(id, given))
+        if id in COLUMNS:
+            return [[row[name] for name in COLUMNS[id]] for row in found]
+        # A statement in braces gives one value, here a list of rows or one row.
+        if id == "pattern" and found and not isinstance(found[0], list):
+            return [found]
+        return found or []
+
+    def pokec_proof(self, id):
+        if isinstance(query := POKEC[id], Unsupported):
+            raise query
+        found = self.ask(POKEC_PROOFS[id])
+        width = 3 if id.startswith("add_friend") else 2
+        return list(found[0].values()) if found else [0] * width
 
     def close(self) -> None:
         self.database.close()
@@ -214,6 +359,13 @@ class SurrealDB(System):
         client.ask(
             "DEFINE INDEX person_vector ON person FIELDS vector HNSW DIMENSION 128 DIST COSINE"
         )
+        client.close()
+
+    def prepare_writes(self):
+        client = self.connect()
+        client.ask("DEFINE TABLE guest")
+        for table in ("visits", "calls"):
+            client.ask(f"DEFINE TABLE {table} TYPE RELATION IN person OUT person")
         client.close()
 
     def connect(self):

@@ -109,6 +109,12 @@ The questions about Pokec run on real data: a social network in Slovakia, [anony
 - Where one of several answers is enough, as for one shortest path, any right one is accepted. Every step of a path is checked.
 - After each kind of write, what it changed is counted.
 
+**What a system may do differently.** Every system answers the same questions, in the query language or interface that its project offers.
+
+- A system with a fixed schema creates what the writes need before the first of them, such as a table for guests. That is not timed.
+- Where a query language lacks a small step, the program that asks may do it, such as counting the groups that came back. That time counts, and the page of the system says so.
+- A question that a system cannot answer by itself is marked as not supported, with the reason. Examples are a shortest path on which everybody has to be an adult, where the search takes no such condition, and a node with seven labels, where a node has only one.
+
 **Timing.** As described below, except that a round of questions which takes longer than two minutes is not repeated, and one that takes longer than ten minutes is stopped.
 
 ## When a workload counts as not supported

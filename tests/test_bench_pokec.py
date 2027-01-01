@@ -137,6 +137,18 @@ def test_right_answers_are_accepted_and_wrong_ones_are_not(asking, question):
             asked.one_pass(client, question.id)
 
 
+@pytest.mark.parametrize("id, none", [("any_friend", False), ("pattern", False), ("path", None)])
+def test_no_row_is_right_only_where_there_is_no_answer(asking, id, none):
+    asked, client = asking
+    given = next(given for given, _ in asked.cases[id] if client.pokec(id, given))
+    asked.check_answer(id, given, none, [])
+    with pytest.raises(Wrong):
+        asked.check_answer(id, given, none, client.pokec(id, given))
+    expected = next(expected for other, expected in asked.cases[id] if other == given)
+    with pytest.raises(Wrong):
+        asked.check_answer(id, given, expected, [])
+
+
 def test_a_path_that_does_not_exist_or_is_too_long_is_wrong(asking):
     asked, _ = asking
     given = {"source": 1, "target": 3}

@@ -5,12 +5,15 @@
 """HydraDB, one node that keeps its object store in a local directory."""
 
 import csv
+import re
 from contextlib import contextmanager
-from itertools import islice
+from itertools import count, islice
 
 from neo4j import GraphDatabase
 from neo4j.exceptions import TransientError
 
+from bench.pokec import CYPHER as CYPHER_OF
+from bench.pokec import PROOFS
 from bench.system import (
     COUNT_KNOWS,
     COUNT_PEOPLE,
@@ -68,6 +71,10 @@ def steps(most: int) -> str:
     return CYPHER[f"steps_{most}"].replace("sum(b.id)", "sum(b.number)")
 
 
+NO_RETURN = Unsupported("A statement that creates something cannot also return it here.")
+NO_EMPTY = Unsupported("Every node needs an id here, and this needs a node without properties.")
+
+
 class Session(CypherClient):
     TEXT = CYPHER | {
         "steps_1": steps(1),
@@ -78,6 +85,30 @@ class Session(CypherClient):
         "relTypes: ['KNOWS'], relDirection: 'outgoing', maxLen: $most, pathCount: 1}) "
         "YIELD pathWeight RETURN pathWeight",
     }
+
+    SP_PATHS = (
+        "CALL algo.SPpaths({{sourceNode: $source, targetNode: $target, relTypes: ['KNOWS'], "
+        "relDirection: 'outgoing', maxLen: {}, pathCount: {}}}) YIELD path RETURN path"
+    )
+    POKEC = {
+        "path_adults": Unsupported(
+            "Its shortest path search has no condition on the people along the way."
+        ),
+        "all_paths": SP_PATHS.format(2, 0),
+        "add_person": NO_RETURN,
+        "add_empty": NO_EMPTY,
+        "add_big": CYPHER_OF["add_big"].replace("(:L1", "(n:L1").replace("{p1", "{id: $id, p1"),
+        "add_100_big": Unsupported("A batch can give each new node only one label here."),
+        "add_friend": NO_RETURN,
+        # CREATE finds the nodes at both ends by their ids.
+        "add_friend_only": "CREATE ({id: $source})-[:CALLS]->({id: $target})",
+        "add_pattern": NO_EMPTY,
+    }
+    POKEC_PROOFS = {
+        id: re.sub(r"sum\((\w)\.id\)", r"sum(\1.number)", query) for id, query in PROOFS.items()
+    }
+
+    new_ids = count(20_000_000)  # beyond the largest network
 
     def __init__(self, driver):
         self.session = driver.session()
@@ -96,6 +127,18 @@ class Session(CypherClient):
                 size=10_000,
             )
         return [*people, *knows]
+
+    def pokec(self, id, given):
+        if id in ("path", "all_paths"):
+            # As in distance(), but no path may have more than 15 steps.
+            tries = [self.SP_PATHS.format(most, 1) for most in (4, 8, 15)]
+            for query in tries if id == "path" else [self.POKEC[id]]:
+                if found := self.rows(query, **given):
+                    return [[[node["number"] for node in path.nodes]] for (path,) in found]
+            return []
+        if id == "add_big":
+            given = {"id": next(self.new_ids)}
+        return super().pokec(id, given)
 
     def distance(self, source: int, target: int) -> int | None:
         # The procedure wants a limit on the steps, and a high one makes it look at many more

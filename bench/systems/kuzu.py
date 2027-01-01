@@ -9,7 +9,8 @@ from contextlib import contextmanager
 
 import kuzu
 
-from bench.system import CYPHER, CypherClient, System, folder_size
+from bench.pokec import CYPHER as CYPHER_OF
+from bench.system import CYPHER, CypherClient, System, Unsupported, folder_size
 
 # efs is how many candidates the search looks at.
 NEAREST = (
@@ -29,6 +30,14 @@ KNOWN_NEAREST = (
 )
 
 
+PATH = (
+    "MATCH p = (a:Person {{id: $source}})-[:KNOWS* {}]->(b:Person {{id: $target}}) "
+    "RETURN list_transform(nodes(p), n -> n.id)"
+)
+ONE_LABEL = Unsupported("A node has exactly one label here, and this needs seven.")
+NO_LABEL = Unsupported("Every node needs a label and a key here, and this node has neither.")
+
+
 class Connection(CypherClient):
     # The same questions. A SHORTEST pattern gives each person that can be reached once, so there
     # is no need to list every path first. Kuzu has no shortestPath function.
@@ -43,6 +52,20 @@ class Connection(CypherClient):
     )
 
     TEXT["write_single"] = CYPHER["write_single"].replace("{id: row.friend}", "{id: $friend}")
+
+    POKEC = {
+        "path": PATH.format("SHORTEST 1..15"),
+        # Its filter on n in a SHORTEST pattern does this, and so misses many paths.
+        "path_adults": Unsupported(
+            "Its shortest path search finds a path first and only then looks at the people on it."
+        ),
+        "all_paths": PATH.format("ALL SHORTEST 1..2"),
+        "add_empty": NO_LABEL,
+        "add_big": ONE_LABEL,
+        "add_100_big": ONE_LABEL,
+        "add_pattern": NO_LABEL,
+        "add_friend": CYPHER_OF["add_friend"].replace("type(e)", "label(e)"),
+    }
 
     def __init__(self, database: kuzu.Database, writing: threading.Lock):
         self.connection = kuzu.Connection(database)
@@ -138,6 +161,14 @@ class Kuzu(System):
             "CALL CREATE_VECTOR_INDEX('Person', 'person_vector', 'vector', metric := 'cosine')"
         )
         main.close()
+
+    def prepare_writes(self):
+        client = self.connect()
+        client.rows("CREATE NODE TABLE Guest (id INT64 PRIMARY KEY)")
+        client.rows("CREATE REL TABLE VISITS (FROM Person TO Person)")
+        client.rows("CREATE REL TABLE CALLS (FROM Person TO Person)")
+        client.rows("ALTER TABLE Person ADD extra INT64")
+        client.close()
 
     def connect(self):
         return Connection(self.database, self.writing)

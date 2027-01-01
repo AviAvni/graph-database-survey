@@ -8,7 +8,8 @@ from contextlib import contextmanager
 
 import ladybug
 
-from bench.system import CYPHER, CypherClient, System, folder_size
+from bench.pokec import CYPHER as CYPHER_OF
+from bench.system import CYPHER, CypherClient, System, Unsupported, folder_size
 
 NEAREST = (
     "CALL QUERY_VECTOR_INDEX('Person', 'person_vector', $vector, 10, "
@@ -25,6 +26,15 @@ KNOWN_NEAREST = (
 )
 
 
+# In a SHORTEST pattern the filter on n is for the people between the two ends.
+PATH = (
+    "MATCH p = (a:Person {{id: $source}})-[:KNOWS* {}]->(b:Person {{id: $target}}) {}"
+    "RETURN list_transform(nodes(p), n -> n.id)"
+)
+ONE_LABEL = Unsupported("A node has exactly one label here, and this needs seven.")
+NO_LABEL = Unsupported("Every node needs a label and a key here, and this node has neither.")
+
+
 class Connection(CypherClient):
     # The same questions. A SHORTEST pattern gives each person that can be reached once, so there
     # is no need to list every path first. LadybugDB has no shortestPath function.
@@ -37,6 +47,19 @@ class Connection(CypherClient):
         "MATCH (a:Person {id: $source})-[r:KNOWS* SHORTEST]->(b:Person {id: $target}) "
         "RETURN length(r)"
     )
+
+    POKEC = {
+        "path": PATH.format("SHORTEST 1..15", ""),
+        "path_adults": PATH.format(
+            "SHORTEST 1..15 (r, n | WHERE n.age >= 18)", "WHERE a.age >= 18 AND b.age >= 18 "
+        ),
+        "all_paths": PATH.format("ALL SHORTEST 1..2", ""),
+        "add_empty": NO_LABEL,
+        "add_big": ONE_LABEL,
+        "add_100_big": ONE_LABEL,
+        "add_pattern": NO_LABEL,
+        "add_friend": CYPHER_OF["add_friend"].replace("type(e)", "label(e)"),
+    }
 
     def __init__(self, database: ladybug.Database):
         self.connection = ladybug.Connection(database)
@@ -111,6 +134,14 @@ class LadybugDB(System):
             "CALL CREATE_VECTOR_INDEX('Person', 'person_vector', 'vector', metric := 'cosine')"
         )
         main.close()
+
+    def prepare_writes(self):
+        client = self.connect()
+        client.rows("CREATE NODE TABLE Guest (id INT64 PRIMARY KEY)")
+        client.rows("CREATE REL TABLE VISITS (FROM Person TO Person)")
+        client.rows("CREATE REL TABLE CALLS (FROM Person TO Person)")
+        client.rows("ALTER TABLE Person ADD extra INT64")
+        client.close()
 
     def connect(self):
         return Connection(self.database)

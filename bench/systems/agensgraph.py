@@ -11,7 +11,15 @@ from contextlib import contextmanager
 import psycopg
 from psycopg.types.json import Jsonb
 
-from bench.system import CYPHER, CypherClient, System, container, port_of, size_inside
+from bench.system import (
+    CYPHER,
+    CypherClient,
+    System,
+    Unsupported,
+    container,
+    port_of,
+    size_inside,
+)
 from probes.common import wait_until
 
 IMAGE = (
@@ -31,6 +39,9 @@ def connect(port: int) -> psycopg.Connection:
     )  # fmt: skip
 
 
+ONE_LABEL = Unsupported("A node has at most one label here, and this needs seven.")
+
+
 class Connection(CypherClient):
     # The same question. AgensGraph takes no parameter in WITH, so the values of the new person are
     # parameters of their own.
@@ -38,6 +49,15 @@ class Connection(CypherClient):
         "write_single": "MATCH (friend:Person {id: $friend}) "
         "CREATE (:Person {id: $id, name: $name, age: $age, city: $city})"
         "-[:KNOWS {since: $since}]->(friend)",
+    }
+
+    POKEC = {
+        # The search that takes a condition for each step is dijkstra, here with 1 for every step.
+        "path_adults": "MATCH (a:Person {id: $source}), (b:Person {id: $target}), "
+        "p = dijkstra((a)-[k:KNOWS]->(b), 1, (endnode(k)).age >= 18) "
+        "WHERE a.age >= 18 AND length(p) <= 15 RETURN [n IN nodes(p) | n.id]",
+        "add_big": ONE_LABEL,
+        "add_100_big": ONE_LABEL,
     }
 
     def __init__(self, port: int):

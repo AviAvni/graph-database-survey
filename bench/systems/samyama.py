@@ -10,7 +10,17 @@ from itertools import islice
 
 from redis import Redis
 
-from bench.system import CYPHER, CypherClient, System, container, port_of, rows_of, size_beside
+from bench.pokec import CYPHER as POKEC
+from bench.system import (
+    CYPHER,
+    CypherClient,
+    System,
+    Unsupported,
+    container,
+    port_of,
+    rows_of,
+    size_beside,
+)
 from probes.common import wait_until
 
 IMAGE = (
@@ -37,6 +47,15 @@ KNOWN_NEAREST = (
 )
 
 
+def each_length(id: str) -> str:
+    """A question about everybody within some steps, as a union of the exact lengths. A pattern
+    such as *1..2 never gives the person that it starts from, even if a path leads back."""
+    query = POKEC[id]
+    most = int(id[len("up_to_")])
+    lengths = ["-[:KNOWS]->()" * (steps - 1) + "-[:KNOWS]->" for steps in range(1, most + 1)]
+    return " UNION ".join(query.replace(f"-[:KNOWS*1..{most}]->", length) for length in lengths)
+
+
 def batches(rows, size: int = 100_000):
     rows = iter(rows)
     while batch := list(islice(rows, size)):
@@ -58,11 +77,27 @@ class Graph(CypherClient):
         "-[:KNOWS {since: $since}]->(friend)"
     }
 
+    POKEC = {id: each_length(id) for id in POKEC if id.startswith("up_to_")} | {
+        # The limit in a pattern such as *..15 is not looked at here, so it is a condition too.
+        "path": POKEC["path"].replace("RETURN", "WHERE length(p) <= 15 RETURN"),
+        "all_paths": POKEC["all_paths"].replace("RETURN", "WHERE length(p) <= 2 RETURN"),
+        "path_adults": Unsupported(
+            "Its shortest path search finds a path first and only then looks at the people on it."
+        ),
+    }
+
     def __init__(self, port: int):
         self.connection = Redis(port=port, decode_responses=True, single_connection_client=True)
 
     def rows(self, query: str, **parameters) -> list[list]:
         return graph_query(self.connection, query, **parameters)
+
+    def pokec(self, id, given):
+        rows = super().pokec(id, given)
+        if id == "age_range":  # the reply has a number with a fraction as a text
+            [[*ends, average]] = rows
+            return [[*ends, float(average)]]
+        return rows
 
     def write_one(self, row: dict) -> None:
         self.rows(self.TEXT["write_single"], **row)

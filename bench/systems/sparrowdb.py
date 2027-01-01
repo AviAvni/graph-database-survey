@@ -18,6 +18,7 @@ from pathlib import Path
 
 import nodejs_wheel
 
+from bench import pokec
 from bench.system import CYPHER, Client, System, Unsupported, folder_size, run
 
 VERSION = "0.1.27"
@@ -109,6 +110,77 @@ UNSTORED = (
 )
 
 
+# The questions about Pokec that need another wording than the reference.
+ONE, START = "-[:KNOWS]->", "MATCH (a:Person {id: $id})"
+DETAILS = "n.id, n.name, n.age, n.city"
+
+
+def exactly(steps: int, adults: bool) -> str:
+    """SparrowDB follows a relationship again on the same path, so the paths of three and four
+    steps need conditions against that."""
+    path = "".join(f"{ONE}({name}:Person)" for name in "bcd"[: steps - 1]) + f"{ONE}(n:Person)"
+    people = ["a", *"bcd"[: steps - 1], "n"]
+    # Two hops are the same relationship if both their ends are the same.
+    pairs = [(0, 2)] if steps == 3 else [(0, 2), (1, 3), (0, 3)]
+    where = [
+        f"({people[two]}.id <> {people[one]}.id OR {people[two + 1]}.id <> {people[one + 1]}.id)"
+        for one, two in pairs
+    ] + ["n.age >= 18"] * adults
+    return f"{START}{path} WHERE {' AND '.join(where)} RETURN DISTINCT n.id"
+
+
+def up_to(steps: int, adults: bool, details: bool) -> str:
+    """A path of variable length never ends at the person it starts from, so a second part looks
+    for a way back to them."""
+    wanted = DETAILS if details else "n.id"
+    forth = f"{START}-[:KNOWS*1..{steps}]->(n:Person)"
+    back = f"{START}-[:KNOWS*1..{steps - 1}]->(m:Person){ONE}(n:Person) WHERE n.id = $id"
+    return (
+        f"{forth}{' WHERE n.age >= 18' if adults else ''} RETURN DISTINCT {wanted} UNION "
+        f"{back}{' AND n.age >= 18' if adults else ''} RETURN DISTINCT {wanted}"
+    )
+
+
+POKEC = {
+    # One step is written as *1..1 here too, as in within().
+    **{
+        id: pokec.CYPHER[id].replace("[:KNOWS]", "[:KNOWS*1..1]")
+        for id in ("any_friend", "exact_1", "exact_1_adults")
+    },
+    # count(DISTINCT) is refused, so the ages are counted outside.
+    "ages_distinct": "MATCH (n:Person) RETURN DISTINCT n.age",
+    **{f"exact_{steps}": exactly(steps, False) for steps in (3, 4)},
+    **{f"exact_{steps}_adults": exactly(steps, True) for steps in (3, 4)},
+    "up_to_2": up_to(2, False, False),
+    "up_to_2_adults": up_to(2, True, False),
+    "up_to_2_details": up_to(2, False, True),
+    "up_to_2_adults_details": up_to(2, True, True),
+    "up_to_3_adults_details": up_to(3, True, True),
+    "up_to_4_adults_details": up_to(4, True, True),
+    # The reference with the same conditions as for three steps, now for four relationships.
+    "pattern": f"{START}{ONE}(b:Person){ONE}(c:Person){ONE}(d:Person)<-[:KNOWS]-(n:Person) "
+    "WHERE (c.id <> a.id OR d.id <> b.id) AND n.id <> c.id AND (n.id <> b.id OR d.id <> c.id) "
+    f"AND (n.id <> a.id OR d.id <> b.id) RETURN {DETAILS} LIMIT 1",
+    # There is no allShortestPaths. The first part gives the target if the two know each other.
+    "all_paths": "MATCH (a:Person {id: $source})-[:KNOWS*1..1]->(b:Person) "
+    "WHERE b.id = $target RETURN b.id AS middle UNION "
+    "MATCH (a:Person {id: $source})-[:KNOWS]->(m:Person)-[:KNOWS]->(b:Person {id: $target}) "
+    "RETURN m.id AS middle",
+    # Two nodes need names here, or the statement is refused.
+    "add_pattern": "CREATE (a)-[:MEETS]->(b)",
+}
+NO_PATH = "shortestPath gives the number of steps and not the people on the path."
+ONE_LABEL = "A node keeps only the first of its labels, and this needs seven."
+UNSUPPORTED = {
+    "path": NO_PATH,
+    "path_adults": NO_PATH,
+    "mutual": "A pattern of two steps gives null for the properties of its relationships.",
+    "add_big": ONE_LABEL,
+    "add_100_big": ONE_LABEL,
+    "add_friend": "A statement that creates a relationship cannot return anything.",
+}
+
+
 class Graph(Client):
     def __init__(self, node: Node):
         self.node = node
@@ -169,6 +241,32 @@ class Graph(Client):
     def known_nearest(self, id, vector):
         raise Unsupported(UNSTORED)
 
+    def pokec(self, id, given):
+        if id in UNSUPPORTED:
+            raise Unsupported(UNSUPPORTED[id])
+        rows = self.table(filled(POKEC.get(id, pokec.CYPHER[id]), **given))
+        if id == "ages_distinct":
+            return [[len(rows)]]
+        if id == "all_paths":
+            source, target = given["source"], given["target"]
+            middles = [middle for [middle] in rows]
+            if target in middles:
+                return [[[source, target]]]
+            return [[[source, middle, target]] for middle in middles]
+        return rows
+
+    def pokec_proof(self, id):
+        if id in UNSUPPORTED:
+            raise Unsupported(UNSUPPORTED[id])
+        # A count over a label or type that does not exist yet gives no row.
+        rows = self.table(pokec.PROOFS[id])
+        return rows[0] if rows else [0] * pokec.PROOFS[id].split("RETURN")[1].count("(")
+
+    def table(self, query: str) -> list[list]:
+        """The rows with their columns in the order of the query."""
+        found = self.node.call("execute", query)
+        return [[row[column] for column in found["columns"]] for row in found["rows"]]
+
     def write_one(self, row):
         raise Unsupported(
             "No Cypher statement adds a person together with a relationship to an existing person, "
@@ -206,7 +304,9 @@ class SparrowDB(System):
         "Cypher cannot search a vector index, so the search is a method of the library. It gives "
         "SparrowDB's own ids, and a second query looks up the people's ids. Whom the found ones "
         "know is a third one. Each vector is set with a statement of its own, which saves the "
-        "whole index again, so adding them takes much longer on a larger graph."
+        "whole index again, so adding them takes much longer on a larger graph. For the questions "
+        "about Pokec, the client counts the different ages and drops the paths of two steps where "
+        "there is a direct one."
     )
     width = 200
     vectors = (

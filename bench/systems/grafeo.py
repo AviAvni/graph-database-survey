@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 import grafeo
 
-from bench.system import CypherClient, Retry, System, folder_size, rows_of, split
+from bench.system import CypherClient, Retry, System, Unsupported, folder_size, rows_of, split
 
 # Cypher's search procedure has no setting for the width of one search, the Python method has ef.
 # It gives Grafeo's own node numbers, so one query turns those into people, by seeking them.
@@ -25,6 +25,12 @@ KNOWN_NEAREST = (
 
 class Database(CypherClient):
     """Several threads can query one database at once, so all clients share it."""
+
+    POKEC = {
+        "path_adults": Unsupported(
+            "Its shortest path search finds a path first and only then looks at the people on it."
+        ),
+    }
 
     def __init__(self, database: grafeo.GrafeoDB):
         self.database = database

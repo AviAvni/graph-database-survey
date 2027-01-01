@@ -288,7 +288,8 @@ def answers(network: Network, links: Links) -> dict:
     def writes(id: str, given: list[dict], changed: list[int]) -> None:
         found[id] = {"given": given, "changed": changed}
 
-    guests = [id + 1 for id in pick.people("add_person", times["add_person"])]
+    # New ids, because some systems want an id to be unique in the whole graph.
+    guests = range(network.people + 1, network.people + 1 + times["add_person"])
     writes("add_person", [{"id": id} for id in guests], [len(guests), sum(guests)])
     writes("add_empty", [{}] * times["add_empty"], [times["add_empty"]])
     writes("add_big", [{}] * times["add_big"], [times["add_big"], 42 * times["add_big"]])

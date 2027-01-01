@@ -6,6 +6,7 @@
 
 import json
 import math
+import re
 from contextlib import contextmanager
 
 from neo4j import GraphDatabase
@@ -70,12 +71,50 @@ def unit(vector: list[float]) -> list[float]:
     return [part / length for part in vector]
 
 
+ONE_LABEL = Unsupported("A node has exactly one label here, and this needs seven.")
+NO_LABEL = Unsupported("Every node needs a label and a key here, and this node has neither.")
+
+
+SHORT = "(a:Person {id: $source})-[:KNOWS*1..2]->(b:Person {id: $target})"
+PATH = (
+    "MATCH (a:Person {id: $source}), (b:Person {id: $target}) CALL algo.shortestPath(a, b, "
+    "{direction: 'PointingRight', relationshipQuery: 'KNOWS', maxHops: 15}) "
+    "YIELD nodeCount, path RETURN path"
+)
+
+
 class Session(CypherClient):
+    POKEC = {
+        "path_adults": Unsupported(
+            "Its shortest path search has no condition on the people along the way."
+        ),
+        # algo.allShortestPaths follows relationships both ways and has no setting for that.
+        "all_paths": f"MATCH p = {SHORT} WITH min(length(p)) AS least "
+        f"MATCH q = {SHORT} WHERE length(q) = least RETURN q",
+        "add_empty": NO_LABEL,
+        "add_big": ONE_LABEL,
+        "add_100_big": ONE_LABEL,
+        "add_pattern": NO_LABEL,
+    }
+
     def __init__(self, driver):
         self.session = driver.session(database="default")
 
     def rows(self, query: str, **parameters) -> list[list]:
         return [record.values() for record in self.session.run(query, parameters)]
+
+    def pokec(self, id, given):
+        if id == "path":
+            # The procedure gives a path as a text with TuGraph's own ids, so the people's ids are
+            # fetched with a second request.
+            [[text]] = self.rows(PATH, **given)
+            inner = [int(number) for number in re.findall(r"V\[(\d+)\]", text)]
+            ids = dict(self.rows("MATCH (n) WHERE id(n) IN $inner RETURN id(n), n.id", inner=inner))
+            return [[[ids[number] for number in inner]]] if len(inner) > 1 else []
+        rows = super().pokec(id, given)
+        if id == "all_paths":
+            return [[[node["id"] for node in path.nodes]] for (path,) in rows]
+        return rows
 
     def distance(self, source: int, target: int) -> int | None:
         # TuGraph's Cypher has no shortestPath. This is its built-in procedure, which follows
@@ -196,6 +235,16 @@ class TuGraph(System):
 
     def reconnect(self):
         self.driver = GraphDatabase.driver(self.address, auth=LOGIN)
+
+    def prepare_writes(self):
+        client = self.connect()
+        client.rows("CALL db.createVertexLabel('Guest', 'id', 'id', 'INT64', false)")
+        for label in ("VISITS", "CALLS"):
+            client.rows(f"""CALL db.createEdgeLabel('{label}', '[["Person", "Person"]]')""")
+        client.rows(
+            "CALL db.alterLabelAddFields('vertex', 'Person', ['extra', 'INT64', null, true])"
+        )
+        client.close()
 
     def connect(self):
         return Session(self.driver)

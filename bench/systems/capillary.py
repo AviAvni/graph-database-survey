@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import tarfile
 import threading
@@ -17,7 +18,8 @@ import urllib.request
 from contextlib import contextmanager
 from pathlib import Path
 
-from bench.system import CypherClient, System, folder_size, run
+from bench.pokec import CYPHER, PROOFS
+from bench.system import CypherClient, System, folder_size, numbers, run
 
 VERSION = "0.2.0"
 BLOOD = "0.0.25"
@@ -79,6 +81,10 @@ priv fn answer(mut g: capillary.Graph, line: [u8]) -> str needs { std.sys.Fs, st
     try {
         let r: Request = std.json.decode(line.to_str()?)?
         if r.do == "read" { return std.json.encode(g.read(r.text, r.params)?.rows) }
+        if r.do == "read more" {
+            let limits = capillary.Options { max_bytes: std.u64.MAX }
+            return std.json.encode(g.read(r.text, r.params, limits)?.rows)
+        }
         if r.do == "write" { return std.json.encode(g.write(r.text, r.params)?.answer.rows) }
         if r.do == "nodes" { let _ = g.load_nodes(r.text)?; return "[]" }
         if r.do == "links" { let _ = g.load_links(r.text)?; return "[]" }
@@ -187,6 +193,14 @@ def cell(value) -> dict:
     return {"Int" if isinstance(value, int) else "Text": {"0": value}}
 
 
+def value(cell) -> object:
+    """The other way round."""
+    if cell == "Null":
+        return None
+    [found] = cell.values()
+    return [value(part) for part in found["0"]] if "List" in cell else found["0"]
+
+
 class Program:
     """The process that has the graph open. Only one process can have it open."""
 
@@ -208,7 +222,7 @@ class Program:
         rows = json.loads(reply)
         if isinstance(rows, str):
             raise RuntimeError(rows)
-        return [[None if c == "Null" else next(iter(c.values()))["0"] for c in row] for row in rows]
+        return [[value(part) for part in row] for row in rows]
 
     def stop(self) -> None:
         self.process.stdin.close()
@@ -229,6 +243,11 @@ class Graph(CypherClient):
         for steps in (1, 2, 3)
     }
 
+    POKEC_PROOFS = {
+        id: re.sub(r"sum\((\w)\.id\)", r"sum(toInteger(\1.id))", query)
+        for id, query in PROOFS.items()
+    }
+
     def __init__(self, program: Program):
         self.program = program
 
@@ -243,6 +262,11 @@ class Graph(CypherClient):
 
     def distance(self, source, target):
         return super().distance(str(source), str(target))
+
+    def pokec(self, id, given):
+        query = self.POKEC.get(id, CYPHER[id])
+        given = {name: str(value) for name, value in given.items()}
+        return numbers(self.program.ask("write" if id in PROOFS else "read more", query, **given))
 
     def write_one(self, row):
         self.program.ask("write", self.TEXT["write_single"], row=named(row))
@@ -264,7 +288,8 @@ class Capillary(System):
         "The library is only for the Blood language, so each request also crosses a pipe from "
         "Python to a small Blood program, as JSON. Requests take turns there. "
         "People are found by the id that every node has, which is always a text. "
-        "Reads use one processor, as the library does by default, and loading uses several."
+        "Reads use one processor, as the library does by default, and loading uses several. "
+        "A question about Pokec may use more memory than the default of 1 GB."
     )
 
     def convert(self, people, knows, folder):

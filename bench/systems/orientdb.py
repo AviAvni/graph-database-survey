@@ -5,6 +5,7 @@
 """OrientDB, run as a server, with its queries written in OrientDB SQL."""
 
 import json
+import re
 from contextlib import contextmanager
 
 import requests
@@ -17,7 +18,8 @@ DATABASE = "people"
 STORE = f"/orientdb/databases/{DATABASE}"
 
 TOTALS_PEOPLE = "SELECT count(*) AS n, sum(age) AS total FROM Person"
-TOTALS_KNOWS = "SELECT count(*) AS n, sum(since) AS total FROM KNOWS"
+# The years of a million relationships add up to more than an integer holds.
+TOTALS_KNOWS = "SELECT count(*) AS n, sum(since.asLong()) AS total FROM KNOWS"
 LOOKUP = "SELECT name, age, city FROM Person WHERE id = :id"
 # The documented MATCH pattern, repeated up to a depth. DISTINCT counts each person once.
 WITHIN = """SELECT count(*) AS n, sum(id) AS total FROM (
@@ -52,6 +54,139 @@ ADD_MANY = [
     "COMMIT",
 ]
 
+# The questions of bench/pokec.py. A query answers with the columns in the order of its aliases.
+PERSON = "SELECT id, name, age, city FROM Person"
+FROM = "class: Person, where: (id = :id)"
+FOUND = "id AS id, name AS name, age AS age, city AS city"
+ENDS = (
+    "(SELECT FROM Person WHERE id = :source), (SELECT FROM Person WHERE id = :target), "
+    "'OUT', 'KNOWS', {'maxDepth': 15}"
+)
+SHORTEST = f"SELECT path.id AS ids FROM (SELECT shortestPath({ENDS}) AS path) WHERE path.size() > 0"
+
+
+def exact(steps: int, adults: bool) -> str:
+    """A MATCH pattern may use an edge twice, so hops that could be the same one are compared."""
+    names = [f"e{hop}" for hop in range(1, steps + 1)]
+    hops = "".join(f".outE('KNOWS') {{as: {name}}}.inV()" for name in names)
+    returned = ", ".join(f"{name}.@rid AS {name}" for name in names) if steps > 2 else ""
+    last = " {as: n, where: (age >= 18)}" if adults else " {as: n}"
+    match = f"MATCH {{{FROM}}}{hops}{last} RETURN {returned + ', ' if returned else ''}n.id AS id"
+    apart = [(1, 3)] * (steps >= 3) + [(2, 4), (1, 4)] * (steps >= 4)
+    where = " AND ".join(f"e{one} <> e{other}" for one, other in apart)
+    columns = f"SELECT {'DISTINCT ' if steps > 1 else ''}id FROM ({match})"
+    return f"{columns} WHERE {where}" if where else columns
+
+
+def up_to(steps: int, adults: bool, details: bool) -> str:
+    only = " AND age >= 18" if adults else ""
+    returned = "n.id AS id, n.name AS name, n.age AS age, n.city AS city"
+    return (
+        f"MATCH {{{FROM}}}.out('KNOWS') {{as: n, while: ($depth < {steps}), "
+        f"where: ($depth > 0{only})}} "
+        f"RETURN DISTINCT {returned if details else 'n.id AS id'}"
+    )
+
+
+POKEC = {
+    "person": f"{PERSON} WHERE id = :id",
+    "person_later": "SELECT id, name, age, city FROM (SELECT FROM Person) WHERE id = :id",
+    "any_friend": "SELECT id, name, age, city FROM "
+    "(SELECT expand(out('KNOWS')) FROM Person WHERE id = :id) LIMIT 1",
+    "ages": "SELECT age, count(*) AS n FROM Person GROUP BY age",
+    "ages_adults": "SELECT age, count(*) AS n FROM Person WHERE age >= 18 GROUP BY age",
+    "ages_distinct": "SELECT count(*) AS n FROM (SELECT age FROM Person GROUP BY age)",
+    "count": "SELECT count(*) AS n, count(age) AS aged FROM V",
+    # The average of whole numbers is a whole number, unless they are converted.
+    "age_range": "SELECT min(age) AS low, max(age) AS high, avg(age.convert('DOUBLE')) AS mean "
+    "FROM Person",
+    "mutual": f"MATCH {{{FROM}, as: n}}.outE('KNOWS') {{as: one}}.inV() {{as: m}}"
+    ".outE('KNOWS') {as: two}.inV() {where: (id = :id)} "
+    "RETURN one.since AS first, m.id AS id, two.since AS second",
+    "pattern": f"SELECT id, name, age, city FROM (MATCH {{{FROM}}}"
+    ".outE('KNOWS') {as: e1}.inV().outE('KNOWS') {as: e2}.inV().outE('KNOWS') {as: e3}.inV()"
+    ".inE('KNOWS') {as: e4}.outV() {as: n} "
+    "RETURN e1.@rid AS e1, e2.@rid AS e2, e3.@rid AS e3, e4.@rid AS e4, "
+    f"n.{FOUND.replace(', ', ', n.')}) "
+    "WHERE e1 <> e3 AND e4 <> e1 AND e4 <> e2 AND e4 <> e3 LIMIT 1",
+    "path": SHORTEST,
+    # shortestPath() takes no condition on the people. A breadth-first TRAVERSE does, visits
+    # every person once, and knows the path by which it came.
+    "path_adults": "SELECT $path.id AS ids FROM (TRAVERSE out('KNOWS') "
+    "FROM (SELECT FROM Person WHERE id = :source) MAXDEPTH 15 WHILE age >= 18 "
+    "STRATEGY BREADTH_FIRST) WHERE id = :target LIMIT 1",
+    # There is no function for all shortest paths. Those of one step and of two are matched.
+    "all_paths": "SELECT expand($all) "
+    "LET $one = (MATCH {class: Person, as: a, where: (id = :source)}"
+    ".out('KNOWS') {class: Person, as: b, where: (id = :target)} "
+    "RETURN [a.id, b.id] AS ids), "
+    "$two = (MATCH {class: Person, as: a, where: (id = :source)}.out('KNOWS') {as: m}"
+    ".out('KNOWS') {class: Person, as: b, where: (id = :target)}, "
+    "NOT {as: a}.out('KNOWS') {as: b} RETURN [a.id, m.id, b.id] AS ids), "
+    "$all = unionall($one, $two)",
+    "add_person": "CREATE VERTEX Guest SET id = :id",
+    "add_empty": "CREATE VERTEX V",
+    "change": "UPDATE Person SET extra = -1 WHERE id = :id",
+    # V is the class of all vertices. It has no index on the id.
+    "change_any": "UPDATE V SET extra = -1 WHERE id = :id",
+}
+for steps in (1, 2, 3, 4):
+    POKEC[f"exact_{steps}"] = exact(steps, False)
+    POKEC[f"exact_{steps}_adults"] = exact(steps, True)
+for steps, adults, details in (
+    *((2, adults, details) for details in (False, True) for adults in (False, True)),
+    (3, True, True),
+    (4, True, True),
+):
+    suffix = f"{'_adults' if adults else ''}{'_details' if details else ''}"
+    POKEC[f"up_to_{steps}{suffix}"] = up_to(steps, adults, details)
+
+# A vertex has one class, which can have several superclasses. A vertex of Big is also an L1 to L7.
+BIG = (
+    "SET p1 = true, p2 = 42, p3 = 'A text that is somewhat longer than the other one', "
+    "p4 = 'A short text', p5 = 234.434, p6 = 11.11, p7 = false"
+)
+PAIR = "(SELECT FROM Person WHERE id = ?)"
+# Scripts for what takes more than one statement, or uses two parameters in one of them.
+SCRIPTS = {
+    "add_big": ([f"CREATE VERTEX Big {BIG}"], ()),
+    "add_100_big": (
+        ["BEGIN", "FOREACH ($i IN ?) {", f"CREATE VERTEX Big {BIG};", "}", "COMMIT"],
+        (),
+    ),
+    "add_friend": (
+        [
+            "BEGIN",
+            f"LET made = CREATE EDGE VISITS FROM {PAIR} TO {PAIR}",
+            "COMMIT",
+            "SELECT out.id AS source, @class AS type, in.id AS target FROM $made",
+        ],
+        ("source", "target"),
+    ),
+    "add_friend_only": ([f"CREATE EDGE CALLS FROM {PAIR} TO {PAIR}"], ("source", "target")),
+    "add_pattern": (
+        [
+            "BEGIN",
+            "LET one = CREATE VERTEX V",
+            "LET other = CREATE VERTEX V",
+            "CREATE EDGE MEETS FROM $one TO $other",
+            "COMMIT",
+        ],
+        (),
+    ),
+}
+ENDS_SUMS = "SELECT count(*) AS n, sum(out.id) AS source, sum(in.id) AS target FROM"
+POKEC_PROOFS = {
+    "add_person": "SELECT count(*) AS n, sum(id) AS total FROM Guest",
+    "add_empty": "SELECT count(*) AS n FROM V",
+    "add_big": "SELECT count(*) AS n, sum(p2) AS total FROM L1 WHERE @this INSTANCEOF 'L7'",
+    "add_friend": f"{ENDS_SUMS} VISITS",
+    "add_friend_only": f"{ENDS_SUMS} CALLS",
+    "add_pattern": "SELECT count(*) AS n FROM MEETS",
+    "change": "SELECT count(*) AS n, sum(id) AS total FROM Person WHERE extra = -1",
+}
+POKEC_PROOFS |= {"add_100_big": POKEC_PROOFS["add_big"], "change_any": POKEC_PROOFS["change"]}
+
 
 class Session(Client):
     def __init__(self, address: str):
@@ -72,9 +207,9 @@ class Session(Client):
         body = {"command": query, "parameters": parameters, "returnExecutionPlan": False}
         return self.post(f"command/{DATABASE}/sql", body)
 
-    def script(self, lines: list[str], parameters: list) -> None:
+    def script(self, lines: list[str], parameters: list) -> list[dict]:
         operation = {"type": "script", "language": "sql", "script": lines, "parameters": parameters}
-        self.post(f"batch/{DATABASE}", {"transaction": False, "operations": [operation]})
+        return self.post(f"batch/{DATABASE}", {"transaction": False, "operations": [operation]})
 
     def totals(self):
         [people], [knows] = self.rows(TOTALS_PEOPLE), self.rows(TOTALS_KNOWS)
@@ -103,6 +238,29 @@ class Session(Client):
 
     def write_many(self, rows):
         self.script(ADD_MANY, [rows])
+
+    def pokec(self, id, given):
+        if id in SCRIPTS:
+            lines, names = SCRIPTS[id]
+            parameters = [given[name] for name in names]
+            if id == "add_100_big":
+                parameters = [list(range(100))]
+            found = self.script(lines, parameters)
+            if id != "add_friend":
+                return []
+        else:
+            found = self.rows(POKEC[id], **given)
+        if id == "add_person":
+            return [[row["id"]] for row in found]
+        # Rows are maps. The names of the columns are in the order that the checks expect.
+        return [[value for key, value in row.items() if not key.startswith("@")] for row in found]
+
+    def pokec_proof(self, id):
+        query = POKEC_PROOFS[id]
+        # Counting nothing gives no row, and a sum of nothing is left out of it.
+        found = self.rows(query)
+        columns = re.findall(r" AS (\w+)", query)
+        return [found[0].get(name, 0) if found else 0 for name in columns]
 
     def close(self) -> None:
         self.session.close()
@@ -175,6 +333,15 @@ class OrientDB(System):
         self.address = f"http://127.0.0.1:{port_of(self.box, 2480)}"
         ready = f"{self.address}/database/{DATABASE}"
         wait_until(lambda: requests.get(ready, auth=LOGIN, timeout=60).ok, 180)
+
+    def prepare_writes(self):
+        session = self.connect()
+        for name in ("Guest", *(f"L{number}" for number in range(1, 8))):
+            session.rows(f"CREATE CLASS {name} EXTENDS V")
+        session.rows("CREATE CLASS Big EXTENDS L1, L2, L3, L4, L5, L6, L7")
+        for name in ("VISITS", "CALLS", "MEETS"):
+            session.rows(f"CREATE CLASS {name} EXTENDS E")
+        session.close()
 
     def connect(self):
         return Session(self.address)

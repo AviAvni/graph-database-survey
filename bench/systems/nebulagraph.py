@@ -76,11 +76,97 @@ WITHIN = (
     "YIELD DISTINCT id($$) AS other | YIELD count(*), sum($-.other)"
 )
 
+# The questions of bench/pokec.py. Ids go into GO, FETCH and FIND PATH through a pipe.
+FROM = "YIELD $id AS id | GO {} FROM $-.id OVER KNOWS "
+DETAILS = "id($$) AS id, $$.Person.name AS name, $$.Person.age AS age, $$.Person.city AS city"
+PERSON = "id(n), n.Person.name, n.Person.age, n.Person.city"
+ADULTS = "WHERE $$.Person.age >= 18 "
+ENDS = "YIELD $source AS source, $target AS target | "
+PATHS = "FIND SHORTEST PATH FROM $-.source TO $-.target OVER KNOWS UPTO {} STEPS "
+IDS = "YIELD path AS p | YIELD [n IN nodes($-.p) | id(n)]"
+POKEC = {
+    "person": "YIELD $id AS id | FETCH PROP ON Person $-.id YIELD id(vertex), "
+    "properties(vertex).name, properties(vertex).age, properties(vertex).city",
+    "person_later": f"MATCH (n:Person) WITH n WHERE id(n) == $id RETURN {PERSON}",
+    "any_friend": f"{FROM.format('1 STEPS')}YIELD {DETAILS} | LIMIT 1",
+    "ages": "MATCH (n:Person) RETURN n.Person.age, count(*)",
+    "ages_adults": "MATCH (n:Person) WHERE n.Person.age >= 18 RETURN n.Person.age, count(*)",
+    "ages_distinct": "MATCH (n:Person) RETURN count(DISTINCT n.Person.age)",
+    "count": "MATCH (n:Person) RETURN count(n), count(n.Person.age)",
+    "age_range": "MATCH (n:Person) RETURN min(n.Person.age), max(n.Person.age), avg(n.Person.age)",
+    "mutual": f"{FROM.format('1 STEPS')}YIELD id($$) AS other, properties(edge).since AS one "
+    "| GO FROM $-.other OVER KNOWS WHERE id($$) == $id "
+    "YIELD $-.one, $-.other, properties(edge).since",
+    # MATCH, unlike GO, does not use a relationship twice on one path.
+    "pattern": "MATCH (a:Person)-[:KNOWS]->()-[:KNOWS]->()-[:KNOWS]->()<-[:KNOWS]-(n:Person) "
+    f"WHERE id(a) == $id RETURN {PERSON} LIMIT 1",
+    "path": f"{ENDS}{PATHS.format(15)}{IDS} | LIMIT 1",
+    "all_paths": f"{ENDS}{PATHS.format(2)}{IDS}",
+    # FIND PATH takes conditions on relationships only, and shortestPath() in MATCH applies the
+    # WHERE to the path that it has already found, which gives wrong answers. That leaves all
+    # paths, the shortest first.
+    "path_adults": "MATCH p = (a:Person)-[:KNOWS*..15]->(b:Person) "
+    "WHERE id(a) == $source AND id(b) == $target AND all(n IN nodes(p) WHERE n.Person.age >= 18) "
+    "RETURN [n IN nodes(p) | id(n)] AS ids, length(p) AS steps ORDER BY steps LIMIT 1",
+    "change": "UPDATE VERTEX ON Person {id} SET extra = -1",
+    "change_any": Unsupported("An update has to name the tag that it changes."),
+    "add_pattern": Unsupported(
+        "Every node needs a tag, and without transactions two nodes and a relationship cannot "
+        "be added in one."
+    ),
+    "add_empty": Unsupported("Every node needs a tag, which is its label."),
+    "add_100_big": Unsupported(
+        "NebulaGraph has no transactions, so 100 nodes cannot be added in one."
+    ),
+}
+for steps in (1, 2, 3, 4):
+    for adults in (False, True):
+        name = f"exact_{steps}{'_adults' if adults else ''}"
+        if steps < 3:
+            # On one or two steps no relationship can come twice, so GO means the same.
+            only = ADULTS if adults else ""
+            distinct = "DISTINCT " if steps > 1 else ""
+            POKEC[name] = f"{FROM.format(f'{steps} STEPS')}{only}YIELD {distinct}id($$)"
+        else:
+            path = "()-[:KNOWS]->" * (steps - 1)
+            only = " AND n.Person.age >= 18" if adults else ""
+            POKEC[name] = (
+                f"MATCH (a:Person)-[:KNOWS]->{path}(n:Person) WHERE id(a) == $id{only} "
+                "RETURN DISTINCT id(n)"
+            )
+for steps, adults, details in (
+    *((2, adults, details) for details in (False, True) for adults in (False, True)),
+    (3, True, True),
+    (4, True, True),
+):
+    name = f"up_to_{steps}{'_adults' if adults else ''}{'_details' if details else ''}"
+    only = ADULTS if adults else ""
+    returned = DETAILS if details else "id($$)"
+    POKEC[name] = f"{FROM.format(f'1 TO {steps} STEPS')}{only}YIELD DISTINCT {returned}"
+
+# New vertices need an id of their own, which the client gives. People have the ids below this.
+NEW = 10**9
+BIG_VALUES = (
+    "true", "42", '"A text that is somewhat longer than the other one"', '"A short text"',
+    "234.434", "11.11", "false",
+)  # fmt: skip
+BIG_TYPES = ("bool", "int", "string", "string", "double", "double", "bool")
+BIG_TAGS = ", ".join(f"L{number}(p{number})" for number in range(1, 8))
+BETWEEN = "MATCH (a:Person)-[e:{}]->(b:Person) RETURN count(e), sum(id(a)), sum(id(b))"
+POKEC_PROOFS = {
+    "add_person": "MATCH (n:Guest) RETURN count(n), sum(n.Guest.id)",
+    "add_big": "MATCH (n:L1) WHERE n.L7.p7 == false RETURN count(n), sum(n.L2.p2)",
+    "add_friend": BETWEEN.format("VISITS"),
+    "add_friend_only": BETWEEN.format("CALLS"),
+    "change": "MATCH (n:Person) WHERE n.Person.extra == -1 RETURN count(n), sum(id(n))",
+}
+
 
 class Graph(Client):
     def __init__(self, port: int):
         self.pool = ConnectionPool()
         assert self.pool.init([("127.0.0.1", port)], Config())
+        self.added = 0
         self.session = self.pool.get_session("root", "nebula")
 
     def use(self) -> "Graph":
@@ -152,6 +238,42 @@ class Graph(Client):
         raise Unsupported(
             "NebulaGraph has no transactions, so 1,000 people cannot be added in one."
         )
+
+    def pokec(self, id, given):
+        if id == "add_person":
+            self.added += 1  # numbers repeat among the guests, so they cannot be vertex ids
+            vid = NEW + self.added
+            # Two statements in one request, which answers with what the second one finds.
+            return self.rows(
+                f"INSERT VERTEX Guest(id) VALUES {vid}:({given['id']}); "
+                f"FETCH PROP ON Guest {vid} YIELD properties(vertex).id"
+            )
+        if id == "add_big":
+            self.added += 1
+            values = ", ".join(BIG_VALUES)
+            vid = 2 * NEW + self.added
+            return self.rows(f"INSERT VERTEX {BIG_TAGS} VALUES {vid}:({values})")
+        if id == "add_friend":
+            source, target = given["source"], given["target"]
+            return self.rows(
+                f"INSERT EDGE VISITS() VALUES {source}->{target}:(); "
+                f"FETCH PROP ON VISITS {source}->{target} "
+                "YIELD src(edge), type(edge), dst(edge)"
+            )
+        if id == "add_friend_only":
+            return self.rows(f"INSERT EDGE CALLS() VALUES {given['source']}->{given['target']}:()")
+        query = POKEC[id]
+        if isinstance(query, Unsupported):
+            raise query
+        if id == "change":
+            return self.rows(query.format(id=int(given["id"])))
+        found = self.rows(query, **given)
+        return [row[:1] for row in found] if id == "path_adults" else found
+
+    def pokec_proof(self, id):
+        if isinstance(query := POKEC.get(id), Unsupported):
+            raise query
+        return self.rows(POKEC_PROOFS[id])[0]
 
     def close(self) -> None:
         self.session.release()
@@ -240,6 +362,40 @@ class NebulaGraph(System):
             "run", "--rm", "--label", LABEL, "--network", self.network,
             "-v", f"{self.files}:/data:ro", IMPORTER, "--config", "/data/import.yaml",
         )  # fmt: skip
+        client.close()
+
+    def prepare_writes(self):
+        client = self.connect()
+
+        def done(statement: str) -> bool:
+            client.rows(statement)  # raises until the services have heard of the schema
+            return True
+
+        big = [f"CREATE TAG L{n}(p{n} {kind})" for n, kind in enumerate(BIG_TYPES, 1)]
+        statements = [
+            "CREATE TAG Guest(id int)",
+            *big,
+            "CREATE EDGE VISITS()",
+            "CREATE EDGE CALLS()",
+            "ALTER TAG Person ADD (extra int NULL)",
+            "CREATE TAG INDEX guest ON Guest()",
+            "CREATE TAG INDEX big ON L1()",
+        ]
+        for statement in statements:
+            wait_until(lambda statement=statement: done(statement), 90)
+        # Each service learns of the schema at its next heartbeat. A vertex and edges that use
+        # all of it, and are removed again, show that they all have.
+        tags = f"Guest(id), {BIG_TAGS}, Person(name, age, city, extra)"
+        values = ", ".join(("0", *BIG_VALUES, '""', "0", '""', "0"))
+        for statement in (
+            f"INSERT VERTEX {tags} VALUES 0:({values})",
+            "INSERT EDGE VISITS() VALUES 0->0:()",
+            "INSERT EDGE CALLS() VALUES 0->0:()",
+            "MATCH (n:Guest) RETURN count(n)",
+            "MATCH (n:L1) RETURN count(n)",
+        ):
+            wait_until(lambda statement=statement: done(statement), 90)
+        client.rows("DELETE VERTEX 0 WITH EDGE")
         client.close()
 
     def connect(self):

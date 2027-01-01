@@ -13,9 +13,17 @@ from gremlin_python.driver.client import Client as ScriptClient
 from gremlin_python.driver.driver_remote_connection import DriverRemoteConnection
 from gremlin_python.process.anonymous_traversal import traversal
 from gremlin_python.process.graph_traversal import __
-from gremlin_python.process.traversal import Column, P, Scope
+from gremlin_python.process.traversal import Column, P, Scope, T
 
-from bench.system import Client, System, container, docker, port_of, size_inside
+from bench.system import (
+    Client,
+    System,
+    Unsupported,
+    container,
+    docker,
+    port_of,
+    size_inside,
+)
 from probes.common import wait_until
 
 IMAGE = (
@@ -53,6 +61,193 @@ PART = 250
 def sums(found):
     """How many values, and their sum."""
     return found.fold().project("count", "sum").by(__.count(Scope.local)).by(__.sum_(Scope.local))
+
+
+# The questions of bench/pokec.py, as Gremlin traversals. Their results are maps with the keys in
+# the order of the columns, or lists, or single values.
+def person(g, id: int):
+    return g.V().has("Person", "id", id)
+
+
+def details(found):
+    return found.project("id", "name", "age", "city").by("id").by("name").by("age").by("city")
+
+
+def adults(found):
+    return found.has("age", P.gte(18))
+
+
+def ages(found):
+    counted = found.group_count().by("age").unfold()
+    return counted.project("age", "people").by(Column.keys).by(Column.values)
+
+
+def step(found, number: int):
+    """One hop that keeps its edge, to compare it with others."""
+    return found.out_e("KNOWS").as_(f"e{number}").in_v()
+
+
+def exact(id: int, g, steps: int, only_adults: bool):
+    """A path may not use an edge twice. For three steps and four, hops that could be the same
+    edge are compared."""
+    found = person(g, id)
+    for number in range(1, steps + 1):
+        if steps < 3:
+            found = found.out("KNOWS")
+        elif number < 3:
+            found = step(found, number)
+        else:
+            found = found.out_e("KNOWS")
+            for earlier in range(1, number - 1):
+                found = found.where(P.neq(f"e{earlier}"))
+            found = found.as_(f"e{number}").in_v()
+    if only_adults:
+        found = adults(found)
+    return (found.dedup() if steps > 1 else found).values("id")
+
+
+def up_to(id: int, g, steps: int, only_adults: bool, with_details: bool):
+    found = person(g, id).repeat(__.out("KNOWS").dedup()).times(steps).emit().dedup()
+    if only_adults:
+        found = adults(found)
+    return details(found) if with_details else found.values("id")
+
+
+def pattern(g, id: int):
+    found = step(step(person(g, id), 1), 2)
+    found = found.out_e("KNOWS").where(P.neq("e1")).as_("e3").in_v().in_e("KNOWS")
+    for number in (1, 2, 3):
+        found = found.where(P.neq(f"e{number}"))
+    return details(found.out_v().limit(1))
+
+
+def path(g, source: int, target: int, only_adults: bool = False):
+    """A breadth first search, like distance(). It gives the ids on the way, or nothing."""
+    start, hop = person(g, source), __.out("KNOWS")
+    if only_adults:
+        start, hop = adults(start), adults(hop)
+    found = start.repeat(hop.dedup()).until(__.has("id", target)).limit(1).path().by("id")
+    return found.where(__.count(Scope.local).is_(P.lte(16)))
+
+
+def all_paths(g, source: int, target: int):
+    """All shortest paths of at most two steps: coalesce() goes on to two only without one."""
+    one = __.out("KNOWS").has("id", target)
+    two = __.out("KNOWS").out("KNOWS").has("id", target)
+    return person(g, source).coalesce(one, two).path().by("id")
+
+
+def befriend(g, source: int, target: int, label: str):
+    return person(g, source).as_("a").V().has("Person", "id", target).add_e(label).from_("a")
+
+
+def add_friend(g, source: int, target: int):
+    found = befriend(g, source, target, "VISITS").project("source", "type", "target")
+    return found.by(__.out_v().values("id")).by(T.label).by(__.in_v().values("id"))
+
+
+BIG_LABELS = Unsupported("A node has exactly one label here, and this needs seven.")
+POKEC = {
+    "person": lambda g, id: details(person(g, id)),
+    "person_later": lambda g, id: details(g.V().has_label("Person").where(__.has("id", id))),
+    "any_friend": lambda g, id: details(person(g, id).out("KNOWS").limit(1)),
+    "ages": lambda g: ages(g.V().has_label("Person")),
+    "ages_adults": lambda g: ages(adults(g.V().has_label("Person"))),
+    "ages_distinct": lambda g: g.V().has_label("Person").values("age").dedup().count(),
+    "count": lambda g: (
+        g.V()
+        .fold()
+        .project("people", "aged")
+        .by(__.count(Scope.local))
+        .by(__.unfold().values("age").count())
+    ),
+    "age_range": lambda g: (
+        g.V()
+        .has_label("Person")
+        .values("age")
+        .fold()
+        .project("low", "high", "mean")
+        .by(__.unfold().min_())
+        .by(__.unfold().max_())
+        .by(__.unfold().mean())
+    ),
+    "mutual": lambda g, id: (
+        person(g, id)
+        .as_("n")
+        .out_e("KNOWS")
+        .as_("one")
+        .in_v()
+        .as_("m")
+        .out_e("KNOWS")
+        .as_("two")
+        .in_v()
+        .where(P.eq("n"))
+        .select("one", "m", "two")
+        .by("since")
+        .by("id")
+        .by("since")
+    ),
+    "pattern": pattern,
+    "path": path,
+    "path_adults": lambda g, source, target: path(g, source, target, only_adults=True),
+    "all_paths": all_paths,
+    "add_person": lambda g, id: g.add_v("Guest").property("id", id).values("id"),
+    "add_empty": lambda g: g.add_v(),
+    "add_big": BIG_LABELS,
+    "add_100_big": BIG_LABELS,
+    "add_friend": add_friend,
+    "add_friend_only": lambda g, source, target: befriend(g, source, target, "CALLS"),
+    "add_pattern": lambda g: g.add_v().as_("a").add_v().add_e("MEETS").from_("a"),
+    "change": lambda g, id: person(g, id).property("extra", -1),
+    # The index on the id belongs to the label, so this looks at every vertex.
+    "change_any": lambda g, id: g.V().has("id", id).property("extra", -1),
+}
+for steps in (1, 2, 3, 4):
+    for only in (False, True):
+        name = f"exact_{steps}{'_adults' if only else ''}"
+        POKEC[name] = lambda g, id, steps=steps, only=only: exact(id, g, steps, only)
+for steps, only, all_of in (
+    *((2, only, all_of) for all_of in (False, True) for only in (False, True)),
+    (3, True, True),
+    (4, True, True),
+):
+    name = f"up_to_{steps}{'_adults' if only else ''}{'_details' if all_of else ''}"
+    POKEC[name] = lambda g, id, steps=steps, only=only, all_of=all_of: up_to(
+        id, g, steps, only, all_of
+    )
+
+
+def between(g, label: str):
+    found = g.E().has_label(label).fold().project("count", "source", "target")
+    found = found.by(__.count(Scope.local))
+    for end in (__.unfold().out_v(), __.unfold().in_v()):
+        found = found.by(__.coalesce(end.values("id").sum_(), __.constant(0)))
+    return found
+
+
+def numbers(found):
+    """How many ids there are, and their sum."""
+    found = found.values("id").fold().project("count", "sum").by(__.count(Scope.local))
+    return found.by(__.coalesce(__.unfold().sum_(), __.constant(0)))
+
+
+POKEC_PROOFS = {
+    "add_person": lambda g: numbers(g.V().has_label("Guest")),
+    "add_empty": lambda g: g.V().count(),
+    "add_friend": lambda g: between(g, "VISITS"),
+    "add_friend_only": lambda g: between(g, "CALLS"),
+    "add_pattern": lambda g: g.E().has_label("MEETS").count(),
+    "change": lambda g: numbers(g.V().has_label("Person").has("extra", -1)),
+}
+POKEC_PROOFS["change_any"] = POKEC_PROOFS["change"]
+WRITES_SCHEMA = """
+m = graph.openManagement()
+m.makePropertyKey('extra').dataType(Integer.class).make()
+m.makeVertexLabel('Guest').make()
+['VISITS', 'CALLS', 'MEETS'].each { m.makeEdgeLabel(it).make() }
+m.commit()
+1
+"""
 
 
 class Graph(Client):
@@ -133,6 +328,25 @@ class Graph(Client):
             self.session.submit(ADD, {"rows": rows[start : start + PART]}).all().result()
         self.session.submit("graph.tx().commit()").all().result()
 
+    def pokec(self, id, given):
+        question = POKEC[id]
+        if isinstance(question, Unsupported):
+            raise question
+        found = question(self.g, **given)
+        if id in ("add_empty", "add_friend_only", "add_pattern", "change", "change_any"):
+            found.iterate()
+            return []
+        rows = found.to_list()
+        if id in ("path", "path_adults", "all_paths"):
+            return [[list(one.objects)] for one in rows]
+        return [list(row.values()) if isinstance(row, dict) else [row] for row in rows]
+
+    def pokec_proof(self, id):
+        if isinstance(POKEC[id], Unsupported):
+            raise POKEC[id]
+        row = POKEC_PROOFS[id](self.g).next()
+        return list(row.values()) if isinstance(row, dict) else [row]
+
     def close(self) -> None:
         if self.session:
             self.session.close()
@@ -202,6 +416,9 @@ class JanusGraph(System):
         self.script(SCHEMA + "1")
         # The server stops a script after 30 seconds unless the request asks for longer.
         self.script(f"g.io('/files/{people.name}').read().iterate()", timeout=1200)
+
+    def prepare_writes(self):
+        self.script(WRITES_SCHEMA)
 
     def connect(self):
         return Graph(self.address)

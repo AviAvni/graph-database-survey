@@ -168,6 +168,15 @@ class TooSlow(Exception):
     pass
 
 
+# "all_paths" for a system that has no search for all shortest paths. With at most two steps it is
+# no work to take every path and keep the shortest.
+ALL_PATHS = (
+    "MATCH p = (a:Person {id: $source})-[:KNOWS*1..2]->(b:Person {id: $target}) "
+    "WITH collect(p) AS paths, min(length(p)) AS least UNWIND paths AS path "
+    "WITH path, least WHERE length(path) = least RETURN [n IN nodes(path) | n.id]"
+)
+
+
 def digest(rows: list) -> list:
     """Stands for rows in any order, which can be many: their number, and a checksum."""
     lines = sorted(json.dumps(row, separators=(",", ":")) for row in rows)
@@ -218,6 +227,7 @@ class Asking:
         self.cases = json.loads((data / "pokec.json").read_text())
         self.links = Links(data / "links.bin")
         self.system, self.alive = system, alive
+        self.ready, self.ready_to_write = False, False
 
     def check_answer(self, id: str, given: dict, expected, rows: list) -> None:
         rows = plain(rows)
@@ -232,8 +242,8 @@ class Asking:
             check(given, expected, digest(rows))
 
     def check_any(self, id: str, given: dict, possible: bool, rows: list) -> None:
-        if not rows or not possible:
-            check(given, possible, bool(rows))
+        check(given, int(possible), len(rows))
+        if not rows:
             return
         [[answer, name, age, city]] = rows
         right = [f"Person {answer}", self.links.age[answer - 1]] == [name, age] and city
@@ -297,6 +307,12 @@ class Asking:
 
     def run(self, workload: str) -> dict:
         id = workload.removeprefix("pokec_")
+        if not self.ready:
+            self.system.allow_long_answers()
+            self.ready = True
+        if workload in WRITES and not self.ready_to_write:
+            self.system.prepare_writes()
+            self.ready_to_write = True
         client = self.system.connect()
         found = self.write(client, id) if workload in WRITES else self.read(client, id)
         client.close()

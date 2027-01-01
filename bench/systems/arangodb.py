@@ -14,6 +14,7 @@ from bench.system import (
     Client,
     Retry,
     System,
+    Unsupported,
     container,
     docker,
     port_of,
@@ -83,6 +84,91 @@ FOR a IN Person FILTER a.id == @id
         RETURN b.id
 """
 
+# The questions of bench/pokec.py. A traversal uses no edge twice on one path, as asked.
+PERSON = "[n.id, n.name, n.age, n.city]"
+ONE = "FOR n IN Person FILTER n.id == @id"
+FROM = "FOR a IN Person FILTER a.id == @id"
+ENDS = "FOR a IN Person FILTER a.id == @source FOR b IN Person FILTER b.id == @target"
+AGES = "COLLECT age = n.age WITH COUNT INTO people RETURN [age, people]"
+POKEC = {
+    "person": f"{ONE} RETURN {PERSON}",
+    # A filter already comes after the loop that names all people, so there is no other way.
+    "person_later": f"{ONE} RETURN {PERSON}",
+    "any_friend": f"{FROM} FOR n IN OUTBOUND a KNOWS LIMIT 1 RETURN {PERSON}",
+    "ages": f"FOR n IN Person {AGES}",
+    "ages_adults": f"FOR n IN Person FILTER n.age >= 18 {AGES}",
+    "ages_distinct": "FOR n IN Person COLLECT AGGREGATE ages = COUNT_DISTINCT(n.age) RETURN [ages]",
+    "count": "FOR n IN Person COLLECT AGGREGATE people = COUNT(1), "
+    "aged = SUM(n.age == null ? 0 : 1) RETURN [people, aged]",
+    "age_range": "FOR n IN Person COLLECT AGGREGATE low = MIN(n.age), high = MAX(n.age), "
+    "mean = AVERAGE(n.age) RETURN [low, high, mean]",
+    "mutual": f"{ONE} FOR m, one IN OUTBOUND n KNOWS "
+    "FOR two IN KNOWS FILTER two._from == m._id AND two._to == n._id "
+    "RETURN [one.since, m.id, two.since]",
+    "pattern": f"{FROM} FOR end, edge, path IN 3..3 OUTBOUND a KNOWS "
+    "FOR n, back IN INBOUND end KNOWS FILTER back._id NOT IN path.edges[*]._id "
+    f"LIMIT 1 RETURN {PERSON}",
+    # The vertices of one shortest path, which are at most one more than its steps.
+    "path": f"{ENDS} "
+    "LET ids = (FOR v IN OUTBOUND SHORTEST_PATH a TO b KNOWS RETURN v.id) "
+    "FILTER LENGTH(ids) > 0 AND LENGTH(ids) <= 16 RETURN [ids]",
+    # SHORTEST_PATH takes no filter. A breadth-first traversal does, and finds a shortest one.
+    "path_adults": f"{ENDS} "
+    'FOR v, edge, path IN 1..15 OUTBOUND a KNOWS OPTIONS {order: "bfs", uniqueVertices: "global"} '
+    "FILTER path.vertices[*].age ALL >= 18 "
+    "FILTER v._id == b._id LIMIT 1 RETURN [path.vertices[*].id]",
+    "all_paths": f"{ENDS} "
+    "FOR path IN OUTBOUND ALL_SHORTEST_PATHS a TO b KNOWS "
+    "FILTER LENGTH(path.edges) <= 2 RETURN [path.vertices[*].id]",
+    "add_person": "INSERT {id: @id} INTO Guest RETURN [NEW.id]",
+    "add_friend": f"{ENDS} "
+    "INSERT {_from: a._id, _to: b._id} INTO VISITS "
+    "RETURN [a.id, PARSE_IDENTIFIER(NEW._id).collection, b.id]",
+    "add_friend_only": f"{ENDS} INSERT {{_from: a._id, _to: b._id}} INTO CALLS",
+    "change": f"{ONE} UPDATE n WITH {{extra: -1}} IN Person",
+}
+for steps in (1, 2, 3, 4):
+    for adults in (False, True):
+        name = f"exact_{steps}{'_adults' if adults else ''}"
+        POKEC[name] = (
+            f"{FROM} FOR n IN {steps}..{steps} OUTBOUND a KNOWS "
+            f"{'FILTER n.age >= 18 ' if adults else ''}"
+            f"RETURN {'DISTINCT ' if steps > 1 else ''}[n.id]"
+        )
+# A search that visits every person once would never come back to the first one, who belongs to
+# the answer if a path returns to them. So these follow every path.
+for name, steps, adults, returned in (
+    ("up_to_2", 2, False, "[n.id]"),
+    ("up_to_2_adults", 2, True, "[n.id]"),
+    ("up_to_2_details", 2, False, PERSON),
+    ("up_to_2_adults_details", 2, True, PERSON),
+    ("up_to_3_adults_details", 3, True, PERSON),
+    ("up_to_4_adults_details", 4, True, PERSON),
+):
+    POKEC[name] = (
+        f"{FROM} FOR n IN 1..{steps} OUTBOUND a KNOWS "
+        f"{'FILTER n.age >= 18 ' if adults else ''}RETURN DISTINCT {returned}"
+    )
+# A document is in exactly one collection, and a query has to name the collections that it reads.
+NO_BARE_NODE = Unsupported("Every node is in a collection, which is its label, so none is without.")
+ONE_LABEL = Unsupported("A node has exactly one label here, its collection, and this needs seven.")
+POKEC |= {
+    "add_empty": NO_BARE_NODE,
+    "add_pattern": NO_BARE_NODE,
+    "add_big": ONE_LABEL,
+    "add_100_big": ONE_LABEL,
+    "change_any": Unsupported("A query has to name the collection that it searches."),
+}
+POKEC_PROOFS = {
+    "add_person": "FOR n IN Guest COLLECT AGGREGATE c = COUNT(1), s = SUM(n.id) RETURN [c, s]",
+    "add_friend": "FOR e IN VISITS COLLECT AGGREGATE c = COUNT(1), "
+    "a = SUM(DOCUMENT(e._from).id), b = SUM(DOCUMENT(e._to).id) RETURN [c, a, b]",
+    "add_friend_only": "FOR e IN CALLS COLLECT AGGREGATE c = COUNT(1), "
+    "a = SUM(DOCUMENT(e._from).id), b = SUM(DOCUMENT(e._to).id) RETURN [c, a, b]",
+    "change": "FOR n IN Person FILTER n.extra == -1 "
+    "COLLECT AGGREGATE c = COUNT(1), s = SUM(n.id) RETURN [c, s]",
+}
+
 
 def database(port: int):
     # The watcher stops slow requests, so the client's own limit is set above its limits.
@@ -139,6 +225,17 @@ class Connection(Client):
 
     def known_nearest(self, id, vector):
         return self.rows(KNOWN_NEAREST, id=id, vector=vector)
+
+    def pokec(self, id, given):
+        query = POKEC[id]
+        if isinstance(query, Unsupported):
+            raise query
+        return self.rows(query, **given)
+
+    def pokec_proof(self, id):
+        if isinstance(query := POKEC[id], Unsupported):
+            raise query
+        return self.rows(POKEC_PROOFS[id])[0]
 
     def close(self) -> None:
         self.client.close()
@@ -221,6 +318,11 @@ class ArangoDB(System):
         index = {"type": "vector", "fields": ["vector"], "params": params}
         made = db.collection("Person").add_index(index, formatter=False)
         assert made.get("trainingState") == "ready", made
+
+    def prepare_writes(self):
+        db = database(self.port)[1]
+        for name, edge in (("Guest", False), ("VISITS", True), ("CALLS", True)):
+            db.create_collection(name, edge=edge, sync=self.synced_now)
 
     def connect(self):
         return Connection(self.port)

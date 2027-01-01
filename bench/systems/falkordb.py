@@ -17,6 +17,7 @@ from bench.system import (
     WHOLE,
     CypherClient,
     System,
+    Unsupported,
     container,
     docker,
     in_parts,
@@ -53,6 +54,14 @@ class Graph(CypherClient):
     TEXT = CYPHER | {
         "shortest_path": "MATCH (a:Person {id: $source}), (b:Person {id: $target}) "
         "RETURN length(shortestPath((a)-[:KNOWS*]->(b)))"
+    }
+
+    POKEC = {
+        "path": "MATCH (a:Person {id: $source}), (b:Person {id: $target}) "
+        "WITH shortestPath((a)-[:KNOWS*..15]->(b)) AS p RETURN [n IN nodes(p) | n.id]",
+        "path_adults": Unsupported(
+            "Its shortest path search has no condition on the people along the way."
+        ),
     }
 
     def __init__(self, port: int):
@@ -96,6 +105,7 @@ class FalkorDB(System):
     defaults = "Commits are kept in memory and saved by periodic snapshots."
     sync = "option"
     synced = "appendonly yes, appendfsync always"
+    note = "For the questions about Pokec, the limit of 10,000 rows in one answer is lifted."
     width = 10
     vectors = "HNSW with M 16, efConstruction 200 and efRuntime 10, the defaults"
 
@@ -131,6 +141,12 @@ class FalkorDB(System):
         """The image lets 25 queries wait and refuses more."""
         connection = Connection(port=self.port)
         connection.config_set("MAX_QUEUED_QUERIES", 1000)
+        connection.connection.close()
+
+    def allow_long_answers(self):
+        """An answer ends after 10,000 rows by default, without an error."""
+        connection = Connection(port=self.port)
+        connection.config_set("RESULTSET_SIZE", -1)
         connection.connection.close()
 
     def add_vectors(self, vectors):

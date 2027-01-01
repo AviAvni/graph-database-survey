@@ -5,11 +5,21 @@
 """Apache AGE, an extension of PostgreSQL."""
 
 import json
+import re
 from contextlib import contextmanager
 
 import psycopg
 
-from bench.system import CYPHER, CypherClient, System, container, port_of, size_inside
+from bench.pokec import CYPHER as POKEC
+from bench.system import (
+    CYPHER,
+    CypherClient,
+    System,
+    Unsupported,
+    container,
+    port_of,
+    size_inside,
+)
 from probes.common import wait_until
 
 IMAGE = (
@@ -46,6 +56,34 @@ INDEX = (
 )
 
 
+ONE_LABEL = Unsupported("A node has at most one label here, and this needs seven.")
+
+
+def indexed(query: str) -> str:
+    """The same question with the ids in a WHERE condition."""
+    conditions = []
+
+    def condition(found: re.Match) -> str:
+        name = found[1] or "a"
+        conditions.append(f"{name}.id = {found[3]}")
+        return f"({name}{found[2]})"
+
+    query = re.sub(r"\((\w*)((?::Person)?) \{id: (\$\w+)\}\)", condition, query)
+    if not conditions:
+        return query
+    start, clause, rest = re.split(r" (WHERE|RETURN|SET|CREATE) ", query, maxsplit=1)
+    clause = "AND" if clause == "WHERE" else clause
+    return f"{start} WHERE {' AND '.join(conditions)} {clause} {rest}"
+
+
+def paths(function: str, most: int) -> str:
+    """The SQL functions for shortest paths, which Cypher can call without the prefix "age_"."""
+    return (
+        "MATCH (a:Person), (b:Person) WHERE a.id = $source AND b.id = $target "
+        f"WITH {function}(a, b, 'KNOWS', 'out', 1, {most}) AS p RETURN [n IN nodes(p) | n.id]"
+    )
+
+
 class Connection(CypherClient):
     # The same questions. AGE uses an index on a property only for a WHERE condition, not for
     # {id: $id} in a pattern.
@@ -57,6 +95,16 @@ class Connection(CypherClient):
         "steps_3": TRAVERSAL.format(3),
         "write_single": "WITH $row AS row " + CREATE,
         "write_batch": "UNWIND $rows AS row " + CREATE,
+    }
+
+    POKEC = {id: indexed(query) for id, query in POKEC.items()} | {
+        "path": paths("shortest_path", 15),
+        "path_adults": Unsupported(
+            "Its shortest path search has no condition on the people along the way."
+        ),
+        "all_paths": paths("all_shortest_paths", 2),
+        "add_big": ONE_LABEL,
+        "add_100_big": ONE_LABEL,
     }
 
     def __init__(self, port: int):

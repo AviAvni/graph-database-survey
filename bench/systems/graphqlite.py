@@ -5,12 +5,23 @@
 """GraphQLite, an extension of SQLite, which is a library inside the program."""
 
 import csv
+import re
 import sqlite3
 from contextlib import contextmanager
 
 import graphqlite
 
-from bench.system import CYPHER, CypherClient, Retry, System, folder_size, in_portions
+from bench import pokec
+from bench.system import (
+    CYPHER,
+    CypherClient,
+    Retry,
+    System,
+    Unsupported,
+    folder_size,
+    in_portions,
+    numbers,
+)
 
 # The bulk import keeps a node's id as text, so ids are passed as text and turned back into numbers
 # to add them up.
@@ -52,6 +63,18 @@ class Connection(CypherClient):
         "RETURN distance, found",
     }
 
+    POKEC = {
+        "path": "CALL dijkstra($source, $target) YIELD path, distance, found "
+        "WITH path, distance, found WHERE found AND distance <= 15 RETURN path",
+        "path_adults": Unsupported(
+            "Its shortest path search has no condition on the people along the way."
+        ),
+    }
+    POKEC_PROOFS = {
+        id: re.sub(r"sum\((\w)\.id\)", r"sum(toInteger(\1.id))", query)
+        for id, query in pokec.PROOFS.items()
+    }
+
     def __init__(self, path: str, synced: bool, algorithms: bool = True):
         self.graph = open_database(path, synced)
         self.database = self.graph.connection.sqlite_connection
@@ -61,6 +84,9 @@ class Connection(CypherClient):
     def rows(self, query: str, **parameters) -> list[list]:
         found = self.graph.connection.cypher(query, parameters or None)
         return [list(row.values()) for row in found]
+
+    def pokec(self, id, given):
+        return numbers(super().pokec(id, {name: str(value) for name, value in given.items()}))
 
     def lookup(self, id):
         return super().lookup(str(id))

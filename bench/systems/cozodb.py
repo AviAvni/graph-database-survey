@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 from pycozo.client import Client as Database
 
-from bench.system import Client, System, folder_size, rows_of, split
+from bench.system import Client, System, Unsupported, folder_size, rows_of, split
 
 # CozoDB's language is CozoScript, a form of Datalog. A relation is a set, so every person that a
 # rule reaches is counted once.
@@ -59,6 +59,120 @@ reached[b] := *knows{source: $id, target: a}, *knows{source: a, target: b}
 :limit 10
 """
 CSV = "<~ CsvReader(url: 'file://{}', types: [{}], has_headers: true)"
+
+# The questions about Pokec. A stored relation is read by its key where the key is bound.
+PERSON = "*person{id, name, age, city}"
+ADULT = "*person{id: LAST, age}, age >= 18"
+DETAILS = "?[id, name, age, city]"
+
+
+def hops(*people: str) -> str:
+    return ", ".join(
+        f"*knows{{source: {source}, target: {target}}}"
+        for source, target in zip(people, people[1:], strict=False)
+    )
+
+
+# A rule body joins relations and may use one relationship in two places, which the question does
+# not allow. These conditions are about the paths of three and four steps.
+EXACT = {
+    1: hops("$id", "b"),
+    2: hops("$id", "b", "c"),
+    3: hops("$id", "b", "c", "d") + ", or(c != $id, d != b)",
+    4: hops("$id", "b", "c", "d", "e")
+    + ", or(c != $id, d != b), or(b != d, c != e), or(d != $id, e != b)",
+}
+
+
+def exactly(steps: int, adults: bool) -> str:
+    last = "bcde"[steps - 1]
+    only = ", " + ADULT.replace("LAST", last) if adults else ""
+    return f"?[{last}] := {EXACT[steps]}{only}"
+
+
+def reached(steps: int, adults: bool = False, details: bool = False) -> str:
+    """The rules of traversal(), which here keep the person if a path returns to them."""
+    rules = ["r1[b] := *knows{source: $id, target: b}"]
+    rules += [FOLLOW.format(step=step, previous=step - 1) for step in range(2, steps + 1)]
+    head = DETAILS if details else "?[id]"
+    body = f"r{steps}[id]"
+    if details:
+        body += f", {PERSON}" + (", age >= 18" if adults else "")
+    elif adults:
+        body += ", *person{id, age}, age >= 18"
+    return "\n".join([*rules, f"{head} := {body}"])
+
+
+BFS = """
+p[x, y, path] <~ ShortestPathBFS({edges}, s[], g[])
+?[path] := p[x, y, path], !is_null(path), length(path) <= 16
+"""
+POKEC = {
+    "person": f"{DETAILS} := id = $id, {PERSON}",
+    "person_later": f"{DETAILS} := {PERSON}, id == $id",
+    "any_friend": f"{DETAILS} := *knows{{source: $id, target: id}}, {PERSON}\n:limit 1",
+    "ages": "?[age, count(id)] := *person{id, age}",
+    "ages_adults": "?[age, count(id)] := *person{id, age}, age >= 18",
+    "ages_distinct": "?[count_unique(age)] := *person{id, age}",
+    "count": "?[count(id), count(age)] := *person{id, age}",
+    "age_range": "?[min(age), max(age), mean(age)] := *person{id, age}",
+    **{f"exact_{steps}": exactly(steps, False) for steps in EXACT},
+    **{f"exact_{steps}_adults": exactly(steps, True) for steps in EXACT},
+    "up_to_2": reached(2),
+    "up_to_2_adults": reached(2, adults=True),
+    "up_to_2_details": reached(2, details=True),
+    "up_to_2_adults_details": reached(2, adults=True, details=True),
+    "up_to_3_adults_details": reached(3, adults=True, details=True),
+    "up_to_4_adults_details": reached(4, adults=True, details=True),
+    "mutual": "?[out, m, back] := *knows{source: $id, target: m, since: out}, "
+    "*knows{source: m, target: $id, since: back}",
+    # The fourth relationship runs from the person who is asked for to d.
+    "pattern": f"{DETAILS} := {EXACT[3]}, {hops('id', 'd')}, id != c, "
+    f"or(id != b, d != c), or(id != $id, d != b), {PERSON}\n:limit 1",
+    "path": "s[] <- [[$source]]\ng[] <- [[$target]]" + BFS.format(edges="*knows[]"),
+    # The search takes a relation of relationships, so one with only the adults is made for it.
+    "path_adults": "adult[id] := *person{id, age}, age >= 18\n"
+    "friends[a, b] := *knows{source: a, target: b}, adult[a], adult[b]\n"
+    "s[x] := x = $source, adult[x]\ng[x] := x = $target, adult[x]" + BFS.format(edges="friends[]"),
+    "all_paths": """
+direct[x] := *knows{source: $source, target: $target}, x = 1
+one[path] := direct[_], path = [$source, $target]
+two[path] := *knows{source: $source, target: m}, *knows{source: m, target: $target},
+    path = [$source, m, $target]
+?[path] := one[path]
+?[path] := two[path], not direct[1]
+""",
+    # A pair of braces is a query, and the script is one transaction that answers with the last.
+    "add_person": "{?[id] <- [[$id]] :put guest {id}}\n{?[id] := id = $id, *guest{id}}",
+    "add_friend": """
+{?[source, target] := source = $source, target = $target, *person{id: source},
+    *person{id: target}
+ :put visits {source, target}}
+{?[source, kind, target] := source = $source, target = $target, kind = "visits",
+    *visits{source, target}}
+""",
+    "add_friend_only": """
+?[source, target] := source = $source, target = $target, *person{id: source}, *person{id: target}
+:put calls {source, target}
+""",
+    "change": "?[id, extra] := id = $id, *person{id}, extra = -1\n:update person {id => extra}",
+}
+PROOFS = {
+    "add_person": "?[count(id), sum(id)] := *guest{id}",
+    "add_friend": "?[count(source), sum(source), sum(target)] := *visits{source, target}",
+    "add_friend_only": "?[count(source), sum(source), sum(target)] := *calls{source, target}",
+    "change": "?[count(id), sum(id)] := *person{id, extra}, extra == -1",
+    "change_any": "?[count(id), sum(id)] := *person{id, extra}, extra == -1",
+}
+NO_NODE = "Data is rows in named relations with keys, so there is no node without one."
+ONE_RELATION = "A row belongs to one relation, and this needs a node with seven labels."
+UNSUPPORTED = {
+    "add_empty": NO_NODE,
+    "add_pattern": NO_NODE,
+    "add_big": ONE_RELATION,
+    "add_100_big": ONE_RELATION,
+    "change_any": "A query has to name the relation that it reads.",
+}
 
 
 class Connection(Client):
@@ -111,6 +225,16 @@ class Connection(Client):
 
     def known_nearest(self, id, vector):
         return [other for _, other in self.rows(KNOWN_NEAREST, id=id, vector=vector)]
+
+    def pokec(self, id, given):
+        if id in UNSUPPORTED:
+            raise Unsupported(UNSUPPORTED[id])
+        return self.rows(POKEC[id], **given)
+
+    def pokec_proof(self, id):
+        if id in UNSUPPORTED:
+            raise Unsupported(UNSUPPORTED[id])
+        return self.rows(PROOFS[id])[0]
 
 
 class CozoDB(System):
@@ -177,6 +301,17 @@ class CozoDB(System):
         main.rows(
             "::hnsw create person_vector:near "
             "{dim: 128, dtype: F32, fields: [v], distance: Cosine, m: 16, ef_construction: 100}"
+        )
+
+    def prepare_writes(self):
+        main = self.connect()
+        main.rows(":create guest {id: Int}")
+        main.rows(":create visits {source: Int, target: Int}")
+        main.rows(":create calls {source: Int, target: Int}")
+        # A relation has fixed columns, so the one for the new property is added here.
+        main.rows(
+            "?[id, name, age, city, extra] := *person{id, name, age, city}, extra = null\n"
+            ":replace person {id => name, age, city, extra: Int? default null}"
         )
 
     def connect(self):

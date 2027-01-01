@@ -4,6 +4,7 @@
 # ///
 """Apache HugeGraph, with RocksDB, the storage of its container image."""
 
+import functools
 import json
 import time
 from contextlib import contextmanager
@@ -16,6 +17,7 @@ from bench.system import (
     Client,
     Retry,
     System,
+    Unsupported,
     container,
     docker,
     in_parts,
@@ -68,6 +70,100 @@ rows.each { pid, name, age, city, friend, since ->
 # The traverser asks for a limit on the number of steps. The longest shortest path of the small
 # graph has 6. With a limit of 100 it ran out of memory on people who have no path.
 MAX_DEPTH = 15
+
+# The questions of bench/pokec.py, in Gremlin. Answers are maps with their keys in the order of
+# the columns, or lists.
+DETAILS = "project('id', 'name', 'age', 'city').by(id()).by('name').by('age').by('city')"
+PEOPLE = "g.V().hasLabel('Person')"
+ADULTS = "where(values('age').is(gte(18)))"
+AGES = ".groupCount().by('age').unfold().project('age', 'people').by(Column.keys).by(Column.values)"
+HOP = "outE('KNOWS').as('e{}').inV()"
+POKEC = {
+    "person": f"g.V(pid).{DETAILS}",
+    "person_later": f"{PEOPLE}.where(hasId(pid)).{DETAILS}",
+    "any_friend": f"g.V(pid).out('KNOWS').limit(1).{DETAILS}",
+    "ages": f"{PEOPLE}{AGES}",
+    "ages_adults": f"{PEOPLE}.{ADULTS}{AGES}",
+    "ages_distinct": f"{PEOPLE}.values('age').dedup().count()",
+    "count": "g.V().fold().project('people', 'aged').by(count(local))"
+    ".by(unfold().values('age').count())",
+    "age_range": f"{PEOPLE}.values('age').fold().project('low', 'high', 'mean')"
+    ".by(unfold().min()).by(unfold().max()).by(unfold().mean())",
+    "mutual": "g.V(pid).as('n').outE('KNOWS').as('one').inV().as('m')"
+    ".outE('KNOWS').as('two').inV().where(eq('n'))"
+    ".select('one', 'm', 'two').by('since').by(id()).by('since')",
+    "pattern": f"g.V(pid).{HOP.format(1)}.{HOP.format(2)}"
+    ".outE('KNOWS').where(neq('e1')).as('e3').inV()"
+    ".inE('KNOWS').where(neq('e1')).where(neq('e2')).where(neq('e3')).outV()"
+    f".limit(1).{DETAILS}",
+    # The search visits every person once. There is no path if nothing comes out.
+    "path_adults": f"g.V(source).{ADULTS}.repeat(out('KNOWS').{ADULTS}.dedup())"
+    ".until(hasId(target)).limit(1).path().by(id())",
+    "add_person": "g.addV('Guest').property('number', pid).values('number')",
+    "add_friend": "g.V(source).as('a').V(target).addE('VISITS').from('a')"
+    ".project('source', 'type', 'target').by(outV().id()).by(label()).by(inV().id())",
+    "add_friend_only": "g.V(source).as('a').V(target).addE('CALLS').from('a').iterate()",
+    "change": "g.V(pid).property('extra', -1).iterate()",
+    # A vertex id is unique in the whole graph, so this names no label.
+    "change_any": "g.V(pid).property('extra', -1).iterate()",
+}
+for steps in (1, 2, 3, 4):
+    for adults in (False, True):
+        # A path may not use an edge twice. For three steps and four, hops that could be the same
+        # edge are compared.
+        if steps < 3:
+            walk = ".out('KNOWS')" * steps
+        else:
+            walk = f".{HOP.format(1)}.{HOP.format(2)}"
+            walk += ".outE('KNOWS').where(neq('e1')).as('e3').inV()"
+            if steps == 4:
+                walk += ".outE('KNOWS').where(neq('e1')).where(neq('e2')).inV()"
+        only = ".has('age', gte(18))" if adults else ""
+        distinct = ".dedup()" if steps > 1 else ""
+        name = f"exact_{steps}{'_adults' if adults else ''}"
+        POKEC[name] = f"g.V(pid){walk}{only}{distinct}.id()"
+for steps, adults, details in (
+    *((2, adults, details) for details in (False, True) for adults in (False, True)),
+    (3, True, True),
+    (4, True, True),
+):
+    suffix = f"{'_adults' if adults else ''}{'_details' if details else ''}"
+    only = f".{ADULTS}" if adults else ""
+    returned = DETAILS if details else "id()"
+    POKEC[f"up_to_{steps}{suffix}"] = (
+        f"g.V(pid).repeat(out('KNOWS').dedup()).times({steps}).emit().dedup(){only}.{returned}"
+    )
+# A vertex has one label, which it is given when it is made.
+NO_BARE_NODE = Unsupported("Every node has a label, which the schema defines, so none is without.")
+ONE_LABEL = Unsupported("A node has exactly one label here, and this needs seven.")
+POKEC |= {
+    "add_empty": NO_BARE_NODE,
+    "add_pattern": NO_BARE_NODE,
+    "add_big": ONE_LABEL,
+    "add_100_big": ONE_LABEL,
+}
+ENDS_SUMS = (
+    "g.E().hasLabel('{}').fold().project('count', 'source', 'target').by(count(local))"
+    ".by(coalesce(unfold().outV().id().sum(), constant(0)))"
+    ".by(coalesce(unfold().inV().id().sum(), constant(0)))"
+)
+NUMBERS = (
+    "fold().project('count', 'sum').by(count(local)).by(coalesce(unfold().sum(), constant(0)))"
+)
+POKEC_PROOFS = {
+    "add_person": f"g.V().hasLabel('Guest').values('number').{NUMBERS}",
+    "change": f"{PEOPLE}.where(values('extra').is(-1)).id().{NUMBERS}",
+    "change_any": f"{PEOPLE}.where(values('extra').is(-1)).id().{NUMBERS}",
+}
+WRITES_SCHEMA = """
+schema.propertyKey("number").asLong().ifNotExist().create();
+schema.propertyKey("extra").asInt().ifNotExist().create();
+schema.vertexLabel("Guest").useAutomaticId().properties("number").ifNotExist().create();
+schema.vertexLabel("Person").properties("extra").nullableKeys("extra").append();
+schema.edgeLabel("VISITS").sourceLabel("Person").targetLabel("Person").ifNotExist().create();
+schema.edgeLabel("CALLS").sourceLabel("Person").targetLabel("Person").ifNotExist().create();
+1
+"""
 
 
 class Graph(Client):
@@ -161,6 +257,42 @@ class Graph(Client):
         keys = ("id", "name", "age", "city", "friend", "since")
         self.gremlin(ADD_MANY, rows=[[row[key] for key in keys] for row in rows])
 
+    def traverser(self, name: str, source: int, target: int, max_depth: int) -> dict:
+        query = {"source": source, "target": target, "direction": "OUT", "label": "KNOWS"}
+        query["max_depth"] = max_depth
+        url = f"{GRAPH}/traversers/{name}"
+        return self.patiently(self.send, "GET", url, params=query)
+
+    def pokec(self, id, given):
+        # The shortest paths without a condition on the people have APIs of their own.
+        if id == "path":
+            path = self.traverser("shortestpath", max_depth=MAX_DEPTH, **given)["path"]
+            return [[path]] if path else []
+        if id == "all_paths":
+            found = self.traverser("allshortestpaths", max_depth=2, **given)["paths"]
+            return [[one["objects"]] for one in found]
+        query = POKEC[id]
+        if isinstance(query, Unsupported):
+            raise query
+        bindings = {"pid" if name == "id" else name: value for name, value in given.items()}
+        ask = self.gremlin
+        if not id.startswith(("add_", "change")):
+            ask = functools.partial(self.patiently, self.gremlin)
+        found = ask(query, **bindings)
+        if id == "path_adults":
+            return [[path["objects"]] for path in found]
+        return [list(row.values()) if isinstance(row, dict) else [row] for row in found]
+
+    def pokec_proof(self, id):
+        if isinstance(POKEC[id], Unsupported):
+            raise POKEC[id]
+        if id.startswith("add_friend"):
+            query = ENDS_SUMS.format("VISITS" if id == "add_friend" else "CALLS")
+        else:
+            query = POKEC_PROOFS[id]
+        [row] = self.patiently(self.gremlin, query)
+        return list(row.values())
+
     def close(self) -> None:
         self.http.close()
 
@@ -218,6 +350,11 @@ class HugeGraph(System):
             "bin/hugegraph-loader.sh", "-g", "hugegraph", "-f", "/files/job/struct.json",
             "-s", "/files/job/schema.groovy", "-h", "127.0.0.1", "-p", "8080",
         )  # fmt: skip
+
+    def prepare_writes(self):
+        client = self.connect()
+        client.gremlin(WRITES_SCHEMA.replace("schema.", "graph.schema()."))
+        client.close()
 
     def connect(self):
         return Graph(self.url)

@@ -9,7 +9,8 @@ from contextlib import contextmanager
 
 from issundb import IssunDB as Database
 
-from bench.system import CypherClient, System, folder_size, rows_of
+from bench.pokec import ALL_PATHS
+from bench.system import CypherClient, System, Unsupported, folder_size, rows_of
 
 # The import takes the layout that EXPORT DATABASE writes: a script and the files it names.
 COPY = "".join(
@@ -31,8 +32,23 @@ KNOWN_NEAREST = (
 )
 
 
+ENDS = "MATCH (a:Person {id: $source}), (b:Person {id: $target}) RETURN id(a), id(b)"
+PATH = (
+    "CALL issundb.shortestPath($first, $last) YIELD index, nodeId "
+    "MATCH (n:Person) WHERE id(n) = nodeId WITH n.id AS id, index ORDER BY index "
+    "WITH collect(id) AS ids WHERE size(ids) > 0 AND size(ids) <= 16 RETURN ids"
+)
+
+
 class Graph(CypherClient):
     """One database that all threads share."""
+
+    POKEC = {
+        "path_adults": Unsupported(
+            "Its shortest path search has no condition on the people along the way."
+        ),
+        "all_paths": ALL_PATHS,
+    }
 
     def __init__(self, database: Database):
         self.database = database
@@ -52,14 +68,16 @@ class Graph(CypherClient):
     def known_nearest(self, id, vector):
         return [id for (id,) in self.rows(KNOWN_NEAREST, id=id, q=vector)]
 
+    def pokec(self, id, given):
+        if id != "path":
+            return super().pokec(id, given)
+        [[first, last]] = self.rows(ENDS, **given)
+        return self.rows(PATH, first=first, last=last)
+
     def distance(self, source: int, target: int) -> int | None:
         """Cypher has no shortestPath here, and the procedure that does this takes internal ids
         only as constants or parameters, so they are fetched first."""
-        [[first, last]] = self.rows(
-            "MATCH (a:Person {id: $source}), (b:Person {id: $target}) RETURN id(a), id(b)",
-            source=source,
-            target=target,
-        )
+        [[first, last]] = self.rows(ENDS, source=source, target=target)
         [[steps]] = self.rows(
             "CALL issundb.shortestPath($first, $last) YIELD index RETURN max(index)",
             first=first,

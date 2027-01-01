@@ -87,6 +87,9 @@ class Graph(Client):
         reply = self.http.request(method, self.url + path, timeout=1200, **options)
         if reply.status_code == 503:  # too many requests at once: "try again later"
             raise Retry(reply.text)
+        if "Interrupted, maybe it is timed out or uses too much memory" in reply.text:
+            # Its time limit is higher than ours, so this was its memory monitor.
+            raise RuntimeError("It stopped the query because its Java memory was almost full.")
         if not reply.ok:
             raise RuntimeError(f"{reply.status_code} {reply.text[:600]}")
         return reply.json()

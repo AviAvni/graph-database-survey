@@ -1,0 +1,67 @@
+{
+ "version": "4.0.0",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 49.1377,
+    "disk": 826939392.0,
+    "memory": 1016122572.5,
+    "from": 44.7029,
+    "to": 53.706
+   },
+   "nearest_95": {
+    "median": 1.3769,
+    "high": 1.5192,
+    "width": 3,
+    "found": 0.9617,
+    "default_width": 1.0,
+    "default_found": 0.8457,
+    "from": 1.3214,
+    "to": 1.4005
+   },
+   "nearest_99": {
+    "median": 1.427,
+    "high": 1.6467,
+    "width": 6,
+    "found": 0.9903,
+    "default_width": 1.0,
+    "default_found": 0.8457,
+    "from": 1.3839,
+    "to": 1.5588
+   },
+   "nearest_known_95": {
+    "median": 2.6832,
+    "high": 4.3519,
+    "width": 3,
+    "found": 0.9617,
+    "default_width": 1.0,
+    "default_found": 0.8457,
+    "from": 2.5775,
+    "to": 2.9493
+   },
+   "nearest_known_99": {
+    "median": 2.7656,
+    "high": 4.4253,
+    "width": 6,
+    "found": 0.9903,
+    "default_width": 1.0,
+    "default_found": 0.8457,
+    "from": 2.6474,
+    "to": 3.042
+   },
+   "known_nearest": {
+    "median": 3.0135,
+    "high": 11.1088,
+    "first": 3.2644,
+    "from": 2.9026,
+    "to": 3.2616
+   }
+  }
+ },
+ "index": "IVF with Flat storage, nLists 4 times the square root of the number of people, 25 training iterations and nProbe 1, the defaults"
+}

@@ -1,0 +1,67 @@
+{
+ "version": "0.7.6",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 912.9274,
+    "disk": 80916480.0,
+    "memory": 1933373440.0,
+    "from": 855.6566,
+    "to": 989.4528
+   },
+   "nearest_95": {
+    "median": 4.7408,
+    "high": 8.8026,
+    "width": 20,
+    "found": 0.952,
+    "default_width": 20.0,
+    "default_found": 0.9658,
+    "from": 3.8033,
+    "to": 6.473
+   },
+   "nearest_99": {
+    "median": 11.1876,
+    "high": 19.571,
+    "width": 60,
+    "found": 0.9917,
+    "default_width": 20.0,
+    "default_found": 0.9658,
+    "from": 7.4635,
+    "to": 15.5159
+   },
+   "nearest_known_95": {
+    "median": 5.5188,
+    "high": 9.8722,
+    "width": 20,
+    "found": 0.952,
+    "default_width": 20.0,
+    "default_found": 0.9658,
+    "from": 4.6528,
+    "to": 7.5037
+   },
+   "nearest_known_99": {
+    "median": 12.1337,
+    "high": 20.1639,
+    "width": 60,
+    "found": 0.9917,
+    "default_width": 20.0,
+    "default_found": 0.9658,
+    "from": 8.2465,
+    "to": 16.4513
+   },
+   "known_nearest": {
+    "median": 1.6646,
+    "high": 8.2872,
+    "first": 1.7405,
+    "from": 1.6263,
+    "to": 1.7654
+   }
+  }
+ },
+ "index": "HNSW with m 16 and ef_construction 100, the lowest defaults of the other systems, as CozoDB has none, and the ef 20 of the documentation's example"
+}

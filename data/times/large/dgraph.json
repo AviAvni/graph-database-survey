@@ -1,0 +1,104 @@
+{
+ "version": "25.5.2",
+ "size": "large",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 131.3306,
+    "disk": 285153280.0,
+    "memory": 3122441223.5,
+    "from": 123.2907,
+    "to": 137.2359
+   },
+   "lookup": {
+    "median": 1.1189,
+    "high": 1.3823,
+    "first": 1.132,
+    "from": 1.0842,
+    "to": 1.1288
+   },
+   "steps_1": {
+    "median": 1.411,
+    "high": 2.8566,
+    "first": 1.468,
+    "from": 1.3549,
+    "to": 1.4421
+   },
+   "steps_2": {
+    "median": 2.2093,
+    "high": 7.0301,
+    "first": 2.4268,
+    "from": 2.1518,
+    "to": 2.5297
+   },
+   "steps_3": {
+    "median": 6.9031,
+    "high": 41.0909,
+    "first": 7.5275,
+    "from": 6.3333,
+    "to": 7.5259
+   },
+   "write_single": {
+    "median": 2.5904,
+    "high": 15.54,
+    "from": 2.5118,
+    "to": 2.7439
+   },
+   "write_batch": {
+    "median": 141.5067,
+    "high": 267.004,
+    "from": 137.5164,
+    "to": 161.0178
+   },
+   "mixed": {
+    "rate": 1524.5673,
+    "from": 1419.0436,
+    "to": 1762.1922
+   }
+  },
+  "synced": {
+   "load": {
+    "seconds": 131.1715,
+    "disk": 285153280.0,
+    "memory": 3094523936.5,
+    "from": 126.113,
+    "to": 137.6031
+   },
+   "write_single": {
+    "median": 3.8836,
+    "high": 6.7941,
+    "from": 3.7274,
+    "to": 4.1194
+   },
+   "write_batch": {
+    "median": 141.5589,
+    "high": 239.6629,
+    "from": 132.0841,
+    "to": 149.9254
+   },
+   "mixed": {
+    "rate": 1227.7837,
+    "from": 1109.2316,
+    "to": 1452.6438
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "aggregate": {
+    "status": "error",
+    "detail": "It was stopped because it needed more than 4 GB of memory.",
+    "passes": 10
+   },
+   "shortest_path": {
+    "status": "error",
+    "detail": "It was stopped because it needed more than 4 GB of memory.",
+    "passes": 10
+   }
+  }
+ }
+}

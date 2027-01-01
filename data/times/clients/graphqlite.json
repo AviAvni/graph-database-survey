@@ -1,0 +1,86 @@
+{
+ "version": "1.0.0",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "clients_1": {
+    "rate": 2232.55,
+    "median": 0.1543,
+    "high": 1.9777,
+    "database_processors": 0.71,
+    "machine_busy": 0.2075,
+    "from": 2063.2,
+    "to": 2298.5
+   },
+   "clients_4": {
+    "rate": 2161.25,
+    "median": 0.1676,
+    "high": 20.3901,
+    "database_processors": 0.74,
+    "machine_busy": 0.2185,
+    "from": 1955.8,
+    "to": 2261.8
+   },
+   "clients_16": {
+    "rate": 2068.3,
+    "median": 0.1992,
+    "high": 131.7985,
+    "database_processors": 0.805,
+    "machine_busy": 0.233,
+    "from": 1880.2,
+    "to": 2133.0
+   },
+   "clients_64": {
+    "rate": 1860.1,
+    "median": 0.2446,
+    "high": 932.4585,
+    "database_processors": 0.845,
+    "machine_busy": 0.238,
+    "from": 1715.9,
+    "to": 1965.7
+   }
+  },
+  "synced": {
+   "clients_1": {
+    "rate": 2093.9,
+    "median": 0.1561,
+    "high": 2.1496,
+    "database_processors": 0.675,
+    "machine_busy": 0.2015,
+    "from": 1904.0,
+    "to": 2138.8
+   },
+   "clients_4": {
+    "rate": 2029.6,
+    "median": 0.1704,
+    "high": 20.7175,
+    "database_processors": 0.71,
+    "machine_busy": 0.215,
+    "from": 1891.6,
+    "to": 2107.4
+   },
+   "clients_16": {
+    "rate": 1949.15,
+    "median": 0.1983,
+    "high": 179.9062,
+    "database_processors": 0.765,
+    "machine_busy": 0.2265,
+    "from": 1783.6,
+    "to": 2036.8
+   },
+   "clients_64": {
+    "rate": 1725.55,
+    "median": 0.245,
+    "high": 1032.3642,
+    "database_processors": 0.79,
+    "machine_busy": 0.2345,
+    "from": 1534.6,
+    "to": 1853.7
+   }
+  }
+ }
+}

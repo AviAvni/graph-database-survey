@@ -1,0 +1,47 @@
+{
+ "name": "TerminusDB",
+ "version": "12.0.9",
+ "kind": "server",
+ "client": "HTTP API with GraphQL, WOQL and JSON documents, requests 2.32.5",
+ "loader": "terminusdb triples load, with RDF in Turtle, 500,000 relationships at a time",
+ "defaults": "Every commit reaches the disk before it is confirmed.",
+ "sync": "default",
+ "synced": "Every commit waits for the disk, which is fixed in the source.",
+ "note": "A relationship with a property is a document of its own inside the person it starts from. Lookups and paths use GraphQL, which visits everybody once, and the client adds up the people that it gives. GraphQL says whether there is a path, but not how long it is, so for a shortest path the client raises the limit on the steps until there is one. Sums for each city use WOQL, and the client sorts the cities. Every write is a commit with an author and a message, and all versions of the graph are kept.",
+ "size": "small",
+ "measured": "2027-01-01",
+ "outcomes": {
+  "default": {
+   "load": {
+    "status": "ok"
+   },
+   "lookup": {
+    "status": "ok"
+   },
+   "steps_1": {
+    "status": "ok"
+   },
+   "steps_2": {
+    "status": "ok"
+   },
+   "steps_3": {
+    "status": "ok"
+   },
+   "aggregate": {
+    "status": "ok"
+   },
+   "shortest_path": {
+    "status": "ok"
+   },
+   "write_single": {
+    "status": "ok"
+   },
+   "write_batch": {
+    "status": "ok"
+   },
+   "mixed": {
+    "status": "ok"
+   }
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "version": "3.8.0",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {},
+ "unsupported": {
+  "clients_1": "NebulaGraph has no transactions. Adding a person and their relationship takes two statements, and one can succeed without the other.",
+  "clients_4": "NebulaGraph has no transactions. Adding a person and their relationship takes two statements, and one can succeed without the other.",
+  "clients_16": "NebulaGraph has no transactions. Adding a person and their relationship takes two statements, and one can succeed without the other.",
+  "clients_64": "NebulaGraph has no transactions. Adding a person and their relationship takes two statements, and one can succeed without the other."
+ }
+}

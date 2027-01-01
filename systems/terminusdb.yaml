@@ -1,0 +1,467 @@
+id: terminusdb
+name: TerminusDB
+repo: terminusdb/terminusdb
+
+run_modes:
+  value: [server]
+  checked: 2027-01-01
+  evidence: https://github.com/terminusdb/terminusdb#readme
+
+query_languages:
+  value: [WOQL, GraphQL]
+  checked: 2027-01-01
+  evidence: https://github.com/terminusdb/terminusdb#readme
+
+license:
+  spdx: Apache-2.0
+  osi_approved: true
+  file: LICENSE
+  reviewed_blob: d37acc43defe97f5c39008296b9762271ebcf60f
+  checked: 2027-01-01
+
+version_source:
+  type: tag
+  pattern: '^v?(?P<version>\d+\.\d+\.\d+)$'
+
+code:
+  languages: {'*.pl': Prolog}  # and not Perl, which has the same ending
+  vendored: [src/core/util/iana.pl]
+  note: The IANA list of language tags, 48,000 lines, is not counted as its own code.
+
+architecture:
+  storage:
+    value: 'Immutable layers of triples in succinct structures, one delta per commit'
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'Under the hood, documents are decomposed into RDF triples stored in succinct data structures called delta layers.'
+    note: 'Each layer holds the triples added and removed by one commit. Rollup layers are built in the background to keep the stack short.'
+  engine:
+    value: 'Its own: terminusdb-store, written in Rust'
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://github.com/terminusdb-org/terminusdb-store/blob/v0.21.8/README.md
+    quote: 'This library implements a way to store triple data'
+    note: 'The server uses its archive mode: one file per layer, plus a label file per database that points at the head.'
+  writers:
+    value: 'Optimistic: one commit per branch wins, the others run again'
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/immutability-and-concurrency/
+    quote: 'Write transactions use optimistic concurrency: they proceed without acquiring locks, then check at commit time whether the branch head has moved'
+    note: 'A write that lost is run again even if it touched other data. After a set number of retries it fails. In the code the default is twice the number of workers, not the three that this page gives.'
+  execution:
+    value: 'Row by row, by backtracking, in one thread per query'
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/woql-query-streaming/
+    quote: 'discovering solutions one at a time through a process called backtracking.'
+    note: 'WOQL queries. The one thread is from the source: the query compiles to Prolog goals that run in the request''s worker. Some document writes are prepared in parallel.'
+
+features:
+  # Data model
+  property_graph:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'TerminusDB stores JSON-LD documents with typed edges; Neo4j uses a property graph (nodes and relationships with properties).'
+    confirmed_by_run: true
+    note: 'Documents have types and properties. A link between documents is a single triple and cannot carry properties: that needs a document in between.'
+  rdf:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/rdf-versioning/
+    quote: 'TerminusDB stores RDF triples and uses IRIs in its triple store, but it has no SPARQL endpoint (yet).'
+    confirmed_by_run: true
+    note: 'Data is held as triples, read as Turtle and queried with WOQL. There is no SPARQL.'
+  typed_schema:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'The database enforces this schema on every transaction.'
+    confirmed_by_run: true
+  constraints:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'A schema (written in JSON) defines document types, their properties, relationships, and constraints.'
+    confirmed_by_run: true
+    note: 'Required properties, cardinality and value types. Uniqueness is through document keys: there is no separate unique constraint on a property.'
+  nested_values:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/schema-reference-guide/
+    quote: 'Two special JSON types exist in TerminusDB.'
+    confirmed_by_run: true
+    note: 'Subdocuments, List, Set and Array properties, and the sys:JSON type for free-form JSON.'
+  temporal_spatial:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/xsd-data-types/
+    quote: 'xdd:coordinate, xdd:coordinatePolygon, xdd:json'
+    confirmed_by_run: true
+    note: 'XSD date and time types work. Coordinate types are in the schema language and values are checked, but in a run a coordinate was accepted and not stored.'
+  # Querying
+  opencypher:
+    value: no
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'TerminusDB supports WOQL (a Datalog-based language), GraphQL, and a RESTful HTTP document API.'
+    confirmed_by_run: true
+    note: 'The documented list of query languages has no Cypher.'
+  gql:
+    value: no
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'TerminusDB supports WOQL (a Datalog-based language), GraphQL, and a RESTful HTTP document API.'
+    confirmed_by_run: true
+    note: 'The documented list of query languages has no GQL. GraphQL is a different language.'
+  other_languages:
+    value: [WOQL, GraphQL]
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'TerminusDB supports WOQL (a Datalog-based language), GraphQL, and a RESTful HTTP document API.'
+    confirmed_by_run: true
+  variable_length_paths:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/path-query-reference-guide/
+    quote: 'Follow the field F between n and m times'
+    confirmed_by_run: true
+    note: 'WOQL path patterns, and path fields in GraphQL.'
+  shortest_paths:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/path-query-reference-guide/
+    quote: 'Path queries let you follow chains of relationships'
+    confirmed_by_run: true
+    note: 'There is no shortest-path operator. A WOQL query can find every path, measure each and sort, which gives the fewest hops at the cost of walking all paths.'
+  user_functions:
+    value: unknown
+    checked: 2027-01-01
+    note: 'Plugins add hooks and HTTP behaviour. The plugin guide and the WOQL reference do not describe adding a function that a query can call.'
+  graph_algorithms:
+    value: no
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-vs-neo4j/
+    quote: 'Large-scale graph analytics — when you need graph algorithms (PageRank, betweenness centrality)'
+    confirmed_by_run: true
+    note: 'The project''s comparison page names this as a reason to choose Neo4j instead.'
+  # Search and AI
+  vector_index:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://github.com/terminusdb/terminusdb/blob/v12.0.9/docs/RELEASE_NOTES.md
+    quote: 'VectorLink (experimental) - a database sidecar dedicated to storing, indexing and retrieving vectors by similarity'
+    note: 'A separate server from the project, terminusdb-labs/vectorlink, with an HNSW index. Called experimental, last released in 2023, and it needs an OpenAI key. Search inside the database comes with 12.1, still a release candidate.'
+  full_text_index:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/graphql-query-reference/
+    quote: 'allOfTerms: Contains all terms in the list of terms'
+    confirmed_by_run: true
+    note: 'GraphQL filters match terms and regular expressions, and WOQL has regexp. Terms match parts of words and results are not ranked. A full-text index comes with 12.1.'
+  graph_vector_queries:
+    value: unknown
+    checked: 2027-01-01
+    note: 'In 12.0.9 search is a request to the separate VectorLink server. Nothing read says whether one query can also follow links.'
+  mcp_server:
+    value: no
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/about-gettier/
+    quote: '12.1.0-rc1 (October 2026) — hybrid full-text and vector search, GraphQL subscriptions, the Rust web-server foundation, and the local MCP server.'
+    note: 'The MCP server first appears in the 12.1 release candidates. No separate one for 12.0 was found.'
+  # Storage
+  on_disk:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'All data is persisted on disk, but queries execute in-memory against the succinct representation'
+    note: 'Layer files are read whole into memory, so the part of a database in use has to fit there. Its layer cache can be limited.'
+  in_memory:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-cli-commands/
+    quote: 'Run server in-memory, without a persistent store.'
+    confirmed_by_run: true
+    note: 'The serve --memory option.'
+  object_storage:
+    value: unknown
+    checked: 2027-01-01
+    note: 'The configuration, installation and backup pages name local storage only for the database itself.'
+  property_indexes:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/cookbook-woql-arrays/
+    quote: 'Because of this, it is not necessary to create specific indexes in TerminusDB'
+    confirmed_by_run: true
+    note: 'The storage keeps values ordered and indexed by itself, with range lookups through triple_slice. Users cannot create an index.'
+  time_travel:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/time-travel-howto/
+    quote: 'Time-travel in TerminusDB lets you query the database as it was at any point in history'
+    confirmed_by_run: true
+    note: 'Read at any commit id.'
+  branching:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/immutability-and-concurrency/
+    quote: 'Creating a branch is instantaneous — it simply records a new pointer to the same layer.'
+    confirmed_by_run: true
+    note: 'Branches can be compared, merged and reset.'
+  # Transactions
+  acid:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'Yes. Every commit is atomic (all-or-nothing), consistent (schema-validated), isolated (snapshot-based reads), and durable'
+    confirmed_by_run: true
+    note: 'A transaction is one request. The layer file and then the head pointer are synced to disk before the answer (terminusdb-store). The pointer is rewritten in place, not replaced by rename.'
+  isolation_level:
+    value: snapshot
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-vs-neo4j/
+    quote: 'Full ACID with snapshot isolation'
+    confirmed_by_run: true
+    note: 'Writes to one branch commit one at a time and a write whose branch moved is run again, which is stronger than snapshot. No page claims serializable.'
+  concurrent_writers:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/immutability-and-concurrency/
+    quote: 'Write transactions use optimistic concurrency: they proceed without acquiring locks'
+    confirmed_by_run: true
+    note: 'Writers run at once, but any other commit to the same branch makes a writer run again. Separate branches do not conflict.'
+  durability_settings:
+    value: no
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://github.com/terminusdb-org/terminusdb-store/blob/v0.21.8/src/storage/archive.rs
+    quote: 'file.flush().await?; file.sync_all().await?; if cfg!(unix) {'
+    note: 'Writing a layer always syncs the file and its folder. No server setting turns this off.'
+  # Running it
+  embedded:
+    value: no
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'HTTP API — RESTful document and query endpoints'
+    note: 'Documented as a server and a command line program, not as a library to link into an application.'
+  server:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/self-hosted-installation/
+    quote: 'you will have a self-hosted TerminusDB instance running and accessible.'
+    confirmed_by_run: true
+  container_image:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://github.com/terminusdb/terminusdb/blob/v12.0.9/README.md
+    quote: 'Docker TerminusDB Image'
+    confirmed_by_run: true
+    note: 'terminusdb/terminusdb-server on Docker Hub.'
+  linux:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/self-hosted-installation/
+    quote: 'Linuxx86_64, arm64Fully supported'
+    note: 'Through the container image, a snap or a source build. The release has no binary files, although this page links to one.'
+  macos:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://github.com/terminusdb/terminusdb/blob/v12.0.9/docs/BUILD.md
+    quote: 'macOS using `brew`'
+    note: 'Built from source or run in Docker. No macOS binary is published.'
+  windows:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/self-hosted-installation/
+    quote: 'Windowsx86_64Via WSL2 or Docker'
+    note: 'Only through WSL2 or Docker.'
+  webassembly:
+    value: unknown
+    checked: 2027-01-01
+    note: 'The installation pages, the build instructions and the release list no WebAssembly build.'
+  managed_cloud:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/cloud/
+    quote: 'hosts TerminusDB data products as a managed service — currently in early access.'
+    note: 'TerminusDB Cloud by Gettier, in early access.'
+  # Scaling
+  read_replicas:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'Clone and sync — replicate databases between instances and synchronise changes'
+    confirmed_by_run: true
+    note: 'A clone on another machine serves reads and is brought up to date by pull. It does not follow by itself. Clustering is in the Enterprise edition.'
+  automatic_failover:
+    value: unknown
+    checked: 2027-01-01
+    note: 'The project names clustering as an Enterprise feature. The pages read do not say whether another machine takes over writes.'
+  sharding:
+    value: no
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-vs-neo4j/
+    quote: 'Single-node with delta compression'
+    note: 'The comparison page calls TerminusDB single-node. Enterprise clustering spreads separate databases over machines.'
+  distributed_queries:
+    value: no
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-vs-neo4j/
+    quote: 'Single-node with delta compression'
+    note: 'The comparison page calls TerminusDB single-node.'
+  # Operations
+  online_backup:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/run-terminusdb-in-production/
+    quote: 'Produces a single portable file per database, including history and branches'
+    confirmed_by_run: true
+    note: 'The command terminusdb bundle works beside a running server. While writes came back to back it made no file (help text, exit 0) or did not finish. The HTTP bundle endpoint is Enterprise.'
+  bulk_import:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/woql-data-handling/
+    quote: 'Use get and as to read CSV columns into variables.'
+    confirmed_by_run: true
+    note: 'WOQL reads CSV files, and terminusdb triples load takes Turtle files.'
+  export:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-cli-commands/
+    quote: 'terminusdb triples dump'
+    confirmed_by_run: true
+    note: 'Turtle through the command line or the triples endpoint, JSON through the document API.'
+  metrics:
+    value: paid
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/enterprise-observability/
+    quote: 'Enterprise exposes a Prometheus-compatible metrics endpoint for production monitoring.'
+    confirmed_by_run: true
+    note: 'Enterprise edition only.'
+  query_plans:
+    value: unknown
+    checked: 2027-01-01
+    note: 'The WOQL, command line and HTTP API documentation describe no explain or profile output.'
+  slow_query_log:
+    value: unknown
+    checked: 2027-01-01
+    note: 'The logging settings and troubleshooting pages describe no time limit for slow queries.'
+  # Security
+  authentication:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/run-terminusdb-in-production/
+    quote: 'TerminusDB authenticates with HTTP Basic Auth over the API'
+    confirmed_by_run: true
+    note: 'Passwords or JWT.'
+  role_based_access:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/access-control/
+    quote: 'TerminusDB provides role-based access control (RBAC) for managing who can access databases and what operations they can perform.'
+    confirmed_by_run: true
+    note: 'Roles are granted on an organization or a database.'
+  encryption_in_transit:
+    value: no
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/run-terminusdb-in-production/
+    quote: 'Put a TLS proxy in front. TerminusDB uses Basic Auth or JWT; without TLS, credentials travel in cleartext.'
+    confirmed_by_run: true
+    note: 'The server speaks plain HTTP.'
+  encryption_at_rest:
+    value: unknown
+    checked: 2027-01-01
+    note: 'The installation, configuration and security pages say nothing about encrypting stored data.'
+  audit_log:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/audit-tutorial/
+    quote: 'Every write in TerminusDB creates an immutable commit that records who made the change, when, and why.'
+    confirmed_by_run: true
+    note: 'The commit log, which records the signed-in user next to the author the client names. It covers data and schema writes, not reads or sign-ins.'
+  # Integration
+  bolt:
+    value: unknown
+    checked: 2027-01-01
+    note: 'The documentation describes HTTP interfaces only and does not mention Bolt.'
+  http_api:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-explanation/
+    quote: 'HTTP API — RESTful document and query endpoints'
+    confirmed_by_run: true
+  client_languages:
+    value: [JavaScript, Python]
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/at-a-glance/
+    quote: 'Official: JavaScript and Python. Community: Rust and Elixir'
+    note: 'Rust and Elixir clients are by others.'
+  command_line:
+    value: yes
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/terminusdb-cli-commands/
+    quote: 'terminusdb accepts a command, sometimes followed by a subcommand.'
+    confirmed_by_run: true
+    note: 'The terminusdb program can run WOQL queries.'
+  visual_interface:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/dashboard/
+    quote: 'TerminusDB 11.2 to 12.0 do not include the dashboard.'
+    confirmed_by_run: true
+    note: 'The server serves a GraphiQL page for GraphQL queries. The old dashboard can be mounted but is no longer maintained. A dashboard returns in 12.1.'
+  change_stream:
+    value: partial
+    version: "12.0.9"
+    checked: 2027-01-01
+    evidence: https://terminusdb.com/docs/writing-plugins/
+    quote: 'The most common plugin hook executes after a successful commit'
+    confirmed_by_run: true
+    note: 'Server-side plugin hooks only. GraphQL subscriptions come with 12.1.'

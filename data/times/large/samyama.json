@@ -1,0 +1,25 @@
+{
+ "version": "1.21.0",
+ "size": "large",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {},
+ "failed": {
+  "default": {
+   "load": {
+    "status": "error",
+    "detail": "It was stopped because it needed more than 4 GB of memory.",
+    "passes": 10
+   }
+  },
+  "synced": {
+   "load": {
+    "status": "error",
+    "detail": "It was stopped because it needed more than 4 GB of memory.",
+    "passes": 10
+   }
+  }
+ }
+}

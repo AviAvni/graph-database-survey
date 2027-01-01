@@ -1,0 +1,444 @@
+version: 12.0.9
+repo: terminusdb/terminusdb
+ref: v12.0.9
+checked: 2027-01-01
+storing:
+  title: Lists of triples in layers, and a change adds a layer
+  picture:
+    kind: tables
+    zone: Disk
+  steps:
+    - text: Every node name, property name and value is put in a sorted dictionary and gets a number. The layer then holds triples of numbers, such as Ana, age, 31.
+      show:
+        - id: nodes
+          name: Node names
+          rows:
+            - ['1', p0 Person/Ana]
+            - ['2', p1 Person/Ben]
+            - ['3', p2 Person/Cara]
+      code:
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/layer/simple_builder.rs
+          line: 344
+          text: |-
+            nodes.sort();
+                    predicates.sort();
+                    values.sort();
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/layer/simple_builder.rs
+          line: 394
+          text: builder.add_values(values.into_iter().map(|x| x.0));
+    - text: One set of lists leads from a subject to its predicates, and from each of those to the objects. So “Ana knows Ben” is just one entry, and Ana’s age is another.
+      show:
+        - id: spo
+          name: By subject
+          head: [subject, predicate, object]
+          rows:
+            - [p0 Ana, age, p0 31]
+            - [k0 Ana, knows, k0 Ben]
+            - [k1 Ana, knows, k1 Cara]
+            - [k2 Ben, knows, k2 Dan]
+      code:
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/layer/builder.rs
+          line: 311
+          text: |-
+            self.s_p_adjacency_list_builder
+                            .push(mapped_subject, predicate)
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/layer/builder.rs
+          line: 316
+          text: self.sp_o_adjacency_list_builder.push(count, object).await?;
+    - text: A second set of lists is built the other way round, from an object to who points at it. So “who knows Ben?” needs no search through everybody.
+      show:
+        - id: ops
+          name: By object
+          rows:
+            - [p1 Ben, 'k0 Ana, knows']
+      code:
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/layer/builder.rs
+          line: 388
+          text: pairs.push((object, sp));
+    - text: A layer is never changed. A commit that sets Ana’s age to 32 makes a new layer on top, which lists what it removes and what it adds. A reader combines the layers of the stack.
+      show:
+        - id: minus
+          name: Removed
+          rows:
+            - ['p0 Ana, age, 31']
+        - id: plus
+          name: Added
+          beside: true
+          rows:
+            - ['p0 Ana, age, 32']
+      code:
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/layer/simple_builder.rs
+          line: 398
+          text: |-
+            builder.add_id_triples(id_additions).await?;
+                                builder.remove_id_triples(id_removals).await?;
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/layer/internal/subject_iterator.rs
+          line: 297
+          text: |-
+            if iter.peek() == Some(&lowest) {
+                                        iter.next().unwrap();
+                                        continue 'outer;
+    - text: Each layer is one file, and no layer says which one is current. For each database a small label file does that. It names the newest layer, which leads on to the branches and their data.
+      show:
+        - id: label
+          name: Label file of the database
+          rows:
+            - [version 8, newest layer id]
+      code:
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/storage/archive.rs
+          line: 1615
+          text: |-
+            self.data_backend
+                        .store_layer_file(directory, data_buf.freeze())
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/storage/directory.rs
+          line: 417
+          text: format!("{}\n{}\n", new_label.version, layer::name_to_string(layer)).into_bytes()
+        - file: src/core/transaction/validate.pl
+          line: 280
+          text: |-
+            safe_open_named_graph(Store, Composite, Graph),
+                    nb_set_head(Graph, Instance_Object.read)
+  note:
+    about: The Docker image merges layers in the background
+    text: The Docker image loads a plugin that, after about one commit in ten that changed data, merges layers in the background. A lookup then has fewer layers to go through.
+    code:
+      - file: Dockerfile
+        line: 97
+        text: COPY docker/plugins/auto-optimize.pl ${TERMINUSDB_PLUGINS_PATH}/
+      - file: docker/plugins/auto-optimize.pl
+        line: 23
+        text: optimize_chance(0.1).
+      - file: src/core/api/api_optimize.pl
+        line: 131
+        text: exponential_rollup_strategy(Layer),
+asking:
+  title: One row at a time, through lists of triples
+  picture:
+    kind: plan
+    style: row
+    query:
+      - and(triple("v:a","name",string("Ana")),
+      - '    triple("v:a","knows","v:b"),'
+      - '    triple("v:b","knows","v:c"),'
+      - '    triple("v:c","name","v:n"))'
+    plan:
+      - does: find
+        name: Look up Ana
+      - does: hop1
+        name: Follow knows
+      - does: hop2
+        name: Follow knows
+      - does: name
+        name: Read name
+      - does: other
+        name: Collect all rows
+      - does: give
+        name: Answer client
+    data:
+      name: Lists by subject
+      zone: Disk
+      widths: [2, 1, 2]
+      rows:
+        - of: 0
+          cells: [p0 Ana, knows, p1 Ben]
+        - of: 0
+          cells: [p0 Ana, knows, p2 Cara]
+        - of: 1
+          cells: [p1 Ben, knows, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, knows, p3 Dan]
+        - of: 2
+          cells: [p2 Cara, knows, p4 Eve]
+  steps:
+    - text: The WOQL query becomes a Prolog goal. By default its parts run in the order written. Each part hands one answer at a time to the next.
+      show: [plan]
+      code:
+        - file: src/core/query/woql_compile.pl
+          line: 2625
+          text: |-
+            compile_wf((A,B),(ProgA,ProgB)) -->
+                compile_wf(A,ProgA),
+                compile_wf(B,ProgB),
+        - file: src/server/routes.pl
+          line: 806
+          text: param_value_json_optional(JSON, optimize, boolean, false, Optimize),
+    - text: The text Ana is looked up in the value dictionaries, which gives a number. The lists by object lead from that number to Ana. The user makes no index for this.
+      show: [find]
+      code:
+        - file: src/library/terminus_store.pl
+          line: 566
+          text: |-
+            ->  object_id(Layer, Object, O_Id)
+                ;   true),
+
+                id_triple(Layer, S_Id, P_Id, O_Id),
+        - file: src/rust/terminusdb-store-prolog/src/layer.rs
+          line: 249
+          text: |-
+            iter = Box::new(layer.triples_o(object_id)
+                                                .filter(move |t| t.predicate == predicate_id));
+    - text: The node name Person/Ana is turned into its number, and the lists by subject give Ben. The same from Ben gives Dan, whose name is read. Every layer of the stack is asked, and removed entries are skipped.
+      show: [row1]
+      code:
+        - file: src/library/terminus_store.pl
+          line: 551
+          text: |-
+            subject_id(Layer, Subject, S_Id)
+                    )
+        - file: src/rust/terminusdb-store-prolog/src/layer.rs
+          line: 229
+          text: iter = layer.triples_sp(subject_id, predicate_id);
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/layer/internal/subject_iterator.rs
+          line: 236
+          text: |-
+            positives.push(layer_opt.unwrap().internal_triple_additions());
+                        negatives.push(layer_opt.unwrap().internal_triple_removals());
+    - text: Ben knows nobody else, so the search steps back to Ana’s next entry, Cara, and from her reaches Dan. So Dan comes out again, as a second row.
+      show: [row2]
+      code:
+        - file: src/rust/terminusdb-store-prolog/src/layer.rs
+          line: 272
+          text: if let Some(triple) = iter.next() {
+        - file: src/rust/terminusdb-store-prolog/src/layer.rs
+          line: 277
+          text: Ok(iter.peek().is_some())
+    - text: Cara also knows Eve, which gives the last row. The server first collects all the rows, and then sends them to the client in one answer.
+      show: [row3]
+      code:
+        - file: src/core/query/query_response.pl
+          line: 45
+          text: |-
+            findall(JSON_Binding,
+                                (   woql_compile:Prog,
+        - file: src/server/routes.pl
+          line: 834
+          text: reply_json_dict(Response, [width(0)])
+sharing:
+  title: Writers do not wait, and a beaten write is run again
+  picture:
+    kind: clients
+    keeps: values
+    locks: none
+    reads: snapshot
+    label: Layers, with older ones kept
+  steps:
+    - text: A long read starts. It reads the label once, takes the layers it names, and keeps them for the whole query. It finds that Ana is 31, and locks no data.
+      show: [read]
+      code:
+        - file: src/core/transaction/descriptor.pl
+          line: 268
+          text: |-
+            safe_open_named_graph(Store, Composite, Graph),
+                    ignore(head(Graph, Layer))
+                ;   Type = schema
+        - file: src/core/query/woql_compile.pl
+          line: 2479
+          text: |-
+            view(transaction_objects, Transaction_Objects),
+                view(filter, Filter),
+    - text: A write starts beside it. It keeps its removals and additions in memory, for a new layer on top of the one it read.
+      show: [start first]
+      code:
+        - file: src/core/transaction/descriptor.pl
+          line: 396
+          text: |-
+            open_write(Read_Write_Obj.read, Layer_Builder),
+                nb_set_dict(write,Read_Write_Obj,Layer_Builder).
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/store/mod.rs
+          line: 257
+          text: .create_child_layer(self.layer.name())
+    - text: 'A write to Ben and another write to Ana start as well. Neither waits: each builds its own layer on what it has read.'
+      show: [start second + start third]
+      code:
+        - file: src/core/query/query_response.pl
+          line: 42
+          text: |-
+            with_transaction(
+                    Output_Context,
+                    query_response:(
+        - file: src/core/transaction/descriptor.pl
+          line: 395
+          text: |-
+            read_write_obj_builder(Read_Write_Obj, Layer_Builder) :-
+                open_write(Read_Write_Obj.read, Layer_Builder),
+    - text: The first write finishes. It saves its new layers, checks that they sit on top of the one the label names now, and moves the label. Reads that start from now see 32.
+      show: [commit first]
+      code:
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/store/mod.rs
+          line: 766
+          text: .layer_is_ancestor_of(layer_name, retrieved_layer_name)
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/storage/directory.rs
+          line: 274
+          text: |-
+            if retrieved_label == *label {
+                        // all good, let's a go
+                        file.truncate().await?;
+    - text: Ben’s write finds that the label has moved. Its layer no longer fits, although it changed another person. The server runs the whole write again on the new data, and it commits.
+      show: [commit second]
+      code:
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/store/mod.rs
+          line: 778
+          text: |-
+            } else {
+                        Ok(false)
+                    }
+        - file: src/core/transaction/database.pl
+          line: 249
+          text: |-
+            retry_transaction(Query_Context, Transaction_Retry_Count),
+                (   catch(call(Body),
+        - file: src/core/transaction/database.pl
+          line: 205
+          text: |-
+            reset_query_context(Query_Context),
+                    compute_backoff(Transaction_Retry_Count,BackOff),
+    - text: The second write of Ana is run again in the same way. It reads the data afresh and puts 40 there, so the later write wins and no client sees an error.
+      show: [commit third]
+      code:
+        - file: src/core/transaction/database.pl
+          line: 148
+          text: open_read_write_obj(Read_Write_Obj.descriptor,Read_Write_Obj, Map, New_Map).
+        - file: src/core/transaction/database.pl
+          line: 196
+          text: between(0, Max_Transaction_Retries, Transaction_Retry_Count),
+    - text: The long read looks at Ana again. It still holds the layers it began with, and they were never written to, so it finds 31.
+      show: [see, end]
+      code:
+        - file: src/core/triple/triplestore.pl
+          line: 359
+          text: |-
+            read_write_obj_reader(G, Layer),
+                xrdf_db(Layer,X,Y,Z).
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/storage/archive.rs
+          line: 1491
+          text: if !self.metadata_backend.layer_exists(name).await? {
+  note:
+    about: A write that keeps losing fails
+    text: The server tries again at most twice as many times as it has workers, by default one worker for each processor, with random pauses whose limit doubles each time, starting at a tenth of a second. After that the client gets an error.
+    code:
+      - file: src/config/terminus_config.pl
+        line: 103
+        text: Value is Num_Workers * 2).
+      - file: src/config/terminus_config.pl
+        line: 95
+        text: |-
+          current_prolog_flag(cpu_count,Integer),
+              getenv_default_number('TERMINUSDB_SERVER_WORKERS', Integer, Value).
+      - file: src/core/transaction/database.pl
+        line: 264
+        text: throw(error(transaction_retry_exceeded, _)).
+saving:
+  title: New files are forced to disk, then the label, then the answer
+  picture:
+    kind: disk
+    files:
+      - name: Layer files and label
+        holds: data
+  steps:
+    - text: A client sets Ana’s age to 32 with a WOQL query. The server collects the removal of 31 and the addition of 32 in memory.
+      show: [change, hold]
+      code:
+        - file: src/core/triple/triplestore.pl
+          line: 309
+          text: (   nb_remove_triple(Builder, X, Y, S)
+        - file: src/core/triple/triplestore.pl
+          line: 297
+          text: (   nb_add_triple(Builder, X, Y, S)
+    - text: 'At commit the server writes new layers: the data, the record of commits and the database. Each file and its folder are forced to disk. A restart would still find 31, as the label is unchanged.'
+      show: [apply]
+      code:
+        - file: src/core/transaction/validate.pl
+          line: 78
+          text: ;   nb_commit(Layer_Builder, New_Layer),
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/storage/archive.rs
+          line: 186
+          text: |-
+            file.flush().await?;
+                    file.sync_all().await?;
+
+                    if cfg!(unix) {
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/storage/archive.rs
+          line: 196
+          text: dir_fd.sync_all().await?;
+    - text: Only then is the database’s label file rewritten, in place, to name the newest layer, and forced to disk. From here on a restart finds 32.
+      show: [file]
+      code:
+        - file: src/core/transaction/validate.pl
+          line: 280
+          text: |-
+            safe_open_named_graph(Store, Composite, Graph),
+                    nb_set_head(Graph, Instance_Object.read)
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/storage/directory.rs
+          line: 276
+          text: |-
+            file.truncate().await?;
+                        file.write_all(&contents).await?;
+                        file.flush().await?;
+                        file.sync_all().await?;
+        - repo: terminusdb-org/terminusdb-store
+          ref: v0.21.8
+          file: src/storage/locking.rs
+          line: 224
+          text: file.sync_data().await
+    - text: After that the answer is sent. So a change that the client has been told about was forced to disk first.
+      show: [answer]
+      code:
+        - file: src/core/query/query_response.pl
+          line: 42
+          text: |-
+            with_transaction(
+                    Output_Context,
+                    query_response:(
+        - file: src/server/routes.pl
+          line: 834
+          text: reply_json_dict(Response, [width(0)])
+  note:
+    about: With streaming, rows arrive before the commit
+    text: A request can ask for streaming. Result rows are then sent while the query runs, before any change is saved. Only the last record, sent after the commit, says that it succeeded.
+    code:
+      - file: src/core/query/query_response.pl
+        line: 82
+        text: |-
+          write_woql_json_binding(JSON_Binding)
+                         )
+      - file: src/core/query/query_response.pl
+        line: 88
+        text: |-
+          Postscript_Record = _{'@type' : 'PostscriptRecord',
+                                    status : success,

@@ -124,6 +124,7 @@ CI counts lines at each project's latest commit and sorts files into four groups
 code:
   vendored: [src/core/lmdb/]        # a folder ends in /
   generated: ['*/parser_tables.c']  # anything else is a wildcard for the whole path
+  languages: {'*.pl': Prolog}       # for an ending that several languages share, here with Perl
   note: Shown on the system's page.
 ```
 

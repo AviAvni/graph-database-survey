@@ -1,0 +1,48 @@
+{
+ "version": "0.6.4",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "clients_1": {
+    "rate": 14374.3,
+    "median": 0.0615,
+    "high": 0.1327,
+    "database_processors": 0.995,
+    "machine_busy": 0.257,
+    "from": 14132.9,
+    "to": 14854.4
+   },
+   "clients_4": {
+    "rate": 16308.25,
+    "median": 0.1501,
+    "high": 0.3833,
+    "database_processors": 2.0,
+    "machine_busy": 0.5135,
+    "from": 16040.4,
+    "to": 16619.4
+   },
+   "clients_16": {
+    "rate": 15590.55,
+    "median": 0.631,
+    "high": 26.1096,
+    "database_processors": 1.99,
+    "machine_busy": 0.512,
+    "from": 15366.3,
+    "to": 15968.6
+   },
+   "clients_64": {
+    "rate": 15085.5,
+    "median": 2.7342,
+    "high": 41.7332,
+    "database_processors": 1.99,
+    "machine_busy": 0.511,
+    "from": 14127.1,
+    "to": 15601.0
+   }
+  }
+ }
+}

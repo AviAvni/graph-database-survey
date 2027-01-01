@@ -1,106 +1,103 @@
 {
  "version": "25.5.2",
  "size": "medium",
- "measured": "2026-12-28",
+ "measured": "2027-01-01",
  "processor": "AMD EPYC 7763 64-Core Processor",
  "cpus": 4,
  "passes": 10,
  "times": {
   "default": {
    "load": {
-    "seconds": 17.2497,
+    "seconds": 17.9089,
     "disk": 30482432.0,
-    "memory": 2612950728.5,
-    "from": 15.385,
-    "to": 17.9541
+    "memory": 1992864825.0,
+    "from": 17.1593,
+    "to": 18.5536
    },
    "lookup": {
-    "median": 1.1383,
-    "high": 1.374,
-    "first": 1.1241,
-    "from": 1.0903,
-    "to": 1.164
+    "median": 1.1055,
+    "high": 1.2591,
+    "first": 1.1181,
+    "from": 1.0797,
+    "to": 1.1462
    },
    "steps_1": {
-    "median": 1.4172,
-    "high": 1.8514,
-    "first": 1.4993,
-    "from": 1.3308,
-    "to": 1.5377
+    "median": 1.3963,
+    "high": 2.906,
+    "first": 1.4403,
+    "from": 1.3608,
+    "to": 1.4647
    },
    "steps_2": {
-    "median": 2.0966,
-    "high": 9.0785,
-    "first": 2.2366,
-    "from": 1.958,
-    "to": 2.534
+    "median": 2.0177,
+    "high": 9.33,
+    "first": 2.1928,
+    "from": 1.9967,
+    "to": 2.3605
    },
    "steps_3": {
-    "median": 6.8298,
-    "high": 31.0393,
-    "first": 7.5244,
-    "from": 5.9412,
-    "to": 8.1438
+    "median": 6.2928,
+    "high": 31.3569,
+    "first": 7.0095,
+    "from": 6.1604,
+    "to": 7.454
    },
    "aggregate": {
-    "median": 635.9651,
-    "high": 956.8077,
-    "first": 632.86,
-    "from": 603.1186,
-    "to": 664.6274
+    "median": 727.3792,
+    "high": 995.3271,
+    "first": 747.3408,
+    "from": 707.5017,
+    "to": 801.5446
    },
    "shortest_path": {
-    "median": 1173.0988,
-    "high": 1666.4492,
-    "first": 1148.7282,
-    "from": 1095.7409,
-    "to": 1317.5452
+    "median": 1309.0442,
+    "high": 1692.8187,
+    "first": 1337.3111,
+    "from": 1269.5997,
+    "to": 1425.9269
    },
    "write_single": {
-    "median": 2.5648,
-    "high": 14.7083,
-    "from": 2.5082,
-    "to": 2.8567
+    "median": 2.5443,
+    "high": 15.586,
+    "from": 2.4803,
+    "to": 2.7055
+   },
+   "write_batch": {
+    "median": 137.898,
+    "high": 249.7532,
+    "from": 131.4413,
+    "to": 149.5076
    },
    "mixed": {
-    "rate": 1309.1527,
-    "from": 1172.6079,
-    "to": 1580.403
+    "rate": 1270.7873,
+    "from": 1224.2899,
+    "to": 1359.3883
    }
   },
   "synced": {
    "load": {
-    "seconds": 17.0828,
+    "seconds": 17.3308,
     "disk": 30482432.0,
-    "memory": 2775085743.5,
-    "from": 15.2287,
-    "to": 17.7107
+    "memory": 1966021279.0,
+    "from": 16.1295,
+    "to": 18.5839
    },
    "write_single": {
-    "median": 3.8101,
-    "high": 6.6993,
-    "from": 3.6665,
-    "to": 4.3331
+    "median": 3.831,
+    "high": 7.8062,
+    "from": 3.7411,
+    "to": 4.2594
    },
    "write_batch": {
-    "median": 139.9735,
-    "high": 238.0126,
-    "from": 126.5125,
-    "to": 148.2896
+    "median": 138.2589,
+    "high": 238.3473,
+    "from": 132.5917,
+    "to": 144.3768
    },
    "mixed": {
-    "rate": 1232.2007,
-    "from": 1150.5825,
-    "to": 1364.0704
-   }
-  }
- },
- "failed": {
-  "default": {
-   "write_batch": {
-    "status": "error",
-    "detail": "It was stopped because it needed more than 4 GB of memory.",
-    "passes": 2
+    "rate": 1252.5644,
+    "from": 1152.5385,
+    "to": 1306.5491
    }
   }
  }

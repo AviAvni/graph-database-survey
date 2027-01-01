@@ -1,0 +1,67 @@
+{
+ "version": "0.1.0-alpha.31",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 56.623,
+    "disk": 268417024.0,
+    "memory": 375115776.0,
+    "from": 49.8235,
+    "to": 62.7831
+   },
+   "nearest_95": {
+    "median": 0.3269,
+    "high": 0.5954,
+    "width": 10,
+    "found": 0.9963,
+    "default_width": 10.0,
+    "default_found": 0.9963,
+    "from": 0.29,
+    "to": 0.3789
+   },
+   "nearest_99": {
+    "median": 0.314,
+    "high": 0.5631,
+    "width": 10,
+    "found": 0.9963,
+    "default_width": 10.0,
+    "default_found": 0.9963,
+    "from": 0.2929,
+    "to": 0.4073
+   },
+   "nearest_known_95": {
+    "median": 0.4931,
+    "high": 0.8674,
+    "width": 10,
+    "found": 0.9963,
+    "default_width": 10.0,
+    "default_found": 0.9963,
+    "from": 0.4701,
+    "to": 0.5499
+   },
+   "nearest_known_99": {
+    "median": 0.4835,
+    "high": 0.8333,
+    "width": 10,
+    "found": 0.9963,
+    "default_width": 10.0,
+    "default_found": 0.9963,
+    "from": 0.4573,
+    "to": 0.6343
+   },
+   "known_nearest": {
+    "median": 0.6915,
+    "high": 4.152,
+    "first": 0.7019,
+    "from": 0.6494,
+    "to": 0.7381
+   }
+  }
+ },
+ "index": "HNSW of usearch 2.25.3, kept in memory, with connectivity 16, expansion_add 128 and expansion_search 64, the defaults, and float32"
+}

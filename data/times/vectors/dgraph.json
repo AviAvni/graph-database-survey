@@ -1,0 +1,61 @@
+{
+ "version": "25.5.2",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 312.4432,
+    "disk": 170760192.0,
+    "memory": 2629593726.5,
+    "from": 290.0627,
+    "to": 350.3988
+   },
+   "nearest_known_95": {
+    "median": 10.8234,
+    "high": 27.2983,
+    "width": 10,
+    "found": 0.9627,
+    "default_width": 10.0,
+    "default_found": 0.9813,
+    "from": 9.4736,
+    "to": 23.9665
+   },
+   "nearest_known_99": {
+    "median": 14.7232,
+    "high": 33.3479,
+    "width": 60,
+    "found": 0.9903,
+    "default_width": 10.0,
+    "default_found": 0.9813,
+    "from": 10.1636,
+    "to": 57.2057
+   },
+   "known_nearest": {
+    "median": 2.7195,
+    "high": 10.3677,
+    "first": 2.7298,
+    "from": 2.5556,
+    "to": 2.8663
+   }
+  }
+ },
+ "index": "HNSW with maxLevels 3, efConstruction 150 and efSearch 90, the defaults. Without ef in a query, the lowest layer keeps as many candidates as are asked for",
+ "failed": {
+  "default": {
+   "nearest_95": {
+    "status": "error",
+    "detail": "TooFew: It found at most 4.0% of the ten nearest people.",
+    "passes": 3
+   },
+   "nearest_99": {
+    "status": "error",
+    "detail": "TooFew: It found at most 96.8% of the ten nearest people.",
+    "passes": 1
+   }
+  }
+ }
+}

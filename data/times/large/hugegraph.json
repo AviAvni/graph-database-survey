@@ -1,0 +1,78 @@
+{
+ "version": "1.7.0",
+ "size": "large",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 157.9638,
+    "disk": 1875251200.0,
+    "memory": 2478196129.5,
+    "from": 147.7741,
+    "to": 170.1069
+   },
+   "lookup": {
+    "median": 1.2506,
+    "high": 1.8769,
+    "first": 2.0757,
+    "from": 1.2384,
+    "to": 1.3458
+   },
+   "steps_1": {
+    "median": 1.3835,
+    "high": 1.9964,
+    "first": 2.7626,
+    "from": 1.3478,
+    "to": 1.5314
+   },
+   "steps_2": {
+    "median": 1.4741,
+    "high": 2.6338,
+    "first": 2.4973,
+    "from": 1.4383,
+    "to": 1.6027
+   },
+   "steps_3": {
+    "median": 2.6962,
+    "high": 15.1717,
+    "first": 9.164,
+    "from": 2.5998,
+    "to": 3.24
+   },
+   "write_single": {
+    "median": 4.5004,
+    "high": 18.9955,
+    "from": 3.7936,
+    "to": 5.2708
+   },
+   "write_batch": {
+    "median": 125.8043,
+    "high": 13214.7987,
+    "from": 102.4484,
+    "to": 163.1988
+   },
+   "mixed": {
+    "rate": 59.735,
+    "from": 55.33,
+    "to": 60.8705
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "aggregate": {
+    "status": "error",
+    "detail": "RuntimeError: 400 {\"exception\":\"org.apache.hugegraph.exception.LimitExceedException\",\"message\":\"Too many records(must <= 800000) for the query: `Query * from VERTEX_LABEL_INDEX where id prefix with 0x56493a2d313a3100`\",\"cause\":\"[org.apache.hugegraph.exception.LimitExceedException]\",\"trace\":[\"org.apache.hugegraph.exception.LimitExceedException: Too many records(must <= 800000) for the query: `Query * from VERTEX_LABEL_INDEX where id prefix with 0x56493a2d313a3100`\",\"\\tat org.apache.hugegraph.backend.query.Query.checkCapacity(Query.java:441)\",\"\\tat org.apache.hugegraph.backend.store.BackendEntryIterator.checkCapa",
+    "passes": 10
+   },
+   "shortest_path": {
+    "status": "error",
+    "detail": "RuntimeError: It stopped the query because its Java memory was almost full.",
+    "passes": 10
+   }
+  }
+ }
+}

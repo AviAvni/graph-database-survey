@@ -1,0 +1,72 @@
+{
+ "version": "3.8.0",
+ "size": "large",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 347.997,
+    "disk": 2220961792.0,
+    "memory": 1342142676.0,
+    "from": 340.1239,
+    "to": 372.066
+   },
+   "lookup": {
+    "median": 0.9341,
+    "high": 1.0206,
+    "first": 0.9597,
+    "from": 0.9276,
+    "to": 0.9566
+   },
+   "steps_1": {
+    "median": 2.4435,
+    "high": 4.5402,
+    "first": 2.5505,
+    "from": 2.4079,
+    "to": 3.2464
+   },
+   "steps_2": {
+    "median": 4.8724,
+    "high": 14.056,
+    "first": 5.4365,
+    "from": 4.7414,
+    "to": 6.116
+   },
+   "steps_3": {
+    "median": 18.7151,
+    "high": 106.1993,
+    "first": 19.0794,
+    "from": 18.1359,
+    "to": 20.0331
+   },
+   "aggregate": {
+    "median": 6753.8777,
+    "high": 6965.9474,
+    "first": 6720.6346,
+    "from": 6647.3778,
+    "to": 6985.0865
+   }
+  },
+  "synced": {
+   "load": {
+    "seconds": 459.6606,
+    "disk": 2261757952.0,
+    "memory": 1346750118.0,
+    "from": 442.9212,
+    "to": 514.3429
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "shortest_path": {
+    "status": "error",
+    "detail": "It was stopped because it needed more than 4 GB of memory.",
+    "passes": 10
+   }
+  }
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "version": "26.12.1",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 71.7549,
+    "disk": 155250688.0,
+    "memory": 3266859499.0,
+    "from": 69.4807,
+    "to": 79.4199
+   },
+   "nearest_95": {
+    "median": 0.8788,
+    "high": 1.201,
+    "width": 10,
+    "found": 0.9633,
+    "default_width": 100.0,
+    "default_found": 0.9957,
+    "from": 0.8581,
+    "to": 0.9296
+   },
+   "nearest_99": {
+    "median": 0.9741,
+    "high": 1.2843,
+    "width": 40,
+    "found": 0.9923,
+    "default_width": 100.0,
+    "default_found": 0.9957,
+    "from": 0.9433,
+    "to": 1.048
+   },
+   "nearest_known_95": {
+    "median": 1.0874,
+    "high": 1.5848,
+    "width": 10,
+    "found": 0.9633,
+    "default_width": 100.0,
+    "default_found": 0.9957,
+    "from": 1.0133,
+    "to": 1.1511
+   },
+   "nearest_known_99": {
+    "median": 1.1648,
+    "high": 1.6381,
+    "width": 40,
+    "found": 0.9923,
+    "default_width": 100.0,
+    "default_found": 0.9957,
+    "from": 1.1035,
+    "to": 1.2646
+   },
+   "known_nearest": {
+    "median": 1.1077,
+    "high": 2.8247,
+    "first": 1.7769,
+    "from": 1.0672,
+    "to": 1.176
+   }
+  }
+ },
+ "index": "LSM_VECTOR, an HNSW graph, with maxConnections 32, beamWidth 100, efSearch 100 and no quantization, the defaults"
+}

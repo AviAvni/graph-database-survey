@@ -1,0 +1,18 @@
+{
+ "version": "12.0.9",
+ "size": "large",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {},
+ "failed": {
+  "default": {
+   "load": {
+    "status": "timeout",
+    "detail": "no answer within 1200 seconds",
+    "passes": 10
+   }
+  }
+ }
+}

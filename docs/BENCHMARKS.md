@@ -147,14 +147,14 @@ An answer must be equal to the expected one. One wrong answer makes the workload
 - One client sends one request at a time, except in the mixed workload. The time runs from sending the request to having the answer in Python.
 - Every system gets two processors and 4 GB of memory. An embedded system shares them with the program that asks, while a server's client runs outside them on the same machine.
 - A request that takes more than 120 seconds, or a load of more than 20 minutes, is stopped and reported.
-- Only these limits count. Where a client or loader gives up sooner by itself, the adapter raises its limit, as for the clients of SurrealDB and Samyama and the loader of FalkorDB.
+- Only these limits count. Where a client, loader or server gives up sooner by itself and has a setting for it, the adapter raises its limit, as for the clients of SurrealDB and Samyama, the loader of FalkorDB and the server of HugeGraph.
 - If the image of a system cannot be downloaded, the download is tried again up to three times. That says nothing about the system.
 
 On the `small` graph every workload that a system supports has to finish. On `medium` a workload may run into these limits. If that happens in even one pass, the report shows the reason and the number of passes instead of a time. A wrong answer is never published as either, so somebody has to look at it.
 
 ## Settings
 
-- Each system runs with its documented defaults. The exceptions are memory settings that do not fit in the 4 GB which every system gets: the Java heaps of HugeGraph and JanusGraph, and the cache of Dgraph's server.
+- Each system runs with its documented defaults. The exceptions are memory settings that do not fit in the 4 GB which every system gets: the Java heaps of HugeGraph and JanusGraph, and the cache of Dgraph's server. Time limits shorter than ours are raised too, as described above.
 - Writes are timed twice: with the defaults, and with every commit synced to disk before it is confirmed. A system that cannot do that is marked as such. The defaults differ a lot in what a power loss can destroy, so the two are never mixed in one table.
 
 ### Checking what is synced
@@ -179,7 +179,7 @@ GitHub does not let us choose a processor, so the [`timings`](../.github/workflo
 
 froGQL and Omnigraph are skipped for now, because they took 62 of the 148 minutes of a pass in an earlier round. [`data/skipped.json`](../data/skipped.json) says why they are slow. The `benchmark` workflow skips them too, unless their own files change. Both can still be started by hand, by name.
 
-The workflow is started by hand, because one round takes about 13 hours of machine time on the `small` graph and about 36 on the `medium` one. When a new version of a system is out, its old times disappear from the report until it is timed again.
+The workflow is started by hand, because one round takes about 13 hours of machine time on the `small` graph and about 36 on the `medium` one, 82 on the `large` one, 27 for many clients and 22 for vector search. When a new version of a system is out, its old times disappear from the report until it is timed again.
 
 ### New versions
 

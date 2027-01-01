@@ -1,0 +1,19 @@
+{
+ "version": "3.10.1",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {},
+ "index": "HNSW with M 16, efConstruction 200 and a search beam of 100 or the number of people asked for, if that is more, the defaults",
+ "failed": {
+  "default": {
+   "load": {
+    "status": "error",
+    "detail": "It was stopped because it needed more than 4 GB of memory.",
+    "passes": 10
+   }
+  }
+ }
+}

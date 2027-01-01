@@ -174,7 +174,10 @@ def _timings_csv(graphs: list[dict], rows: list[dict], measured: dict) -> str:
                 line |= {"result": "did not finish", "failed_passes": why["passes"]}
                 line["reason"] = _reason(why["detail"])
             elif (id, view) in graph["limited"]:
-                line |= {"result": "limited by our clients"}
+                line |= {
+                    "result": "limited by our clients",
+                    "reason": "The database had processor time left, and the machine had none.",
+                }
             elif workload in kept.get("unsupported", {}):
                 line |= {"result": "not supported", "reason": kept["unsupported"][workload]}
             elif cell.get("status") == "unsupported":

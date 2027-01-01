@@ -1,0 +1,80 @@
+{
+ "version": "1.8.0",
+ "size": "large",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 156.5221,
+    "disk": 2862796800.0,
+    "memory": 232521727.5,
+    "from": 148.1402,
+    "to": 161.581
+   },
+   "lookup": {
+    "median": 0.2411,
+    "high": 0.2977,
+    "first": 0.2566,
+    "from": 0.2263,
+    "to": 0.2456
+   },
+   "steps_1": {
+    "median": 0.327,
+    "high": 1.6144,
+    "first": 1.6261,
+    "from": 0.3113,
+    "to": 0.3431
+   },
+   "steps_2": {
+    "median": 0.7983,
+    "high": 6.7111,
+    "first": 1.7359,
+    "from": 0.7034,
+    "to": 0.8858
+   },
+   "steps_3": {
+    "median": 6.9532,
+    "high": 67.1281,
+    "first": 7.1046,
+    "from": 6.3654,
+    "to": 7.6351
+   },
+   "aggregate": {
+    "median": 1185.9755,
+    "high": 1476.3158,
+    "first": 1208.5257,
+    "from": 1157.0826,
+    "to": 1218.6585
+   },
+   "write_single": {
+    "median": 0.6088,
+    "high": 0.9822,
+    "from": 0.5988,
+    "to": 0.621
+   },
+   "write_batch": {
+    "median": 51.843,
+    "high": 63.9847,
+    "from": 49.6674,
+    "to": 53.3128
+   },
+   "mixed": {
+    "rate": 4464.07,
+    "from": 4139.5012,
+    "to": 4568.296
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "shortest_path": {
+    "status": "error",
+    "detail": "It was stopped because it needed more than 4 GB of memory.",
+    "passes": 10
+   }
+  }
+ }
+}

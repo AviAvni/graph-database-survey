@@ -177,7 +177,7 @@ def collect_code(github: GitHub, system: System, as_of: date) -> dict:
     with tempfile.TemporaryDirectory(prefix="survey-") as folder:
         repo = Path(folder) / "repo"
         commit = sources.clone(system.repo, repo)
-        files = code.list_files(repo)
+        files = code.list_files(repo, system.code)
         commits = sources.commits_by_file(repo, as_of - timedelta(days=WINDOW_DAYS))
     own = codemap.own_files(files, system.code, commits)
     return {

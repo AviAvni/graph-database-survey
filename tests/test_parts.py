@@ -5,6 +5,7 @@ import shutil
 
 import pytest
 
+from graphsurvey.parts import full_name
 from graphsurvey.report import build
 from graphsurvey.validate import load_survey
 
@@ -103,6 +104,8 @@ def test_questions_about_a_real_network_have_columns(pages):
     assert "Neo4j" in safe and "FalkorDB" in safe
     assert "Neo4j" not in unsafe and "FalkorDB" in unsafe
     assert "No limit." in page.split("What is not supported")[1]
+    failed = page.split("What failed")[1]
+    assert "Exactly 4 steps:" in failed
     assert "36 kinds of questions" in page and "works on FalkorDB" in page
 
 
@@ -121,3 +124,10 @@ def test_every_round_is_in_the_menu_and_in_the_downloads(pages):
     lines = pages("timings.csv").splitlines()
     assert any(x.startswith("clients,neo4j") and "limited by our clients" in x for x in lines)
     assert any(x.startswith("vectors,neo4j") and "nearest_99" in x for x in lines)
+
+
+def test_every_question_about_the_real_network_has_a_name_of_its_own(copy_of_survey):
+    questions = json.loads((copy_of_survey / "data/more_workloads.json").read_text())["pokec"]
+    names = [full_name(question) for question in questions]
+    assert len(set(names)) == len(names) == 36
+    assert {"Exactly 4 steps, adults", "Adding an empty node", "Changing one person"} <= set(names)

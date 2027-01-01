@@ -77,7 +77,7 @@
 <h2>What is not supported</h2>
 <dl class="prose">
 {% for row in unable %}<dt>{{ m.link(row) }}</dt>
-{% for why, names in graph.unable[row.id].items() %}<dd>{{ names | join(", ") }}: {{ why }}</dd>
+{% for why, names in graph.unable[row.id].items() %}<dd>{{ names | join("; ") }}: {{ why }}</dd>
 {% endfor %}
 {% endfor %}
 </dl>

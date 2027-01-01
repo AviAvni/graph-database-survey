@@ -7,6 +7,22 @@ KEEPS_ANSWERS = {"nornicdb"}  # by default, and gives them when a question is as
 WIDTH, HEIGHT, EDGE = 132, 34, 4  # of the small chart of each system
 
 
+def full_name(question: dict) -> str:
+    """The name of a question where its group is not beside it."""
+    group, name = question.get("group", ""), question["name"]
+    if group.startswith("Exactly"):
+        return f"Exactly {name}{', adults' if group.endswith('adults only') else ''}"
+    if group.startswith("Up to"):
+        return f"Up to {name}"
+    if group in ("Adding", "Changing"):
+        name = name[0].lower() + name[1:]
+        article = (
+            "" if name.startswith(("one", "two", "100")) else "an " if name[0] in "aeiou" else "a "
+        )
+        return f"{group} {article}{name}"
+    return name
+
+
 def crowds(part: dict, measured: dict, rows: list[dict]) -> list[dict]:
     """The rates of every system with each number of clients. Systems whose commits are safe are
     never in one table with systems whose commits are not, and all charts have the same scale."""

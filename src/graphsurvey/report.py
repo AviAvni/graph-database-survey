@@ -18,7 +18,7 @@ from . import codemap, editions, ranking
 from .collect import SOURCES, WINDOW_DAYS, load_facts, load_history
 from .loader import load_yaml
 from .models import PICTURES, Checklist, System
-from .parts import crowds, network, searches
+from .parts import crowds, full_name, network, searches
 from .trends import compare_years, month_name, trend_view, year_spans
 
 MIN_GROWTH_DAYS = 28
@@ -409,7 +409,7 @@ def timed_rounds(
     root: Path, rows: list[dict], measured: dict, workloads: list[dict], rounds: list[dict]
 ) -> list[dict]:
     """One entry per round that has times, with everything its page shows."""
-    names = {workload["id"]: workload["name"] for workload in workloads}
+    names = {workload["id"]: full_name(workload) for workload in workloads}
     found = []
     for graph in rounds:
         times = load_times(root, measured, graph["id"])

@@ -1,0 +1,273 @@
+{
+ "version": "3.8.0",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 68.4282,
+    "disk": 484825088.0,
+    "memory": 662773431.0,
+    "from": 66.9086,
+    "to": 71.3052
+   },
+   "pokec_person": {
+    "median": 0.9571,
+    "high": 1.0317,
+    "first": 0.966,
+    "from": 0.9432,
+    "to": 0.9666
+   },
+   "pokec_person_later": {
+    "median": 607.5516,
+    "high": 658.2035,
+    "first": 607.5092,
+    "from": 602.8132,
+    "to": 635.1959
+   },
+   "pokec_any_friend": {
+    "median": 1.9779,
+    "high": 3.6,
+    "first": 2.025,
+    "from": 1.9411,
+    "to": 2.037
+   },
+   "pokec_ages": {
+    "median": 505.1729,
+    "high": 529.9107,
+    "first": 526.7385,
+    "from": 491.8714,
+    "to": 517.1185
+   },
+   "pokec_ages_adults": {
+    "median": 508.142,
+    "high": 537.2891,
+    "first": 512.3241,
+    "from": 496.433,
+    "to": 517.3557
+   },
+   "pokec_ages_distinct": {
+    "median": 495.4901,
+    "high": 519.2047,
+    "first": 494.7423,
+    "from": 484.9995,
+    "to": 507.7342
+   },
+   "pokec_count": {
+    "median": 496.0738,
+    "high": 515.7907,
+    "first": 503.7174,
+    "from": 488.2806,
+    "to": 511.7772
+   },
+   "pokec_age_range": {
+    "median": 503.2216,
+    "high": 533.3799,
+    "first": 509.1034,
+    "from": 494.9089,
+    "to": 515.2158
+   },
+   "pokec_exact_1": {
+    "median": 1.1101,
+    "high": 1.815,
+    "first": 1.1427,
+    "from": 1.0968,
+    "to": 1.117
+   },
+   "pokec_exact_2": {
+    "median": 3.6933,
+    "high": 45.4552,
+    "first": 3.717,
+    "from": 3.6195,
+    "to": 3.9748
+   },
+   "pokec_exact_3": {
+    "median": 115.5767,
+    "high": 1111.6202,
+    "first": 113.412,
+    "from": 113.6596,
+    "to": 122.1928
+   },
+   "pokec_exact_1_adults": {
+    "median": 2.4093,
+    "high": 5.0411,
+    "first": 2.4595,
+    "from": 2.3733,
+    "to": 2.4618
+   },
+   "pokec_exact_2_adults": {
+    "median": 6.5006,
+    "high": 39.5788,
+    "first": 6.9751,
+    "from": 6.4129,
+    "to": 7.3576
+   },
+   "pokec_exact_3_adults": {
+    "median": 77.3854,
+    "high": 508.4769,
+    "first": 80.0704,
+    "from": 74.0411,
+    "to": 80.6695
+   },
+   "pokec_up_to_2": {
+    "median": 3.596,
+    "high": 34.4735,
+    "first": 3.7005,
+    "from": 3.495,
+    "to": 3.8689
+   },
+   "pokec_up_to_2_adults": {
+    "median": 6.5821,
+    "high": 44.6855,
+    "first": 6.7709,
+    "from": 6.4854,
+    "to": 7.122
+   },
+   "pokec_up_to_2_details": {
+    "median": 13.3,
+    "high": 211.6263,
+    "first": 13.362,
+    "from": 12.913,
+    "to": 13.7034
+   },
+   "pokec_up_to_2_adults_details": {
+    "median": 9.4005,
+    "high": 60.8152,
+    "first": 9.6876,
+    "from": 8.9014,
+    "to": 10.1053
+   },
+   "pokec_up_to_3_adults_details": {
+    "median": 137.1556,
+    "high": 499.6157,
+    "first": 136.3181,
+    "from": 132.6992,
+    "to": 142.3116
+   },
+   "pokec_up_to_4_adults_details": {
+    "median": 730.9645,
+    "high": 3258.3599,
+    "first": 739.7024,
+    "from": 723.4192,
+    "to": 750.2822
+   },
+   "pokec_mutual": {
+    "median": 7.097,
+    "high": 47.5039,
+    "first": 7.2418,
+    "from": 6.7793,
+    "to": 7.4408
+   },
+   "pokec_all_paths": {
+    "median": 1.4868,
+    "high": 1.9201,
+    "first": 1.5876,
+    "from": 1.4638,
+    "to": 1.5318
+   },
+   "pokec_add_person": {
+    "median": 1.2003,
+    "high": 1.2913,
+    "from": 1.1798,
+    "to": 1.2301
+   },
+   "pokec_add_big": {
+    "median": 0.769,
+    "high": 0.8305,
+    "from": 0.752,
+    "to": 0.7962
+   },
+   "pokec_add_friend": {
+    "median": 1.2639,
+    "high": 2.2734,
+    "from": 1.2477,
+    "to": 1.2912
+   },
+   "pokec_add_friend_only": {
+    "median": 0.7153,
+    "high": 1.563,
+    "from": 0.7084,
+    "to": 0.7354
+   },
+   "pokec_change": {
+    "median": 0.7729,
+    "high": 1.5163,
+    "from": 0.7564,
+    "to": 0.7834
+   }
+  },
+  "synced": {
+   "load": {
+    "seconds": 80.0454,
+    "disk": 484820992.0,
+    "memory": 539135834.5,
+    "from": 78.5231,
+    "to": 85.4299
+   },
+   "pokec_add_person": {
+    "median": 1.4376,
+    "high": 3.277,
+    "from": 1.3993,
+    "to": 1.4934
+   },
+   "pokec_add_big": {
+    "median": 0.9937,
+    "high": 2.6353,
+    "from": 0.9696,
+    "to": 1.0592
+   },
+   "pokec_add_friend": {
+    "median": 1.735,
+    "high": 3.8397,
+    "from": 1.6733,
+    "to": 1.8578
+   },
+   "pokec_add_friend_only": {
+    "median": 1.1708,
+    "high": 2.9713,
+    "from": 1.1394,
+    "to": 1.2074
+   },
+   "pokec_change": {
+    "median": 0.9945,
+    "high": 2.7832,
+    "from": 0.972,
+    "to": 1.0357
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "pokec_exact_4": {
+    "status": "error",
+    "detail": "ExecuteError: ExecuteError. err_code: -1005, err_msg: GraphMemoryExceeded: (-2600).\nStatement: \nMATCH (a:Person)-[:KNOWS]->()-[:KNOWS]->()-[:KNOWS]->()-[:KNOWS]->(n:Person) WHERE id(a) == $id RETURN DISTINCT id(n)\nParameter: \n{'id': 89447}",
+    "passes": 10
+   },
+   "pokec_exact_4_adults": {
+    "status": "error",
+    "detail": "ExecuteError: ExecuteError. err_code: -1005, err_msg: GraphMemoryExceeded: (-2600).\nStatement: \nMATCH (a:Person)-[:KNOWS]->()-[:KNOWS]->()-[:KNOWS]->()-[:KNOWS]->(n:Person) WHERE id(a) == $id AND n.Person.age >= 18 RETURN DISTINCT id(n)\nParameter: \n{'id': 14780}",
+    "passes": 10
+   },
+   "pokec_pattern": {
+    "status": "error",
+    "detail": "ExecuteError: ExecuteError. err_code: -1005, err_msg: GraphMemoryExceeded: (-2600).\nStatement: \nMATCH (a:Person)-[:KNOWS]->()-[:KNOWS]->()-[:KNOWS]->()<-[:KNOWS]-(n:Person) WHERE id(a) == $id RETURN id(n), n.Person.name, n.Person.age, n.Person.city LIMIT 1\nParameter: \n{'id': 98667}",
+    "passes": 10
+   },
+   "pokec_path": {
+    "status": "error",
+    "detail": "ExecuteError: ExecuteError. err_code: -1005, err_msg: GraphMemoryExceeded: (-2600).\nStatement: \nYIELD $source AS source, $target AS target | FIND SHORTEST PATH FROM $-.source TO $-.target OVER KNOWS UPTO 15 STEPS YIELD path AS p | YIELD [n IN nodes($-.p) | id(n)] | LIMIT 1\nParameter: \n{'source': 39081, 'target': 87926}",
+    "passes": 10
+   }
+  }
+ },
+ "unsupported": {
+  "pokec_path_adults": "Its shortest path search has no condition on the people along the way.",
+  "pokec_add_empty": "Every node needs a tag, which is its label.",
+  "pokec_add_100_big": "NebulaGraph has no transactions, so 100 nodes cannot be added in one.",
+  "pokec_add_pattern": "Every node needs a tag, and without transactions two nodes and a relationship cannot be added in one.",
+  "pokec_change_any": "An update has to name the tag that it changes."
+ }
+}

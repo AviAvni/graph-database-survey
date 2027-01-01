@@ -389,6 +389,10 @@ def test_each_graph_size_has_its_own_page(untimed):
         ),
         ("E: err_msg: std::runtime_error: std::runtime_error: Memory is full.", "Memory is full."),
         ("ValueError: bad id: 5", "Bad id: 5."),
+        (
+            "ExecuteError: err_code: -1005, err_msg: GraphMemoryExceeded: (-2600).\nQuery: X",
+            "Its query service needed more than its share of the memory, which is 1.5 of the 4 GB.",
+        ),
     ],
 )
 def test_a_reason_is_the_message_of_the_error(detail, shown):

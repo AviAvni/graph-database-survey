@@ -499,8 +499,18 @@ def findings(systems: list[System], graphs: list[dict]) -> dict:
     }
 
 
+# Messages that say nothing to a reader who does not know the system.
+CLEARER = {
+    "GraphMemoryExceeded": "Its query service needed more than its share of the memory, which is "
+    "1.5 of the 4 GB.",
+}
+
+
 def _reason(detail: str) -> str:
     """The message in an error, without the names of error classes, codes and the query."""
+    for code, text in CLEARER.items():
+        if code in detail:
+            return text
     if found := re.search(r'"message"\s*:\s*"((?:[^"\\]|\\.)*)"', detail):
         detail = json.loads(f'"{found[1]}"')
     text = detail.strip().split("\n")[0].split("err_msg:")[-1]

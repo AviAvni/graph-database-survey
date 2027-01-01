@@ -7,9 +7,9 @@
  "defaults": "Every commit reaches the disk before it is confirmed (BerkeleyDB JE storage).",
  "sync": "default",
  "synced": "This is the default.",
- "note": "It has no CSV loader. The image's Java heap of 4 GB does not fit in the memory limit, so the heap is set to 2 GB. A shortest path is a breadth-first search written in Gremlin, because the built-in step needs a separate analytics engine.",
+ "note": "It has no CSV loader. The image's Java heap of 4 GB does not fit in the memory limit, so the heap is set to 2 GB. A shortest path is a breadth-first search written in Gremlin, because the built-in step needs a separate analytics engine. Its limit of 30 seconds for a traversal is raised.",
  "size": "small",
- "measured": "2026-12-27",
+ "measured": "2027-01-01",
  "outcomes": {
   "default": {
    "load": {

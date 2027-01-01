@@ -7,9 +7,9 @@
  "defaults": "Commits are kept in memory and saved by periodic snapshots.",
  "sync": "option",
  "synced": "appendonly yes, appendfsync always",
- "note": "",
+ "note": "For the questions about Pokec, two limits of its image are lifted: 10,000 rows in one answer and one second for a query. Questions about long paths name every relationship, because otherwise a path may use one twice.",
  "size": "small",
- "measured": "2026-12-31",
+ "measured": "2027-01-01",
  "outcomes": {
   "default": {
    "load": {

@@ -1,0 +1,270 @@
+{
+ "version": "4.0.0",
+ "size": "medium",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 42.7572,
+    "disk": 874002432.0,
+    "memory": 1141924429.5,
+    "from": 42.0706,
+    "to": 47.3494
+   },
+   "pokec_person": {
+    "median": 1.1305,
+    "high": 1.2788,
+    "first": 1.1433,
+    "from": 1.1241,
+    "to": 1.1712
+   },
+   "pokec_person_later": {
+    "median": 1.1391,
+    "high": 1.2797,
+    "first": 1.1307,
+    "from": 1.1271,
+    "to": 1.1646
+   },
+   "pokec_any_friend": {
+    "median": 1.3806,
+    "high": 1.5462,
+    "first": 1.4295,
+    "from": 1.3742,
+    "to": 1.4143
+   },
+   "pokec_ages": {
+    "median": 21.2983,
+    "high": 24.116,
+    "first": 21.5122,
+    "from": 20.5242,
+    "to": 25.3267
+   },
+   "pokec_ages_adults": {
+    "median": 25.4121,
+    "high": 27.0506,
+    "first": 25.4549,
+    "from": 24.5441,
+    "to": 28.7661
+   },
+   "pokec_ages_distinct": {
+    "median": 21.7769,
+    "high": 25.0726,
+    "first": 24.0474,
+    "from": 20.5596,
+    "to": 23.7169
+   },
+   "pokec_count": {
+    "median": 23.7068,
+    "high": 26.8708,
+    "first": 24.8498,
+    "from": 20.229,
+    "to": 27.6504
+   },
+   "pokec_age_range": {
+    "median": 21.1887,
+    "high": 24.1009,
+    "first": 22.9618,
+    "from": 20.3895,
+    "to": 24.3363
+   },
+   "pokec_exact_1": {
+    "median": 1.465,
+    "high": 2.2452,
+    "first": 1.5091,
+    "from": 1.4367,
+    "to": 1.5536
+   },
+   "pokec_exact_2": {
+    "median": 3.8231,
+    "high": 81.6822,
+    "first": 4.1574,
+    "from": 3.7424,
+    "to": 4.2317
+   },
+   "pokec_exact_3": {
+    "median": 112.1714,
+    "high": 3320.897,
+    "first": 105.8397,
+    "from": 109.9806,
+    "to": 120.2114
+   },
+   "pokec_exact_1_adults": {
+    "median": 1.5611,
+    "high": 4.0689,
+    "first": 1.6389,
+    "from": 1.5413,
+    "to": 1.6292
+   },
+   "pokec_exact_2_adults": {
+    "median": 4.38,
+    "high": 72.1348,
+    "first": 4.5366,
+    "from": 4.2164,
+    "to": 4.9987
+   },
+   "pokec_exact_3_adults": {
+    "median": 125.9469,
+    "high": 1609.1217,
+    "first": 127.3203,
+    "from": 124.3771,
+    "to": 134.2607
+   },
+   "pokec_up_to_2": {
+    "median": 3.8177,
+    "high": 56.3128,
+    "first": 4.1795,
+    "from": 3.6898,
+    "to": 4.2953
+   },
+   "pokec_up_to_2_adults": {
+    "median": 4.4413,
+    "high": 79.8212,
+    "first": 4.7228,
+    "from": 4.2959,
+    "to": 4.7639
+   },
+   "pokec_up_to_2_details": {
+    "median": 5.5646,
+    "high": 112.9194,
+    "first": 5.9259,
+    "from": 5.2593,
+    "to": 6.0573
+   },
+   "pokec_up_to_2_adults_details": {
+    "median": 5.5225,
+    "high": 69.2689,
+    "first": 5.772,
+    "from": 5.4212,
+    "to": 5.866
+   },
+   "pokec_up_to_3_adults_details": {
+    "median": 194.9409,
+    "high": 1724.483,
+    "first": 197.5144,
+    "from": 190.9044,
+    "to": 208.1013
+   },
+   "pokec_mutual": {
+    "median": 1.6879,
+    "high": 4.2275,
+    "first": 1.8166,
+    "from": 1.6588,
+    "to": 1.7935
+   },
+   "pokec_pattern": {
+    "median": 42.8796,
+    "high": 48.1714,
+    "first": 44.6772,
+    "from": 42.3625,
+    "to": 43.9068
+   },
+   "pokec_path": {
+    "median": 2.1733,
+    "high": 5.3075,
+    "first": 2.7844,
+    "from": 2.1414,
+    "to": 2.3138
+   },
+   "pokec_path_adults": {
+    "median": 597.6442,
+    "high": 8796.8049,
+    "first": 594.5964,
+    "from": 585.6695,
+    "to": 615.9202
+   },
+   "pokec_all_paths": {
+    "median": 1.5803,
+    "high": 14.3527,
+    "first": 1.6441,
+    "from": 1.5405,
+    "to": 1.7499
+   },
+   "pokec_add_person": {
+    "median": 1.0918,
+    "high": 1.2808,
+    "from": 1.0832,
+    "to": 1.1093
+   },
+   "pokec_add_friend": {
+    "median": 1.3759,
+    "high": 1.5335,
+    "from": 1.3562,
+    "to": 1.3982
+   },
+   "pokec_add_friend_only": {
+    "median": 1.298,
+    "high": 1.4777,
+    "from": 1.2716,
+    "to": 1.3402
+   },
+   "pokec_change": {
+    "median": 1.2054,
+    "high": 1.3457,
+    "from": 1.1902,
+    "to": 1.2357
+   }
+  },
+  "synced": {
+   "load": {
+    "seconds": 40.0174,
+    "disk": 910215168.0,
+    "memory": 1135481978.5,
+    "from": 39.4471,
+    "to": 42.0009
+   },
+   "pokec_add_person": {
+    "median": 1.3271,
+    "high": 2.8874,
+    "from": 1.3081,
+    "to": 1.3539
+   },
+   "pokec_add_friend": {
+    "median": 1.6206,
+    "high": 3.6605,
+    "from": 1.5926,
+    "to": 1.6658
+   },
+   "pokec_add_friend_only": {
+    "median": 1.5331,
+    "high": 2.8829,
+    "from": 1.5172,
+    "to": 1.5699
+   },
+   "pokec_change": {
+    "median": 1.4379,
+    "high": 3.0089,
+    "from": 1.4162,
+    "to": 1.4721
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "pokec_exact_4": {
+    "status": "timeout",
+    "detail": "no answer within 120 seconds",
+    "passes": 10
+   },
+   "pokec_exact_4_adults": {
+    "status": "timeout",
+    "detail": "no answer within 120 seconds",
+    "passes": 10
+   },
+   "pokec_up_to_4_adults_details": {
+    "status": "timeout",
+    "detail": "no answer within 120 seconds",
+    "passes": 10
+   }
+  }
+ },
+ "unsupported": {
+  "pokec_add_empty": "Every node is in a collection, which is its label, so none is without.",
+  "pokec_add_big": "A node has exactly one label here, its collection, and this needs seven.",
+  "pokec_add_100_big": "A node has exactly one label here, its collection, and this needs seven.",
+  "pokec_add_pattern": "Every node is in a collection, which is its label, so none is without.",
+  "pokec_change_any": "A query has to name the collection that it searches."
+ }
+}

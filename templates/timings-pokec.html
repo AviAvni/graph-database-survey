@@ -71,6 +71,7 @@
 </table>
 </div>
 {% endfor %}{% endfor %}
+<p class="note">“None” means that the system keeps nothing on disk with its defaults.</p>
 </section>
 {% set unable = rows | selectattr("id", "in", graph.unable) | sort(attribute="name", case_sensitive=false) | list %}
 {% if unable %}

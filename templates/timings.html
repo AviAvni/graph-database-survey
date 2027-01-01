@@ -13,8 +13,9 @@
 <p class="lead">No system has been timed yet.</p>
 {% else %}
 {% set one = times.values() | first %}
+{% set missing = graph.unfinished | selectattr(1, "equalto", "load") | list | length %}
 {% set passes = times.values() | map(attribute="passes") | min %}
-<p class="lead">{{ times | length }} systems on a {{ graph.id }} graph of {{ graph.people | number }} people and {{ (graph.people * 10) | number }} relationships, timed on {{ times.values() | map(attribute="measured") | max | date }} on machines from GitHub that all have {{ one.cpus }} processors of the same model, AMD EPYC 7763. Every system ran on at least {{ passes }} of them.</p>
+<p class="lead">{{ times | length }} systems on a {{ graph.id }} graph of {{ graph.people | number }} people and {{ (graph.people * 10) | number }} relationships, timed on {{ times.values() | map(attribute="measured") | max | date }} on machines from GitHub that all have {{ one.cpus }} processors of the same model, AMD EPYC 7763. Every system ran on at least {{ passes }} of them.{% if missing %} {{ missing }} could not load the graph within the limits of 4 GB of memory and 20 minutes.{% endif %}</p>
 <div class="columns panel">
 <section class="reading-key">
   <h3>How to read the scale</h3>

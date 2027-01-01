@@ -88,7 +88,8 @@ def test_what_is_kept_follows_the_rules():
         kept = json.loads(path.read_text())
         assert kept["processor"] == times.PROCESSOR and kept["passes"] >= times.PASSES, path.stem
         assert (times.KEPT / path.name).exists(), path.stem
-        assert kept["size"] == path.parent.name, path
+        graph = {"clients": "medium", "vectors": "medium"}.get(path.parent.name, path.parent.name)
+        assert kept["size"] == graph, path
     for folder in times.TIMES.iterdir():
         sizes = {json.loads(path.read_text())["cpus"] for path in folder.glob("*.json")}
         assert len(sizes) <= 1
@@ -140,6 +141,15 @@ def test_a_rate_that_our_clients_limited_is_not_kept():
     assert kept["limited"]["default"] == {"clients_64": 5} and not kept["times"]
     kept = times.summary(in_suite("clients", "clients_64", free[:6] + full[:4]))
     assert kept["times"]["default"]["clients_64"]["rate"] == 1000.5
+
+
+def test_the_reason_for_an_empty_line_is_kept():
+    cannot = {"status": "unsupported", "detail": "It has no transactions."}
+    kept = times.summary(in_suite("clients", "clients_64", [cannot] * 10))
+    assert kept["unsupported"] == {"clients_64": "It has no transactions."} and not kept["times"]
+    late = {"status": "timeout", "detail": "no answer within 1200 seconds"}
+    kept = times.summary(in_suite("clients", "load", [late] * 10))
+    assert kept["failed"]["default"] == {"load": late | {"passes": 10}}
 
 
 def test_the_lowest_quality_of_a_search_is_kept():

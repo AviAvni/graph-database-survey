@@ -132,6 +132,8 @@
   {% endfor %}
   {% for (id, view), limit in part.limited.items() if id == row.id %}<tr><th scope="row">{{ limit.name }}</th><td class="num">Our limit</td><td>The program that asks could not ask faster</td></tr>
   {% endfor %}
+  {% for why, names in part.unable.get(row.id, {}).items() %}<tr><th scope="row">{{ names | join(", ") }}</th><td class="num">Not supported</td><td>{{ why }}</td></tr>
+  {% endfor %}
   {% for why in part.failures.get(row.id, []) %}<tr><th scope="row">{{ why.name }}{{ ", synced" if why.synced }}</th><td class="num">Failed</td><td>{{ why.detail | reason | truncate(120) if why.detail }}</td></tr>
   {% endfor %}
   </tbody>

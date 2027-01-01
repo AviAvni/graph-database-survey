@@ -175,6 +175,8 @@ def _timings_csv(graphs: list[dict], rows: list[dict], measured: dict) -> str:
                 line["reason"] = _reason(why["detail"])
             elif (id, view) in graph["limited"]:
                 line |= {"result": "limited by our clients"}
+            elif workload in kept.get("unsupported", {}):
+                line |= {"result": "not supported", "reason": kept["unsupported"][workload]}
             elif cell.get("status") == "unsupported":
                 line |= {"result": "not supported", "reason": cell["detail"]}
             elif (id, "load") in graph["unfinished"]:
@@ -401,7 +403,7 @@ def timed_rounds(
         shows = graph.get("shows", VIEWS)
         views = timing_views(rows, measured, times, workloads, shows)
         results = [item for view in views for _, group in view["groups"] for item in group]
-        failures, unfinished, limited = {}, {}, {}
+        failures, unfinished, limited, unable = {}, {}, {}, {}
         writes = {id for id, synced, _ in shows if synced is not None}
         for id, kept in times.items():
             reasons = [
@@ -411,6 +413,8 @@ def timed_rounds(
             ]
             if reasons:
                 failures[id] = reasons
+            for workload, why in kept.get("unsupported", {}).items():
+                unable.setdefault(id, {}).setdefault(why, []).append(names[workload])
             for mode, outcomes in kept.get("failed", {}).items():
                 synced = mode == "synced"
                 for workload, why in outcomes.items():
@@ -442,6 +446,8 @@ def timed_rounds(
                 "failures": failures,
                 "unfinished": unfinished,
                 "limited": limited,
+                "unable": unable,
+                "answering": {id for id, _ in [*items, *limited]},
                 "results": len(results),
                 "uneven": sum(item["spread"] > EVEN for item in results),
             }

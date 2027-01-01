@@ -1,6 +1,7 @@
 """The pages about many clients and about vector search, with made-up times."""
 
 import json
+import shutil
 
 import pytest
 
@@ -29,11 +30,17 @@ def search(value, **more):
 @pytest.fixture
 def pages(copy_of_survey):
     root = copy_of_survey
+    for part in ("clients", "vectors"):  # only the times made up here
+        shutil.rmtree(root / "data/times" / part, ignore_errors=True)
     rates = {f"clients_{count}": rate(1000 * count) for count in (1, 4, 16)}
     keep(root, "clients", "neo4j", {"default": rates}, limited={"default": {"clients_64": 9}})
     late = {"status": "error", "detail": "Error: too many clients", "passes": 10}
     keep(root, "clients", "falkordb", {"default": rates, "synced": {"clients_1": rate(777)}},
          failed={"synced": {"clients_64": late}})  # fmt: skip
+    keep(root, "clients", "nebulagraph", {}, unsupported={"clients_1": "No transactions.",
+         "clients_4": "No transactions."})  # fmt: skip
+    late = {"status": "timeout", "detail": "no answer within 1200 seconds", "passes": 10}
+    keep(root, "clients", "sparrowdb", {}, failed={"default": {"load": late}})
     load = {"seconds": 30.0, "disk": 10**7, "memory": 10**8, "from": 29.0, "to": 31.0}
     times = {"load": load, "nearest_95": search(0.5), "nearest_99": search(0.7, width=80)}
     keep(root, "vectors", "neo4j", {"default": times}, index="HNSW, the defaults")
@@ -61,6 +68,15 @@ def test_our_own_limit_and_failures_have_no_number(pages):
     assert row(safe, "Neo4j").count("<circle") == 3 and "16.0 times" in row(safe, "Neo4j")
     assert "Too many clients." in page
     assert "Our limit" in pages("systems/neo4j.html")
+
+
+def test_systems_without_a_line_are_explained_and_not_counted(pages):
+    page = pages("timings-clients.html")
+    assert "requests per second 2 systems answer" in page
+    assert "1 client, 4 clients: No transactions." in page.split("What is not supported")[1]
+    assert "too slow in 10 of 10 passes" in page.split("What failed")[1].split("SparrowDB")[1]
+    assert "No transactions." in pages("systems/nebulagraph.html")
+    assert "nebulagraph,server" in pages("timings.csv").split("No transactions.")[0]
 
 
 def test_searches_show_their_quality_and_what_the_default_finds(pages):

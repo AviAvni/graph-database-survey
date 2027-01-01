@@ -209,6 +209,19 @@ def up(at: int) -> None:
 
 
 @contextmanager
+def volume():
+    """Files that outlive a container. The server owns them, so Docker has to delete them."""
+    made = subprocess.run(
+        ["docker", "volume", "create"], check=True, capture_output=True, text=True
+    )
+    name = made.stdout.strip()
+    try:
+        yield name
+    finally:
+        subprocess.run(["docker", "volume", "rm", name], check=True, capture_output=True)
+
+
+@contextmanager
 def serving(*options: str, command: tuple[str, ...] = ()):
     with container(IMAGE, 6363, *options, command=command) as (name, at):
         up(at)
@@ -452,7 +465,7 @@ def acid():
     refused(lambda: g.woql(bad), "casting", "could_not_interpret", "schema_check")
     assert g.people() == []
     # A confirmed commit is still there after the server is killed.
-    with tempfile.TemporaryDirectory() as kept_in:
+    with volume() as kept_in:
         storage = ("-v", f"{kept_in}:/app/terminusdb/storage")
         with serving(*storage) as (name, at):
             kept = Database(Client(at))

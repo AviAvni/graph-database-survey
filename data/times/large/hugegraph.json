@@ -1,0 +1,78 @@
+{
+ "version": "1.7.0",
+ "size": "large",
+ "measured": "2027-01-01",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 158.9572,
+    "disk": 1876482048.0,
+    "memory": 2604897664.5,
+    "from": 149.993,
+    "to": 179.423
+   },
+   "lookup": {
+    "median": 1.2451,
+    "high": 1.7769,
+    "first": 2.1219,
+    "from": 1.2338,
+    "to": 1.9201
+   },
+   "steps_1": {
+    "median": 1.3794,
+    "high": 2.1484,
+    "first": 2.6347,
+    "from": 1.3337,
+    "to": 2.5183
+   },
+   "steps_2": {
+    "median": 1.4764,
+    "high": 2.6157,
+    "first": 2.4483,
+    "from": 1.4462,
+    "to": 2.0284
+   },
+   "steps_3": {
+    "median": 2.7271,
+    "high": 15.4991,
+    "first": 9.3272,
+    "from": 2.6068,
+    "to": 4.2764
+   },
+   "write_single": {
+    "median": 4.4309,
+    "high": 12.8926,
+    "from": 3.7031,
+    "to": 5.3713
+   },
+   "write_batch": {
+    "median": 209.6026,
+    "high": 14432.7679,
+    "from": 189.2711,
+    "to": 262.588
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "aggregate": {
+    "status": "error",
+    "detail": "RuntimeError: 400 {\"exception\":\"org.apache.hugegraph.exception.LimitExceedException\",\"message\":\"Too many records(must <= 800000) for the query: `Query * from VERTEX_LABEL_INDEX where id prefix with 0x56493a2d313a3100`\",\"cause\":\"[org.apache.hugegraph.exception.LimitExceedException]\",\"trace\":[\"org.apache.hugegraph.exception.LimitExceedException: Too many records(must <= 800000) for the query: `Query * from VERTEX_LABEL_INDEX where id prefix with 0x56493a2d313a3100`\",\"\\tat org.apache.hugegraph.backend.query.Query.checkCapacity(Query.java:441)\",\"\\tat org.apache.hugegraph.backend.store.BackendEntryIterator.checkCapa",
+    "passes": 10
+   },
+   "shortest_path": {
+    "status": "error",
+    "detail": "RuntimeError: 400 {\"exception\":\"class org.apache.hugegraph.backend.BackendException\",\"message\":\"Interrupted, maybe it is timed out or uses too much memory\",\"cause\":\"java.lang.InterruptedException\",\"trace\":[\"org.apache.hugegraph.backend.store.BackendEntryIterator.checkInterrupted(BackendEntryIterator.java:97)\",\"org.apache.hugegraph.backend.store.BackendEntryIterator.reachLimit(BackendEntryIterator.java:120)\",\"org.apache.hugegraph.backend.store.BackendEntryIterator.reachLimit(BackendEntryIterator.java:115)\",\"org.apache.hugegraph.backend.store.BackendEntryIterator.hasNext(BackendEntryIterator.java:52)\",\"org.apache",
+    "passes": 10
+   },
+   "mixed": {
+    "status": "error",
+    "detail": "RuntimeError: 400 {\"exception\":\"java.util.concurrent.TimeoutException\",\"message\":\"Evaluation exceeded the configured 'evaluationTimeout' threshold of 30000 ms or evaluation was otherwise cancelled directly for request [g.V(friend).as('friend').addV('Person').property(T.id, pid).property('name', name).property('age', age).property('city', city).addE('KNOWS').to('friend').property('since', since).iterate()]\",\"cause\":\"[java.util.concurrent.TimeoutException]\",\"trace\":[\"java.util.concurrent.TimeoutException: Evaluation exceeded the configured 'evaluationTimeout' threshold of 30000 ms or evaluation was otherwise canc",
+    "passes": 10
+   }
+  }
+ }
+}

@@ -1,0 +1,252 @@
+{
+ "version": "12.0.9",
+ "size": "medium",
+ "measured": "2027-01-02",
+ "processor": "AMD EPYC 7763 64-Core Processor",
+ "cpus": 4,
+ "passes": 10,
+ "times": {
+  "default": {
+   "load": {
+    "seconds": 281.1349,
+    "disk": 94038016.0,
+    "memory": 140194611.0,
+    "from": 276.5439,
+    "to": 306.6694
+   },
+   "pokec_person": {
+    "median": 8.8034,
+    "high": 10.9148,
+    "first": 9.1977,
+    "from": 8.3544,
+    "to": 10.4745
+   },
+   "pokec_any_friend": {
+    "median": 9.1345,
+    "high": 11.3688,
+    "first": 9.5364,
+    "from": 8.6879,
+    "to": 9.9871
+   },
+   "pokec_ages": {
+    "median": 799.9067,
+    "high": 844.0568,
+    "first": 824.7605,
+    "from": 775.1946,
+    "to": 1211.1268
+   },
+   "pokec_ages_adults": {
+    "median": 743.9022,
+    "high": 791.9957,
+    "first": 729.2568,
+    "from": 715.8903,
+    "to": 1153.7256
+   },
+   "pokec_ages_distinct": {
+    "median": 488.0344,
+    "high": 497.3798,
+    "first": 491.0461,
+    "from": 465.9715,
+    "to": 907.4495
+   },
+   "pokec_count": {
+    "median": 923.4764,
+    "high": 951.0697,
+    "first": 932.9322,
+    "from": 903.5235,
+    "to": 1777.8726
+   },
+   "pokec_age_range": {
+    "median": 951.6587,
+    "high": 980.1422,
+    "first": 955.5048,
+    "from": 936.9703,
+    "to": 1364.6243
+   },
+   "pokec_exact_1": {
+    "median": 9.7944,
+    "high": 14.9569,
+    "first": 10.147,
+    "from": 9.3143,
+    "to": 10.9011
+   },
+   "pokec_exact_2": {
+    "median": 13.0492,
+    "high": 77.4998,
+    "first": 12.9033,
+    "from": 12.5808,
+    "to": 14.468
+   },
+   "pokec_exact_3": {
+    "median": 457.1759,
+    "high": 7084.013,
+    "first": 420.9025,
+    "from": 437.4061,
+    "to": 533.3588
+   },
+   "pokec_exact_1_adults": {
+    "median": 9.9426,
+    "high": 19.9654,
+    "first": 10.2266,
+    "from": 9.5146,
+    "to": 10.7812
+   },
+   "pokec_exact_2_adults": {
+    "median": 20.2999,
+    "high": 214.6919,
+    "first": 19.8721,
+    "from": 19.3395,
+    "to": 22.4042
+   },
+   "pokec_exact_3_adults": {
+    "median": 344.5092,
+    "high": 2326.3993,
+    "first": 347.2057,
+    "from": 341.0378,
+    "to": 397.5032
+   },
+   "pokec_up_to_2": {
+    "median": 12.7732,
+    "high": 64.3073,
+    "first": 12.5345,
+    "from": 12.3066,
+    "to": 13.5019
+   },
+   "pokec_up_to_2_adults": {
+    "median": 12.2874,
+    "high": 61.9896,
+    "first": 12.5057,
+    "from": 11.949,
+    "to": 13.6627
+   },
+   "pokec_up_to_2_details": {
+    "median": 19.1284,
+    "high": 199.5525,
+    "first": 18.4855,
+    "from": 17.8714,
+    "to": 21.7512
+   },
+   "pokec_up_to_2_adults_details": {
+    "median": 15.066,
+    "high": 71.5142,
+    "first": 15.2016,
+    "from": 14.3186,
+    "to": 16.3242
+   },
+   "pokec_up_to_3_adults_details": {
+    "median": 145.0203,
+    "high": 549.2684,
+    "first": 166.1307,
+    "from": 141.4113,
+    "to": 179.6341
+   },
+   "pokec_up_to_4_adults_details": {
+    "median": 752.3486,
+    "high": 3146.459,
+    "first": 756.3034,
+    "from": 731.76,
+    "to": 860.5824
+   },
+   "pokec_mutual": {
+    "median": 12.7367,
+    "high": 87.9031,
+    "first": 12.5279,
+    "from": 12.4643,
+    "to": 13.6037
+   },
+   "pokec_pattern": {
+    "median": 10.0406,
+    "high": 12.2275,
+    "first": 10.7483,
+    "from": 9.1273,
+    "to": 10.7712
+   },
+   "pokec_path": {
+    "median": 179.1214,
+    "high": 1165.0385,
+    "first": 173.7811,
+    "from": 172.7789,
+    "to": 184.0319
+   },
+   "pokec_path_adults": {
+    "median": 189.8323,
+    "high": 4393.8472,
+    "first": 188.7793,
+    "from": 185.9879,
+    "to": 193.1768
+   },
+   "pokec_all_paths": {
+    "median": 12.8253,
+    "high": 64.2697,
+    "first": 12.5978,
+    "from": 12.3148,
+    "to": 14.334
+   },
+   "pokec_add_person": {
+    "median": 33.1501,
+    "high": 106.0687,
+    "from": 30.9139,
+    "to": 38.1686
+   },
+   "pokec_add_big": {
+    "median": 37.4265,
+    "high": 52.855,
+    "from": 35.7235,
+    "to": 56.0755
+   },
+   "pokec_add_100_big": {
+    "median": 146.2251,
+    "high": 654.0463,
+    "from": 143.0944,
+    "to": 151.3426
+   },
+   "pokec_add_friend": {
+    "median": 38.1266,
+    "high": 56.9911,
+    "from": 36.555,
+    "to": 58.7322
+   },
+   "pokec_add_friend_only": {
+    "median": 59.8083,
+    "high": 83.5697,
+    "from": 51.8658,
+    "to": 77.6103
+   },
+   "pokec_change": {
+    "median": 81.9425,
+    "high": 117.9707,
+    "from": 74.8534,
+    "to": 95.1378
+   },
+   "pokec_change_any": {
+    "median": 90.8798,
+    "high": 130.9703,
+    "from": 30.7733,
+    "to": 110.7549
+   }
+  }
+ },
+ "failed": {
+  "default": {
+   "pokec_person_later": {
+    "status": "timeout",
+    "detail": "373 of 500 questions took more than 10 minutes",
+    "passes": 10
+   },
+   "pokec_exact_4": {
+    "status": "timeout",
+    "detail": "no answer within 120 seconds",
+    "passes": 10
+   },
+   "pokec_exact_4_adults": {
+    "status": "timeout",
+    "detail": "no answer within 120 seconds",
+    "passes": 10
+   }
+  }
+ },
+ "unsupported": {
+  "pokec_add_empty": "Every document has a class and every other node is part of a triple, so there is no node without a label and a property.",
+  "pokec_add_pattern": "Every document has a class and every other node is part of a triple, so there is no node without a label and a property."
+ }
+}

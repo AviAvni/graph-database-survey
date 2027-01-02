@@ -64,9 +64,6 @@ LOOKUP = "query($id: ID!) { Person(id: $id) { name age city } }"
 WITHIN = """query($id: ID!, $path: String!) {
   Person(id: $id) { _path_to_Person(path: $path) { id } }
 }"""
-REACHES = """query($id: ID!, $path: String!, $target: BigInt!) {
-  Person(id: $id) { _path_to_Person(path: $path, filter: {id: {eq: $target}}, limit: 1) { id } }
-}"""
 MOST_STEPS = 16
 
 
@@ -243,11 +240,14 @@ AGE_RANGE = select(
 )
 
 
-def shortest(source: int, target: int, adults: bool, most: int = 15) -> dict:
+def shortest(
+    source: int, target: int, most: int, adults: bool = False, people: bool = True
+) -> dict:
     """One query that searches from both ends in turn, one step at a time. "from2" are the people
     who are two steps from the source and not closer, and "to2" those from whom it is two steps to
     the target. The first time that somebody is on both sides, a shortest path goes through them.
-    A later step is only looked at if the earlier ones found nobody."""
+    A later step is only looked at if the earlier ones found nobody. The answer is the number of
+    steps, and the people on the path if they are wanted."""
     ends = {"from": person(source), "to": person(target)}
 
     def check(name: str) -> list[dict]:
@@ -296,8 +296,7 @@ def shortest(source: int, target: int, adults: bool, most: int = 15) -> dict:
         found = both(
             apply("SetIntersection", **both_sides, result=f"both{i}"),
             apply("Member", member="met", list=f"both{i}"),
-            *way_back("from", done["from"]),
-            *way_back("to", done["to"]),
+            *(way_back("from", done["from"]) + way_back("to", done["to"]) if people else []),
             same(variable("steps"), number(i)),
         )
         if i == most:
@@ -316,7 +315,7 @@ def shortest(source: int, target: int, adults: bool, most: int = 15) -> dict:
     most_from, most_to = (most + 1) // 2, most // 2
     ids = [f"from_id{i}" for i in range(1, most_from + 1)]
     ids += [f"to_id{i}" for i in range(1, most_to + 1)]
-    return select(["steps", *ids], first(1, *begin, step(1)))
+    return select(["steps", *(ids if people else [])], first(1, *begin, step(1)))
 
 
 def whole_path(steps: int, *ids) -> list[int]:
@@ -372,8 +371,8 @@ QUERIES = {
     "exact_4_adults": lambda id: exactly(4, True, id),
     "mutual": mutual,
     "pattern": pattern,
-    "path": lambda source, target: shortest(source, target, adults=False),
-    "path_adults": lambda source, target: shortest(source, target, adults=True),
+    "path": lambda source, target: shortest(source, target, 15),
+    "path_adults": lambda source, target: shortest(source, target, 15, adults=True),
     "all_paths": all_paths,
 }
 
@@ -556,12 +555,8 @@ class Graph(Client):
         return sorted(self.woql(sums("age", both(people, triple("p", "city", "city")), "city")))
 
     def distance(self, source, target):
-        # The answer says whether there is such a path, but not how long it is.
-        for most in range(1, MOST_STEPS + 1):
-            given = {"id": person(source), "path": steps(most), "target": str(target)}
-            if self.graphql(REACHES, **given)["_path_to_Person"]:
-                return most
-        return None
+        found = self.woql(shortest(source, target, MOST_STEPS, people=False))
+        return found[0][0] if found else None
 
     def add(self, documents) -> list[str]:
         return self.send("POST", "document/admin/people", params=ABOUT, json=documents)
@@ -645,13 +640,12 @@ class TerminusDB(System):
     synced = "Every commit waits for the disk, which is fixed in the source."
     note = (
         "A relationship with a property is a document of its own inside the person it starts from. "
-        "Lookups and paths use GraphQL, which visits everybody once, and the client adds up the "
-        "people that it gives. GraphQL says whether there is a path, but not how long it is, so "
-        "for a shortest path the client raises the limit on the steps until there is one. Sums for "
-        "each city use WOQL, and the client sorts the cities. Every write is a commit with an "
-        "author and a message, and all versions of the graph are kept. For the questions about "
-        "Pokec, exactly this many steps use WOQL, which follows every path, and a shortest path is "
-        "a search from both ends, written in WOQL."
+        "Lookups and steps use GraphQL, which visits everybody once, and the client adds up the "
+        "people that it gives. GraphQL does not say how long a path is, so a shortest path is a "
+        "search from both ends, written in WOQL. It looks at most 16 steps far. Sums for each city "
+        "use WOQL, and the client sorts the cities. Every write is a commit with an author and a "
+        "message, and all versions of the graph are kept. For the questions about Pokec, exactly "
+        "this many steps use WOQL, which follows every path."
     )
 
     def convert(self, people, knows, folder):

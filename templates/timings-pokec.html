@@ -95,5 +95,6 @@
 {% endif %}
 <h2 id="how-it-was-measured">How it was measured</h2>
 <p class="prose">One client asks each kind of question about many different people, for ten seconds without timing it, and then three more times with timing. Writes are done once. A number is the median of at least {{ graph.times.values() | map(attribute="passes") | min }} passes, each on another machine from GitHub with the same processor model, AMD EPYC 7763. Every answer was checked, and where several are right, any of them counts.</p>
+{% if "terminusdb" not in graph.times %}<p class="prose">{{ m.link(by_name["TerminusDB"]) }} joined the survey later and is not in this test yet.</p>{% endif %}
 <p class="prose">The data is anonymised and comes from <a href="https://snap.stanford.edu/data/soc-Pokec.html">Stanford’s collection of networks</a>. It was gathered in 2012 by L. Takac and M. Zabovsky (Data Analysis in Public Social Networks, 2012). We do not pass it on. People who have not given their age have the age 0 in it. Our loaders also need a name and a year for each friendship, so a name is made from the id, and the year is the one in which the first of the two registered. <a href="https://github.com/AviAvni/graph-database-survey/blob/main/docs/BENCHMARKS.md#a-real-social-network">All rules</a></p>
 {% endblock %}
